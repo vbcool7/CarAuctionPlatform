@@ -12,6 +12,8 @@ import { stripeWebhook } from './controllers/paymentController.js';
 
 const app = express();
 
+app.set('trust proxy', 1);
+
 // Create the server instance
 const server = http.createServer(app);
 

@@ -75,7 +75,6 @@ const disputeSchema = new mongoose.Schema(
  
         status: { type: String, enum: DISPUTE_STATUSES, default: 'open' },
 
-        // true = open / under_review. Neeche ke partial unique index se ek order pe ek hi open dispute
         isOpen: { type: Boolean, default: true },
  
         reviewedBy: { type: personSchema },

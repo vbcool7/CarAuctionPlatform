@@ -91,7 +91,6 @@ const LiveAuctionCard = ({ vehicle, navigate }) => {
 
                 {/* Action Button */}
                 <button
-                    // onClick={() => navigate(`/live-auction-detail/${vehicle._id}`)}
                     className="w-full bg-[#0B1E3D] hover:bg-[#132B54] border border-[#D97706]/40 text-white py-3 rounded-xl text-sm font-bold shadow-md transition-all duration-300 cursor-pointer flex items-center justify-center gap-2 group-hover:border-[#D97706]">
                     {vehicle.priceType === 'fixed_price' ? 'Buy Now' : 'Place Bid'}
                 </button>

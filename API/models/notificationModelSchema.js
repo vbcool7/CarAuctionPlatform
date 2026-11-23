@@ -30,6 +30,9 @@ const notificationSchema = new mongoose.Schema(
                 'purchase_pending', 'purchase_expired', 'purchase_canceled',
                 'dispute_raised', 'dispute_response_received', 'dispute_under_review', 'dispute_resolved', 'dispute_withdrawn',
                 'review_received', 'review_replied',
+                'inquiry_received',
+                'support_ticket_updated', 'call_request_updated',
+                'inquiry_updated'
             ],
         },
 

@@ -121,9 +121,7 @@ export const runAuctionEndUpdate = async () => {
                         }],
                     });
                 } catch (orderErr) {
-                    // 11000 = Order already bana hua hai (duplicate run) -> kuchh mat karo
                     if (orderErr?.code !== 11000) {
-                        // Order nahi bana: vehicle wapas live, agle minute retry hoga
                         await Vehicle.updateOne(
                             { _id, auctionStatus: 'pending_payment' },
                             { $set: { auctionStatus: 'live' } }
@@ -546,7 +544,7 @@ export const cancelAuction = async (req, res) => {
 
         const wasLive = vehicle.auctionStatus === 'live';
 
-        vehicle.statusAtCancellation = vehicle.auctionStatus; // before overwrite to save prev auc status
+        vehicle.statusAtCancellation = vehicle.auctionStatus; 
         vehicle.canceledAt = new Date();
         vehicle.auctionStatus = 'canceled';
         vehicle.currentBid = null;
@@ -915,7 +913,7 @@ export const getAuctionDetail = async (req, res) => {
                     let: { vId: '$_id' },
                     pipeline: [
                         { $match: { $expr: { $eq: ['$vehicleId', '$$vId'] } } },
-                        { $match: { status: { $nin: ['withdrawn'] } } },
+                        { $match: { status: { $nin: ['withdrawn', 'archived'] } } },
                         { $sort: { amount: -1 } },
                         { $limit: 4 },
                         { $project: { amount: 1, createdAt: 1 } }
@@ -929,7 +927,7 @@ export const getAuctionDetail = async (req, res) => {
                     let: { vId: '$_id' },
                     pipeline: [
                         { $match: { $expr: { $eq: ['$vehicleId', '$$vId'] } } },
-                        { $match: { status: { $nin: ['withdrawn'] } } },
+                        { $match: { status: { $nin: ['withdrawn', 'archived'] } } },
                         { $count: 'count' }
                     ],
                     as: 'bidCountArr'
@@ -1255,7 +1253,7 @@ export const getupcomingAuctionDates = async (req, res) => {
     }
 };
 
-// ================================= USER SIDE
+// ================================= PUBLIC
 
 const maskName = (name = '') => {
     if (
@@ -1288,7 +1286,7 @@ export const getHomeLiveAuctions = async (req, res) => {
                     from: 'bids',
                     let: { vid: '$_id' },
                     pipeline: [
-                        { $match: { $expr: { $eq: ['$vehicleId', '$$vid'] }, status: { $ne: 'withdrawn' } } },
+                        { $match: { $expr: { $eq: ['$vehicleId', '$$vid'] }, status: { $nin: ['withdrawn', 'archived'] } } },
                         { $count: 'c' },
                     ],
                     as: 'bc',
@@ -1493,7 +1491,6 @@ export const getPublicAuctions = async (req, res) => {
         const page = Math.max(parseInt(q.page) || 1, 1);
         const limit = Math.min(parseInt(q.limit) || 10, 24);
 
-        // status: live | upcoming | sold | ended (comma allowed)
         let statuses = csv(q.status).flatMap(s => s === 'ended' ? ENDED : [s]);
         statuses = statuses.filter(s => ['live', 'upcoming', ...ENDED].includes(s));
         if (!statuses.length) statuses = ['live', 'upcoming', ...ENDED];
@@ -1598,7 +1595,7 @@ export const getPublicAuctions = async (req, res) => {
                                 from: 'bids',
                                 let: { vid: '$_id' },
                                 pipeline: [
-                                    { $match: { $expr: { $eq: ['$vehicleId', '$$vid'] }, status: { $ne: 'withdrawn' } } },
+                                    { $match: { $expr: { $eq: ['$vehicleId', '$$vid'] }, status: { $nin: ['withdrawn', 'archived'] } } },
                                     { $count: 'c' },
                                 ],
                                 as: 'bc',

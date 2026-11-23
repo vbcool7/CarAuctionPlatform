@@ -15,6 +15,7 @@ import { notifyParty, notifyStaff } from "../utils/disputeNotify.js";
 import { DISPUTE_ICON_KEYS, DEFAULT_DISPUTE_ICON } from "../utils/disputeIcons.js";
 import { cancelAndRefundCore } from "../utils/orderRefund.js";
 import { DISPUTE_STATUSES, OPEN_DISPUTE_STATUSES } from "../models/disputeModelSchema.js";
+import { createNotification } from "../services/notificationService.js";
 
 import {
     computeEligibility, applyHold, releaseHold, daysOpenOf, vehicleImageOf, vehicleTitleOf, roleInOrder, partyName,
@@ -64,6 +65,23 @@ const RESOLVE_ACTIONS = ['refund_buyer', 'release_seller', 'reject', 'close'];
 const actorOf = async (req) => {
     const admin = await Admin.findById(req.user.id).select('name').lean();
     return { id: req.user.id, role: req.user.role, name: admin?.name || '' };
+};
+
+const notifyAdminsOfManager = async (req, person, d, type, title, text) => {
+    if (req.user.role !== 'auctionManager') return;
+    try {
+        const admins = await Admin.find({ role: 'admin' }).select('_id').lean();
+        await Promise.allSettled(admins.map((a) => createNotification({
+            recipientId: a._id,
+            recipientType: 'Admin',
+            type,
+            vehicleId: d.vehicleId,
+            title,
+            message: `${person.name || 'A manager'} ${text} ${d.disputeId} (order ${d.orderNumber}).`,
+        })));
+    } catch (err) {
+        console.error('Dispute manager notification failed:', err.message);
+    }
 };
 
 const rowOf = (d, now = Date.now()) => {
@@ -421,6 +439,8 @@ export const startDisputeReview = async (req, res) => {
             return bad(res, `Review can only be started on an open dispute (status: ${existing.status})`);
         }
 
+        notifyAdminsOfManager(req, person, d, 'dispute_under_review', 'Dispute review started', 'started review on');
+
         await notifyParty(d.raisedBy, {
             type: 'dispute_under_review',
             vehicleId: d.vehicleId,
@@ -530,6 +550,8 @@ export const resolveDispute = async (req, res) => {
         ).lean();
 
         if (!updated) return bad(res, 'This dispute was already decided by someone else', 409);
+
+        notifyAdminsOfManager(req, person, d, 'dispute_resolved', 'Dispute decided by manager', `decided (${action.replace(/_/g, ' ')}) on`);
 
         await safeRelease(d.orderId, d.disputeId);
 

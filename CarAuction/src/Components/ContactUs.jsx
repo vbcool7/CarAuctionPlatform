@@ -1,14 +1,38 @@
 
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import Breadcrumbs from '../Components/Breadcrumbs';
 import ContactMainImg from '../assets/Images/ContactMainImg.png';
 import { SiWhatsapp } from 'react-icons/si';
 import {
-    Headset, Clock, Mail, User, Phone, BookOpen, MessageSquare, MapPin, ParkingCircle, Lock, ChevronDown, ChevronUp
+    Headset, Clock, Mail, User, Phone, BookOpen, MessageSquare, MapPin, ParkingCircle, Lock, ChevronDown, ChevronUp, CheckCircle2,
 } from 'lucide-react';
+import { toast } from 'react-toastify';
 
+import { Turnstile } from '@marsidev/react-turnstile';
 import { useGetPublicSettings } from '../hook/useSiteSetting';
+import { useCreateContact, getApiError } from '../hook/useContact';
+import { useRef } from 'react';
+
+const SUBJECTS = [
+    { value: 'general_inquiry', label: 'General Inquiry' },
+    { value: 'account_registration', label: 'Account Registration' },
+    { value: 'account_verification', label: 'Account Verification' },
+    { value: 'buying', label: 'Buying' },
+    { value: 'selling', label: 'Selling' },
+    { value: 'auction', label: 'Auction' },
+    { value: 'bidding_issue', label: 'Bidding Issue' },
+    { value: 'payment', label: 'Payment' },
+    { value: 'refund', label: 'Refund' },
+    { value: 'vehicle_information', label: 'Vehicle Information' },
+    { value: 'document_verification', label: 'Document Verification' },
+    { value: 'delivery_and_handover', label: 'Delivery & Handover' },
+    { value: 'technical_support', label: 'Technical Support' },
+    { value: 'complaint', label: 'Complaint' },
+    { value: 'feedback', label: 'Feedback' },
+    { value: 'other', label: 'Other' },
+];
 
 const faqs = [
     { q: "How do I register on AutoBid?", a: "Click on the 'Sign Up' button on the top right, provide your details, and verify your account via email." },
@@ -19,12 +43,29 @@ const faqs = [
     { q: "How can I contact support?", a: "You can reach us via live chat, email, or by calling our support helpline." }
 ];
 
+const EMPTY = { fullName: '', email: '', phone: '', subject: '', message: '' };
+const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const inputCls = (hasError) =>
+    `w-full pl-10 p-2.5 border rounded-lg outline-none focus:ring-2 focus:ring-[#D97706] ${hasError ? 'border-red-400' : 'border-gray-400'}`;
+
 function ContactUs() {
 
     const navigate = useNavigate();
+    const turnstileRef = useRef(null);
+
     const [openIndex, setOpenIndex] = useState(null);
+    const [form, setForm] = useState(EMPTY);
+    const [privacy, setPrivacy] = useState(false);
+    const [honeypot, setHoneypot] = useState('');   // bots bharte hain, humans ko dikhta nahi
+    const [captchaToken, setCaptchaToken] = useState('');
+    const [errors, setErrors] = useState({});
+    const [formError, setFormError] = useState('');
+    const [sent, setSent] = useState(null);
 
     const { data } = useGetPublicSettings();
+    const { mutate, isPending } = useCreateContact();
+
     const s = {
         phone: '+97141234567',
         email: 'support@biddrive.ae',
@@ -33,6 +74,89 @@ function ContactUs() {
         ...data,
     };
     const hours = s.supportHours || 'Mon - Sun: 9:00 AM - 8:00 PM (GST)';
+
+    const onChange = (e) => {
+        const { name, value } = e.target;
+        setForm((p) => ({ ...p, [name]: value }));
+        if (errors[name]) setErrors((p) => ({ ...p, [name]: undefined }));
+    };
+
+    const validate = () => {
+        const e = {};
+        const digits = form.phone.replace(/\D/g, '');
+        if (!form.fullName.trim()) e.fullName = 'Full name is required';
+        if (!EMAIL_RX.test(form.email.trim())) e.email = 'Enter a valid email address';
+        if (!/^[+\d\s()-]+$/.test(form.phone.trim()) || digits.length < 7 || digits.length > 15) e.phone = 'Enter a valid phone number';
+        if (!form.subject) e.subject = 'Please select a subject';
+        const len = form.message.trim().length;
+        if (len < 10 || len > 5000) e.message = 'Message must be between 10 and 5000 characters';
+        if (!privacy) e.privacyAccepted = 'Please accept the Privacy Policy';
+        return e;
+    };
+
+    // handle submit
+    const handleSubmit = (ev) => {
+        ev.preventDefault();
+        setFormError('');
+
+        const e = validate();
+        setErrors(e);
+        if (Object.keys(e).length) return;
+        if (!captchaToken) {
+            setFormError('Please wait for the security check to finish.');
+            return;
+        }
+        mutate(
+            {
+                fullName: form.fullName.trim(),
+                email: form.email.trim(),
+                phone: form.phone.trim(),
+                subject: form.subject,
+                message: form.message.trim(),
+                privacyAccepted: true,
+                website: honeypot,
+                captchaToken,
+            },
+            {
+                onSuccess: (res) => {
+                    setSent({ contactId: res?.contact?.contactId });
+                    setForm(EMPTY);
+                    setPrivacy(false);
+                },
+                onError: (err) => {
+                    const { message, errors: fieldErrors } = getApiError(err);
+                    setErrors(fieldErrors);
+                    setFormError(message);
+                },
+                // token ek hi baar chalta hai: success ho ya fail, naya lo
+                onSettled: () => {
+                    setCaptchaToken('');
+                    turnstileRef.current?.reset();
+                },
+            }
+        );
+    };
+
+    if (sent) {
+        return (
+            <div className="flex flex-col items-center text-center py-10">
+                <CheckCircle2 size={44} className="text-green-600" />
+                <h3 className="mt-4 text-lg font-bold text-[#0B1E3D]">Message sent</h3>
+                <p className="mt-2 text-sm text-slate-600">
+                    Thank you for contacting us. Our team will get back to you.
+                </p>
+                {sent.contactId && (
+                    <p className="mt-2 text-xs text-slate-400">Reference: {sent.contactId}</p>
+                )}
+                <button
+                    type="button"
+                    onClick={() => setSent(null)}
+                    className="mt-6 text-sm font-semibold text-[#D97706] hover:underline">
+                    Send another message
+                </button>
+            </div>
+        );
+    }
 
     const contactMethods = [
         { icon: Phone, title: "Call Us", info: s.phone, sub: hours },
@@ -124,7 +248,6 @@ function ContactUs() {
                 </div>
             </div>
 
-            {/* form */}
             <div className="w-full py-16">
                 <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 flex flex-col md:flex-row gap-8">
 
@@ -134,60 +257,113 @@ function ContactUs() {
                             Send Us a Message
                         </h2>
 
-                        <form className="space-y-4">
+                        <form className="space-y-4" onSubmit={handleSubmit} noValidate>
 
-                            <div className="relative">
-                                <User className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <input
-                                    type="text"
-                                    placeholder="Full Name"
-                                    className="w-full pl-10 p-2.5 border border-gray-400 rounded-lg focus:ring-2 focus:ring-[#D97706] outline-none"
-                                />
+                            {/* honeypot */}
+                            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', height: 0, overflow: 'hidden' }}>
+                                <label>
+                                    Website
+                                    <input
+                                        type="text"
+                                        name="website"
+                                        tabIndex={-1}
+                                        autoComplete="off"
+                                        value={honeypot}
+                                        onChange={(e) => setHoneypot(e.target.value)}
+                                    />
+                                </label>
                             </div>
 
-                            <div className="relative">
-                                <Mail className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <input
-                                    type="email"
-                                    placeholder="Email Address"
-                                    className="w-full pl-10 p-2.5 border border-gray-400 rounded-lg focus:ring-2 focus:ring-[#D97706] outline-none"
-                                />
+                            <div>
+                                <div className="relative">
+                                    <User className="absolute left-3 top-3 text-slate-400" size={18} />
+                                    <input type="text" name="fullName" placeholder="Full Name" maxLength={120}
+                                        value={form.fullName} onChange={onChange} className={inputCls(errors.fullName)} />
+                                </div>
+                                {errors.fullName && <p className="mt-1 text-xs text-red-500">{errors.fullName}</p>}
                             </div>
 
-                            <div className="relative">
-                                <Phone className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <input
-                                    type="tel"
-                                    placeholder="Phone Number"
-                                    className="w-full pl-10 p-2.5 border border-gray-400 rounded-lg focus:ring-2 focus:ring-[#D97706] outline-none"
-                                />
+                            <div>
+                                <div className="relative">
+                                    <Mail className="absolute left-3 top-3 text-slate-400" size={18} />
+                                    <input type="email" name="email" placeholder="Email Address" maxLength={254}
+                                        value={form.email} onChange={onChange} className={inputCls(errors.email)} />
+                                </div>
+                                {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email}</p>}
                             </div>
 
-                            <div className="relative">
-                                <BookOpen className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <select className="w-full pl-10 p-2.5 border border-gray-400 rounded-lg text-slate-500 focus:ring-2 focus:ring-[#D97706] outline-none">
-                                    <option>Subject</option>
-                                </select>
+                            <div>
+                                <div className="relative">
+                                    <Phone className="absolute left-3 top-3 text-slate-400" size={18} />
+                                    <input type="tel" name="phone" placeholder="Phone Number" maxLength={30}
+                                        value={form.phone} onChange={onChange} className={inputCls(errors.phone)} />
+                                </div>
+                                {errors.phone && <p className="mt-1 text-xs text-red-500">{errors.phone}</p>}
                             </div>
 
-                            <div className="relative">
-                                <MessageSquare className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <textarea
-                                    placeholder="Your Message"
-                                    rows="4"
-                                    className="w-full pl-10 p-2.5 border border-gray-400 rounded-lg focus:ring-2 focus:ring-[#D97706] outline-none resize-none">
-                                </textarea>
+                            <div>
+                                <div className="relative">
+                                    <BookOpen className="absolute left-3 top-3 text-slate-400" size={18} />
+                                    <select name="subject" value={form.subject} onChange={onChange}
+                                        className={`${inputCls(errors.subject)} ${form.subject ? 'text-slate-800' : 'text-slate-500'}`}>
+                                        <option value="">Subject</option>
+                                        {SUBJECTS.map((s) => (
+                                            <option key={s.value} value={s.value}>{s.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                {errors.subject && <p className="mt-1 text-xs text-red-500">{errors.subject}</p>}
                             </div>
 
-                            <label className="flex items-center gap-2 text-sm text-slate-600">
-                                <input
-                                    type="checkbox"
-                                    className="accent-[#D97706]" />
-                                I agree to the <span className="text-[#D97706] font-semibold">Privacy Policy</span>
-                            </label>
+                            <div>
+                                <div className="relative">
+                                    <MessageSquare className="absolute left-3 top-3 text-slate-400" size={18} />
+                                    <textarea name="message" placeholder="Your Message" rows="4" maxLength={5000}
+                                        value={form.message} onChange={onChange}
+                                        className={`${inputCls(errors.message)} resize-none`} />
+                                </div>
+                                <div className="flex justify-between">
+                                    <p className="mt-1 text-xs text-red-500">{errors.message}</p>
+                                    <p className="mt-1 text-[10px] text-slate-400">{form.message.length}/5000</p>
+                                </div>
+                            </div>
 
-                            <button className="w-full bg-[#0B1E3D] text-white py-3 rounded-lg font-semibold hover:bg-[#0B1E3D]/90 transition flex items-center justify-center gap-2">
-                                Send Message →
+                            <div>
+                                <label className="flex items-center gap-2 text-sm text-slate-600">
+                                    <input type="checkbox" checked={privacy}
+                                        onChange={(e) => {
+                                            setPrivacy(e.target.checked);
+                                            if (errors.privacyAccepted) setErrors((p) => ({ ...p, privacyAccepted: undefined }));
+                                        }}
+                                        className="accent-[#D97706]" />
+                                    <span>
+                                        I agree to the{' '}
+                                        <Link to="/page/privacy-policy" target="_blank" className="text-[#D97706] font-semibold hover:underline">
+                                            Privacy Policy
+                                        </Link>
+                                    </span>
+                                </label>
+                                {errors.privacyAccepted && <p className="mt-1 text-xs text-red-500">{errors.privacyAccepted}</p>}
+                            </div>
+
+                            <Turnstile
+                                ref={turnstileRef}
+                                siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
+                                options={{ theme: 'light' }}
+                                onSuccess={setCaptchaToken}
+                                onExpire={() => setCaptchaToken('')}
+                                onError={() => setCaptchaToken('')}
+                            />
+
+                            {formError && (
+                                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{formError}</p>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={isPending || !captchaToken}
+                                className="w-full bg-[#0B1E3D] text-white py-3 rounded-lg font-semibold hover:bg-[#0B1E3D]/90 transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                                {isPending ? 'Sending...' : 'Send Message →'}
                             </button>
                         </form>
 

@@ -577,7 +577,7 @@ export const toggleManagerStatus = async (req, res) => {
         // Only check when reactivating (false -> true)
         if (isActive === true && manager.isActive === false) {
             const permissionFields = [
-                'manageVehicles', 'manageBids', 'manageAuctions', 'manageUsers', 'managePayments', 
+                'manageVehicles', 'manageBids', 'manageAuctions', 'manageUsers', 'managePayments',
                 'managePayouts', 'manageReports', 'manageLiveChat'
             ];
 
@@ -4338,7 +4338,7 @@ export const markPayoutPaid = async (req, res) => {
 
         await notifySafe({
             recipientId:
-                payout.sellerId,
+            payout.sellerId,
             recipientType: 'Seller',
             type: 'payout_paid',
             vehicleId: payout.vehicleId,
@@ -5766,16 +5766,34 @@ export const getTransactionById = async (req, res) => {
 
 // ============================================ SUPPORT / CALL REQUEST
 
+const notifyAdminsOfManagerAction = async (managerId, type, title, buildMessage) => {
+    try {
+        const [manager, admins] = await Promise.all([
+            Admin.findById(managerId).select('name').lean(),
+            Admin.find({ role: 'admin' }).select('_id').lean(),
+        ]);
+
+        const name = manager?.name || 'A manager';
+
+        await Promise.allSettled(
+            admins.map((a) =>
+                createNotification({
+                    recipientId: a._id,
+                    recipientType: 'Admin',
+                    type,
+                    title,
+                    message: buildMessage(name),
+                })
+            )
+        );
+    } catch (err) {
+        console.error('Manager action notification failed:', err.message);
+    }
+};
+
 // get all support tickets
 export const getAllSupportTickets = async (req, res) => {
     try {
-        if (String(req.user?.role || "").toLowerCase() !== "admin") {
-            return res.status(403).json({
-                success: false,
-                message: "Admin access required.",
-            });
-        }
-
         const status = String(req.query.status || "").trim().toLowerCase();
         const priority = String(req.query.priority || "").trim().toLowerCase();
         const search = String(req.query.search || "").trim();
@@ -5975,13 +5993,6 @@ export const getAllSupportTickets = async (req, res) => {
 // get support ticket by id
 export const getSupportTicketById = async (req, res) => {
     try {
-        if (String(req.user?.role || "").toLowerCase() !== "admin") {
-            return res.status(403).json({
-                success: false,
-                message: "Admin access required.",
-            });
-        }
-
         const { id } = req.params;
 
         if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -6022,15 +6033,6 @@ export const getSupportTicketById = async (req, res) => {
 // update ticket status
 export const updateSupportTicketStatus = async (req, res) => {
     try {
-        const userRole = String(req.user?.role || "").toLowerCase();
-
-        if (userRole !== "admin") {
-            return res.status(403).json({
-                success: false,
-                message: "Admin access required.",
-            });
-        }
-
         const { supportId } = req.params;
         const requestedStatus = String(req.body.status || "")
             .trim()
@@ -6066,6 +6068,15 @@ export const updateSupportTicketStatus = async (req, res) => {
             });
         }
 
+        if (req.user.role === 'auctionManager') {
+            notifyAdminsOfManagerAction(
+                req.user.id,
+                'support_ticket_updated',
+                'Support ticket updated',
+                (name) => `${name} changed ticket ${ticket.supportId} to ${status.replace(/_/g, ' ')}.`
+            );
+        }
+
         return res.status(200).json({
             success: true,
             message: "Ticket status updated successfully.",
@@ -6084,13 +6095,6 @@ export const updateSupportTicketStatus = async (req, res) => {
 // get all call req's
 export const getAllSupportCallRequests = async (req, res) => {
     try {
-        if (String(req.user?.role || "").toLowerCase() !== "admin") {
-            return res.status(403).json({
-                success: false,
-                message: "Admin access required.",
-            });
-        }
-
         const status = String(req.query.status || "").trim().toLowerCase();
         const search = String(req.query.search || "").trim();
         const sortBy = String(req.query.sortBy || "newest").toLowerCase();
@@ -6281,13 +6285,6 @@ export const getAllSupportCallRequests = async (req, res) => {
 // get call req by id
 export const getSupportCallRequestById = async (req, res) => {
     try {
-        if (String(req.user?.role || "").toLowerCase() !== "admin") {
-            return res.status(403).json({
-                success: false,
-                message: "Access denied",
-            });
-        }
-
         const { id } = req.params;
 
         const callRequest = await SupportCallRequest.findOne({
@@ -6327,13 +6324,6 @@ export const getSupportCallRequestById = async (req, res) => {
 // update call req status
 export const updateCallRequestStatus = async (req, res) => {
     try {
-        if (String(req.user?.role || "").toLowerCase() !== "admin") {
-            return res.status(403).json({
-                success: false,
-                message: "Access denied",
-            });
-        }
-
         const { id } = req.params;
         const { status } = req.body;
 
@@ -6373,6 +6363,15 @@ export const updateCallRequestStatus = async (req, res) => {
                 success: false,
                 message: "Call request not found",
             });
+        }
+
+        if (req.user.role === 'auctionManager') {
+            notifyAdminsOfManagerAction(
+                req.user.id,
+                'call_request_updated',
+                'Call request updated',
+                (name) => `${name} marked call request ${callRequest.callRequestId} as ${status}.`
+            );
         }
 
         return res.status(200).json({

@@ -70,10 +70,31 @@ import Review from './Components/Review/Review';
 import FaqManagement from './Components/CmsManagement/FaqManagement/FaqManagement';
 import SiteSetting from './Components/CmsManagement/SiteSetting/SiteSetting';
 import PageList from './Components/CmsManagement/Page/PageList';
+import InquiryManagement from './Components/Inquiries/InquiryManagement';
+
+const MANAGER_LANDING = [
+  ['manageUsers', 'buyers'],
+  ['manageVehicles', 'vehicle-approvals'],
+  ['manageAuctions', 'all-auctions'],
+  ['manageBids', 'bid-management'],
+  ['managePayments', 'all-payments'],
+  ['managePayouts', 'payouts'],
+  ['manageReports', 'reports-analytics'],
+  ['manageLiveChat', 'live-chat'],
+];
+
+const getLandingPage = (admin) => {
+  if (admin?.role === 'admin') return 'dashboard';
+  const hit = MANAGER_LANDING.find(([key]) => admin?.permissions?.[key] === true);
+  return hit ? hit[1] : 'notifications';
+};
 
 function App() {
 
   const token = useAdminAuthStore((state) => state.token);
+
+  const admin = useAdminAuthStore((state) => state.admin);
+  const isAdmin = admin?.role === 'admin';
 
   const [currentPage, setCurrentPage] = useState('support');
   const [previousPage, setPreviousPage] = useState(null);
@@ -145,6 +166,12 @@ function App() {
       setCurrentPage('dashboard');
     }
   }, [token]);
+
+  useEffect(() => {
+    if (token && admin && admin.role !== 'admin' && currentPage === 'dashboard') {
+      setCurrentPage(getLandingPage(admin));
+    }
+  }, [token, admin, currentPage]);
 
   // Global Toaster 
   const globalToaster = (
@@ -228,7 +255,7 @@ function App() {
               <div className='p-6 space-y-6 w-full'>
 
                 {/* dashboard */}
-                {currentPage === "dashboard" && <Dashboard setCurrentPage={setCurrentPage} />}
+                {currentPage === "dashboard" && isAdmin && <Dashboard setCurrentPage={setCurrentPage} />}
 
                 {/* user management */}
                 {currentPage === 'buyers' && <Buyer onViewBuyer={handleViewBuyer} setCurrentPage={setCurrentPage} />}
@@ -244,7 +271,6 @@ function App() {
                 {/* user management - form : buyer, seller, staff */}
                 {currentPage === 'add-new-buyer' && <AddNewBuyerForm setCurrentPage={setCurrentPage} />}
                 {currentPage === 'add-new-seller' && <AddNewSellerForm setCurrentPage={setCurrentPage} />}
-                {currentPage === 'add-new-staff' && <AddNewStaffForm setCurrentPage={setCurrentPage} />}
                 {currentPage === 'add-new-manager' && <AddNewManagerForm setCurrentPage={setCurrentPage} />}
 
                 {/* vehicle approval */}
@@ -372,12 +398,6 @@ function App() {
                     setCurrentPage={setCurrentPage}
                   />
                 }
-                {currentPage === 'edit-all-dispute' &&
-                  <EditAllDisputes
-                    allDisputeId={selectedAllDisputeId}
-                    setCurrentPage={setCurrentPage}
-                  />
-                }
 
                 {/* dispute management - dispute cat */}
                 {currentPage === 'dispute-categories' && <DisputeCategories setSelectedCategoryId={setSelectedCategoryId} setCurrentPage={setCurrentPage} />}
@@ -407,6 +427,9 @@ function App() {
                 {currentPage === 'faq-management' && <FaqManagement setCurrentPage={setCurrentPage} />}
 
                 {currentPage === 'site-setting' && <SiteSetting setCurrentPage={setCurrentPage} />}
+
+                {/* inquires */}
+                {currentPage === 'inquiries' && <InquiryManagement setCurrentPage={setCurrentPage} />}
 
                 {/* kyc verification */}
                 {currentPage === 'buyer-kyc' && <BuyerKycVerification setSelectedBuyerKycId={setSelectedBuyerKycId} setCurrentPage={setCurrentPage} />}

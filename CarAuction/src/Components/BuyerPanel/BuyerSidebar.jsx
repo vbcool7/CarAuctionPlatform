@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import BidDriveLogo from '../../assets/Images/BidDriveLogoForBuyerPanel.png';
 import { Link } from 'react-router-dom';
 import {
     LayoutDashboard, Gavel, Radio, CalendarDays, Heart, Trophy, XCircle, Tag, CreditCard, FileText, User,
@@ -49,18 +50,17 @@ function BuyerSidebar({ collapsed, onToggle, currentPage, onPageChange, mobileOp
                         ${collapsed ? 'lg:w-20' : 'lg:w-72'}`}>
 
                 {/* Logo */}
-                <div className={`flex items-center border-b border-slate-100 p-6
+                <div className={`flex items-center border-b border-slate-100 p-5
                     ${collapsed ? 'justify-center' : 'justify-between'}`}>
                     <Link
                         to="/"
-                        className='flex items-center gap-2 hover:opacity-80 transition-opacity'>
-
-                        <div className="bg-[#D97706] p-1 rounded-lg">🚗</div>
-                        {!collapsed && (
-                            <span className="text-xl font-bold text-[#0B1E3D]">
-                                Bid<span className="text-[#D97706]">Drive</span>
-                            </span>
-                        )}
+                        className='flex items-center gap-2 hover:opacity-80 transition-opacity'
+                    >
+                        <img
+                            src={BidDriveLogo}
+                            alt="BidDrive"
+                            className="h-13 w-auto object-contain"
+                        />
                     </Link>
 
                     <button

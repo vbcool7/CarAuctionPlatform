@@ -21,19 +21,30 @@ export const CONTACT_SUBJECTS = [
     'other',
 ];
 
+export const CONTACT_TYPES = ['contact', 'sell_car'];
+export const CONTACT_STATUSES = ['new', 'contacted', 'closed', 'spam'];
+
 const contactSchema = new mongoose.Schema(
     {
-        contactId: {
-            type: String,
-            required: true,
-            unique: true
+        contactId: { 
+            type: String, 
+            required: true, 
+            unique: true 
         },
 
-        fullName: {
+        // contact = Contact Us form, sell_car = "Request a Callback" (Sell Your Car page)
+        type: { 
             type: String,
-            required: true,
-            trim: true,
-            maxlength: 120,
+            enum: CONTACT_TYPES, 
+            default: 'contact', 
+            index: true 
+        },
+
+        fullName: { 
+            type: String, 
+            required: true, 
+            trim: true, 
+            maxlength: 120 
         },
 
         email: {
@@ -45,25 +56,34 @@ const contactSchema = new mongoose.Schema(
             match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email address'],
         },
 
-        phone: {
-            type: String,
-            required: true,
-            trim: true,
-            maxlength: 30
+        phone: { 
+            type: String, 
+            required: true, 
+            trim: true, 
+            maxlength: 30 
         },
 
+        // only in contact type
         subject: {
             type: String,
-            required: true,
             enum: CONTACT_SUBJECTS,
+            required: function () { return this.type === 'contact'; },
         },
 
+        // required in contact, optional in sell_car
         message: {
             type: String,
-            required: true,
             trim: true,
-            minlength: 10,
             maxlength: 5000,
+            required: function () { return this.type === 'contact'; },
+        },
+
+        // only in sell_car type
+        vehicle: {
+            make: { type: String, trim: true, maxlength: 60 },
+            model: { type: String, trim: true, maxlength: 60 },
+            year: { type: Number },
+            mileage: { type: Number },
         },
 
         privacyAccepted: {
@@ -75,36 +95,30 @@ const contactSchema = new mongoose.Schema(
             },
         },
 
-        status: {
-            type: String,
-            enum: ['new', 'read', 'replied', 'closed'],
-            default: 'new',
-            index: true,
+        status: { 
+            type: String, 
+            enum: CONTACT_STATUSES, 
+            default: 'new', 
+            index: true 
         },
 
-        repliedBy: {
-            type: mongoose.Schema.Types.ObjectId,
-            required: false,
-            refPath: 'repliedByType',
-            default: null,
+        // internal note (not show to user)
+        adminNote: { 
+            type: String, 
+            trim: true, 
+            maxlength: 2000, 
+            default: '' 
         },
 
-        repliedByType: {
-            type: String,
-            enum: ['admin', 'auctionManager'],
-            default: null,
+        handledBy: { 
+            type: mongoose.Schema.Types.ObjectId, 
+            ref: 'Admin', 
+            default: null 
         },
 
-        adminReply: {
-            type: String,
-            trim: true,
-            maxlength: 5000,
-            default: '',
-        },
-
-        repliedAt: {
-            type: Date,
-            default: null,
+        handledAt: { 
+            type: Date, 
+            default: null 
         },
     },
     { timestamps: true }
@@ -117,5 +131,6 @@ contactSchema.pre('validate', async function () {
 });
 
 contactSchema.index({ createdAt: -1 });
+contactSchema.index({ email: 1, type: 1, createdAt: -1 });
 
 export default mongoose.model('Contact', contactSchema);

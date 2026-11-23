@@ -1,11 +1,13 @@
 
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import BidDriveLogo from '../assets/Images/BidDriveLogoImage.png';
 import { ChevronDown, LogOut, CarFront, Headphones, } from 'lucide-react';
 import {
     RiDashboardLine, RiUserLine, RiCarLine, RiAuctionLine, RiHandCoinLine, RiBankCardLine, RiShieldCheckLine,
     RiFileList3Line, RiBarChartGroupedLine, RiSparklingLine, RiSettings3Line, RiVerifiedBadgeLine, RiMessage2Line,
-    RiMoneyDollarCircleLine, RiStarLine
+    RiMoneyDollarCircleLine, RiStarLine,
+    RiMailLine
 } from "react-icons/ri";
 
 import useAdminAuthStore from '../store/useAdminAuthStore';
@@ -16,6 +18,7 @@ const menuItems = [
         id: "dashboard",
         icon: RiDashboardLine,
         label: "Dashboard",
+        adminOnly: true,
         active: true,
     },
     {
@@ -66,7 +69,7 @@ const menuItems = [
         submenu: [
             { id: "all-payments", label: "All Payments" },
             { id: "sales", label: "Sales" },
-            { id: "refunds", label: "Refunds" },
+            { id: "refunds", label: "Refunds", adminOnly: true },
             { id: "transactions", label: "Transactions" },
             { id: "payment-gateways", label: "Payment Gateways", adminOnly: true },
         ]
@@ -103,7 +106,7 @@ const menuItems = [
         id: "support-management",
         icon: Headphones,
         label: "Support Management",
-        adminOnly: true,
+        permissionKey: "manageLiveChat",
         active: false,
         submenu: [
             { id: "all-tickets", label: "All Tickets" },
@@ -122,6 +125,13 @@ const menuItems = [
             { id: "faq-management", label: "FAQs" },
             { id: "site-setting", label: "Site Setting" },
         ]
+    },
+    {
+        id: "inquiries",
+        icon: RiMailLine,
+        label: "Inquiries",
+        permissionKey: "manageLiveChat",
+        active: false,
     },
     {
         id: "reports-analytics",
@@ -212,26 +222,18 @@ function Sidebar({ collapsed, onToggle, currentPage, onPageChange, mobileOpen, o
                 `}>
 
                 {/* Logo */}
-                <div className={`flex items-center p-4.5
+                <div className={`flex items-center px-4 py-2
                     ${collapsed ? 'justify-center' : 'justify-between'}`}>
                     <Link
                         to="/"
                         className="flex items-center gap-3 transition-opacity hover:opacity-90"
                     >
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-amber-400 to-orange-500">
-                            <CarFront size={18} className="text-white" />
-                        </div>
+                        <img
+                            src={BidDriveLogo}
+                            alt="BidDrive"
+                            className="h-17 w-auto object-contain"
+                        />
 
-                        {!collapsed && (
-                            <div className="leading-tight">
-                                <h1 className="text-lg font-semibold tracking-wide text-white">
-                                    Bid<span className="text-amber-500">Drive</span>
-                                </h1>
-                                <p className="text-[11px] text-slate-400">
-                                    {admin?.role === 'admin' ? "Admin Panel" : "Manager Panel"}
-                                </p>
-                            </div>
-                        )}
                     </Link>
 
                     <button

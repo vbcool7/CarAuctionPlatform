@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import BidDriveLogo from '../assets/Images/BidDriveLogoImage.png';
 import MasterCardiconImg from '../assets/Images/MasterCardiconImg.png';
 import RupayiconImg from '../assets/Images/RupayiconImg.png'
 import UPIiconImg from '../assets/Images/UPIiconImg.png';
@@ -109,17 +110,20 @@ function Footer() {
             <div className='bg-[#0B1E3D]'>
                 <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 mb-5 grid grid-cols-1 gap-10 border-b border-gray-700/50 py-8 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
 
-                    {/* logo */}
+                    {/* Logo */}
                     <div>
-                        <Link to="/" className="flex items-center gap-2 cursor-pointer">
-                            <div className="bg-[#D97706] p-0.5 md:p-1 rounded-lg">🚗</div>
-                            <span className="text-xl md:text-2xl font-bold text-[#F8FAFC]">
-                                Bid<span className="text-[#D97706]">Drive</span>
-                            </span>
+                        <Link to="/" className="inline-flex items-center cursor-pointer -ml-4 md:-ml-4 mb-2">
+                            <img
+                                src={BidDriveLogo}
+                                alt="BidDrive"
+                                className="h-14 sm:h-16 lg:h-17 w-auto max-w-none object-contain relative z-10"
+                            />
                         </Link>
 
                         {s.tagline && (
-                            <p className="max-w-xs text-sm leading-relaxed text-gray-300 py-5">{s.tagline}</p>
+                            <p className="max-w-xs text-sm leading-relaxed text-gray-300 mb-4">
+                                {s.tagline}
+                            </p>
                         )}
 
                         {/* Social icons */}

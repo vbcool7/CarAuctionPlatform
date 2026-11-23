@@ -1,9 +1,10 @@
 
 import React, { useState } from 'react';
+import BidDriveLogo from '../../assets/Images/BidDriveLogoImage.png';
 import { Link } from 'react-router-dom';
-import { 
-    LayoutDashboard, Car, Gavel, FileText, History, Wallet, Heart, MessageSquare, UserCog, HelpCircle, LogOut, 
-    CarFront, ChevronDown, Plus, ShoppingBag, ShieldCheck, Star 
+import {
+    LayoutDashboard, Car, Gavel, FileText, History, Wallet, Heart, MessageSquare, UserCog, HelpCircle, LogOut,
+    CarFront, ChevronDown, Plus, ShoppingBag, ShieldCheck, Star
 } from "lucide-react";
 
 import { useSellerGet } from '../../hook/useSeller';
@@ -124,20 +125,12 @@ function SellerSidebar({ collapsed, onToggle, currentPage, onPageChange, mobileO
                         to="/"
                         className="flex items-center gap-3 transition-opacity hover:opacity-90"
                     >
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-amber-400 to-orange-500">
-                            <CarFront size={18} className="text-white" />
-                        </div>
+                        <img
+                            src={BidDriveLogo}
+                            alt="BidDrive"
+                            className="h-11 w-auto object-contain"
+                        />
 
-                        {!collapsed && (
-                            <div className="leading-tight">
-                                <h1 className="text-lg font-semibold tracking-wide text-white">
-                                    Bid<span className="text-amber-500">Drive</span>
-                                </h1>
-                                <p className="text-[11px] text-amber-400/80 font-medium">
-                                    Seller Panel
-                                </p>
-                            </div>
-                        )}
                     </Link>
 
                     <button

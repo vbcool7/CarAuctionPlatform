@@ -166,8 +166,8 @@ router.patch('/reject-payout-request/:id', authMiddleware(['admin', 'auctionMana
 
 // ============================ REFUND
 router.post('/cancel-refund/:id', authMiddleware(['admin']), cancelAndRefundOrder);
-router.get('/get-all-refunds', authMiddleware(['admin']), getAllRefunds);
-router.get('/refund-detail/:id', authMiddleware(['admin']), getRefundById);
+router.get('/get-all-refunds', authMiddleware(['admin', 'auctionManager']), requirePermission('managePayments'), getAllRefunds);
+router.get('/refund-detail/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('managePayments'), getRefundById);
 
 // ============================ PAYMENT
 router.get('/get-all-payments', authMiddleware(['admin', 'auctionManager']), requirePermission('managePayments'), getAllPayments);
@@ -178,13 +178,13 @@ router.get('/get-all-transactions', authMiddleware(['admin', 'auctionManager']),
 router.get('/transaction-detail/:key', authMiddleware(['admin', 'auctionManager']), requirePermission('managePayments'), getTransactionById);
 
 // ============================ SUPPORT / CALL REQ
-router.get('/get-all-tickets', authMiddleware(['admin']), getAllSupportTickets);
-router.get('/ticket-detail/:id', authMiddleware(['admin']), getSupportTicketById);
-router.patch('/update-ticket-status/:supportId', authMiddleware(['admin']), updateSupportTicketStatus);
+router.get('/get-all-tickets', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getAllSupportTickets);
+router.get('/ticket-detail/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getSupportTicketById);
+router.patch('/update-ticket-status/:supportId', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), updateSupportTicketStatus);
 
-router.get('/get-all-call-requests', authMiddleware(['admin']), getAllSupportCallRequests);
-router.get('/call-request-detail/:id', authMiddleware(['admin']), getSupportCallRequestById);
-router.patch('/update-call-request-status/:id', authMiddleware(['admin']), updateCallRequestStatus);
+router.get('/get-all-call-requests', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getAllSupportCallRequests);
+router.get('/call-request-detail/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getSupportCallRequestById);
+router.patch('/update-call-request-status/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), updateCallRequestStatus);
 
 // ============================ DASHBOARD STATS
 router.get('/admin-dashboard-stats', authMiddleware(['admin']), adminDashboardStats);
