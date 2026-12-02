@@ -280,6 +280,16 @@ export const useGetPublicAuctions = ({
     });
 };
 
+export const useGetPublicAuctionStats = (type) =>
+    useQuery({
+        queryKey: ['publicAuctionStats', type],
+        queryFn: async () => {
+            const res = await API.get('/auction/get-public-stats', { params: { type } });
+            return res.data.data;
+        },
+        staleTime: 60 * 1000,
+    });
+
 // get auction detail
 export const usePublicAuctionDetail = (id) => {
     return useQuery({

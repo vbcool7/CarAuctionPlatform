@@ -115,7 +115,7 @@ function ManagerDetail({ setCurrentPage, managerId }) {
                         <div className="flex items-center gap-4">
 
                             {/* Profile Image */}
-                            <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-100 flex items-center justify-center flex-shrink-0">
+                            <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-100 flex items-center justify-center shrink-0">
                                 {manager?.profilePhoto ? (
                                     <img
                                         src={manager.profilePhoto}

@@ -1,69 +1,85 @@
+
 import React from "react";
+import { motion } from "framer-motion";
 import { Gavel, LoaderCircle } from "lucide-react";
 
 function Loader() {
     return (
-        <div className="fixed inset-0 z-9999 bg-linear-to-br from-slate-50 via-slate-100 to-slate-200 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-slate-50 flex items-center justify-center p-4 overflow-hidden">
+            {/* Solid Top & Bottom Wash Layers */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-linear-to-br from-white via-slate-50 to-amber-50/80"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-amber-200/35 blur-3xl"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-[#0B1E3D]/10 blur-3xl"
+            />
 
-            <div className="flex flex-col items-center">
+            <motion.div
+                initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                className="relative z-10 flex flex-col items-center text-center"
+            >
+                {/* Logo Badge + Soft Pulsing Aura */}
+                <div className="relative mb-5 flex items-center justify-center">
+                    <motion.div
+                        aria-hidden="true"
+                        animate={{ scale: [1, 1.24, 1], opacity: [0.4, 0, 0.4] }}
+                        transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                        className="absolute inset-0 rounded-2xl bg-[#D97706]/30 blur-md"
+                    />
 
-                {/* Logo */}
-                <div className="relative mb-6">
-                    <div className="w-16 h-16 rounded-2xl bg-[#0B1E3D] flex items-center justify-center shadow-lg shadow-slate-200">
-                        <Gavel
-                            size={30}
-                            strokeWidth={2}
-                            className="text-[#D97706]"
-                        />
-                    </div>
-
-                    {/* Loading Ring */}
-                    <div className="absolute -inset-1 rounded-2xl border-2 border-[#D97706]/20">
-                        <div className="absolute -inset-0.5 rounded-2xl border-2 border-transparent border-t-[#D97706] animate-spin" />
-                    </div>
+                    <motion.div
+                        animate={{ y: [0, -3, 0] }}
+                        transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                        className="relative w-16 h-16 rounded-2xl bg-[#0B1E3D] flex items-center justify-center shadow-[0_14px_30px_-8px_rgba(11,30,61,0.35)]"
+                    >
+                        <motion.div
+                            animate={{ rotate: [-12, 8, -12] }}
+                            transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+                        >
+                            <Gavel
+                                size={28}
+                                strokeWidth={2}
+                                className="text-[#D97706]"
+                            />
+                        </motion.div>
+                    </motion.div>
                 </div>
 
                 {/* Brand */}
-                <h1 className="text-2xl font-black tracking-tight text-[#0B1E3D]">
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B1E3D]">
                     Bid<span className="text-[#D97706]">Drive</span>
                 </h1>
 
-                {/* Loading text */}
-                <div className="flex items-center gap-2 mt-3">
+                {/* Loading Status Pill */}
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 shadow-2xs">
                     <LoaderCircle
                         size={14}
                         strokeWidth={2.5}
-                        className="text-[#D97706] animate-spin"
+                        className="text-[#D97706] animate-spin shrink-0"
                     />
-
-                    <p className="text-xs font-semibold text-slate-500 tracking-wide">
+                    <p className="text-xs font-semibold text-slate-600 tracking-wide">
                         Loading auction details
                     </p>
                 </div>
 
-                {/* Small progress line */}
-                <div className="w-32 h-1 bg-slate-200 rounded-full mt-5 overflow-hidden">
-                    <div className="h-full w-1/2 bg-[#D97706] rounded-full animate-[loading_1.2s_ease-in-out_infinite]" />
+                {/* Smooth Progress Track */}
+                <div className="w-36 h-1.5 bg-slate-200 rounded-full mt-5 overflow-hidden">
+                    <motion.div
+                        initial={{ x: "-100%" }}
+                        animate={{ x: "200%" }}
+                        transition={{ duration: 1.25, repeat: Infinity, ease: "easeInOut" }}
+                        className="h-full w-1/2 rounded-full bg-linear-to-r from-[#0B1E3D] via-[#D97706] to-[#F59E0B]"
+                    />
                 </div>
-
-            </div>
-
-            <style>
-                {`
-                    @keyframes loading {
-                        0% {
-                            transform: translateX(-100%);
-                        }
-                        50% {
-                            transform: translateX(0%);
-                        }
-                        100% {
-                            transform: translateX(200%);
-                        }
-                    }
-                `}
-            </style>
-
+            </motion.div>
         </div>
     );
 }

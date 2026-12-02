@@ -4,6 +4,7 @@ import Bid from '../models/bidModelSchema.js';
 import Vehicle from '../models/vehicleModelSchema.js';
 import Buyer from '../models/buyerModelSchema.js';
 import Seller from '../models/sellerModelSchema.js';
+import Order from '../models/orderModelSchema.js';
 
 import { getNextBidId } from '../utils/counterHelper.js';
 import { createNotification } from '../services/notificationService.js';
@@ -388,6 +389,27 @@ export const getMyBids = async (req, res) => {
             Bid.countDocuments(filter)
         ]);
 
+        const wonBids = bids.filter((b) => b.status === 'won' || (b.status === 'active' && b.vehicleId?.auctionStatus === 'pending_payment'));
+        const orderByBid = new Map();
+
+        if (wonBids.length) {
+            const orders = await Order.find({
+                buyerId: bidderId,
+                $or: [
+                    { bidId: { $in: wonBids.map((b) => b._id) } },
+                    { vehicleId: { $in: wonBids.map((b) => b.vehicleId?._id) } },
+                ],
+            }).select('bidId vehicleId orderId status createdAt').sort({ createdAt: -1 }).lean();
+
+            for (const b of wonBids) {
+                const o = orders.find((x) => String(x.bidId) === String(b._id))
+                    || orders.find((x) => String(x.vehicleId) === String(b.vehicleId?._id));
+                if (o) orderByBid.set(String(b._id), { orderId: o.orderId, status: o.status });
+            }
+        }
+
+        const bidsOut = bids.map((b) => ({ ...b.toObject(), order: orderByBid.get(String(b._id)) || null }));
+
         const baseFilter = { bidderId: new mongoose.Types.ObjectId(bidderId), status: { $ne: 'archived' } };
 
         const [allCount, ...statusCounts] = await Promise.all([
@@ -426,7 +448,7 @@ export const getMyBids = async (req, res) => {
         return res.status(200).json({
             success: true,
             count: bids.length,
-            bids,
+            bids: bidsOut,
             tabCounts, // { all, active, outbid, won, withdrawn, canceled }
             bidSummary,
             pagination: {
@@ -832,7 +854,7 @@ export const getPublicAuctionBids = async (req, res) => {
         const vehicle = await Vehicle.findOne({ _id: id, adminStatus: 'approved', auctionStatus: { $ne: 'draft' } }).select('_id').lean();
         if (!vehicle) return res.status(404).json({ success: false, message: 'Vehicle not found' });
 
-        const base = { vehicleId: vehicle._id, status: { $nin: ['withdrawn', 'archived'] } };
+        const base = { vehicleId: vehicle._id, status: { $nin: ['withdrawn', 'archived', 'canceled'] } };
 
         const [firstBids, bids, total] = await Promise.all([
             Bid.aggregate([

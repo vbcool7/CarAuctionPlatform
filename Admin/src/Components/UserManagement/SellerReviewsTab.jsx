@@ -1,264 +1,271 @@
 
-import React from "react";
-import {
-  Star,
-  Car,
-  Headset,
-  MessageCircle,
-  Truck,
-  BadgeDollarSign,
-  MoreVertical,
-} from "lucide-react";
+import React, { useState } from "react";
+import { Star } from "lucide-react";
+import { motion } from "framer-motion";
 
-const ratingBreakdown = [
-  { star: 5, count: 101, percent: 79 },
-  { star: 4, count: 18, percent: 14 },
-  { star: 3, count: 6, percent: 5 },
-  { star: 2, count: 2, percent: 2 },
-  { star: 1, count: 1, percent: 1 },
-];
+import { useGetSellerReviews } from "../../hooks/useReview";
 
-const categoryRatings = [
-  {
-    title: "Vehicle Quality",
-    rating: 4.7,
-    icon: Car,
-  },
-  {
-    title: "Customer Service",
-    rating: 4.8,
-    icon: Headset,
-  },
-  {
-    title: "Communication",
-    rating: 4.8,
-    icon: MessageCircle,
-  },
-  {
-    title: "Shipping & Delivery",
-    rating: 4.6,
-    icon: Truck,
-  },
-  {
-    title: "Value for Money",
-    rating: 4.6,
-    icon: BadgeDollarSign,
-  },
-];
+const initialsOf = (name) =>
+  String(name || "?").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 
-const reviews = [
-  {
-    id: 1,
-    initials: "AB",
-    bg: "bg-green-100",
-    color: "text-green-700",
-    name: "Ali Bin Rashid",
-    verified: true,
-    date: "May 13, 2024",
-    rating: 5,
-    review:
-      "Excellent experience! The car was exactly as described. Smooth transaction and great communication. Highly recommended.",
-    vehicle:
-      "Toyota Land Cruiser 2021 (LST-12579)",
-    listing: "LST-12579",
-  },
-  {
-    id: 2,
-    initials: "MS",
-    bg: "bg-indigo-100",
-    color: "text-indigo-700",
-    name: "Mohammed Saleh",
-    verified: true,
-    date: "May 12, 2024",
-    rating: 4,
-    review:
-      "Good condition vehicle and fast response from the seller. Very professional.",
-    vehicle: "BMW 530i 2022 (LST-12578)",
-    listing: "LST-12578",
-  },
-  {
-    id: 3,
-    initials: "SR",
-    bg: "bg-amber-100",
-    color: "text-amber-700",
-    name: "Sara Rahman",
-    verified: true,
-    date: "May 11, 2024",
-    rating: 5,
-    review:
-      "Amazing service and very helpful staff. The car was delivered on time and in perfect condition.",
-    vehicle: "Audi A7 Sportback 2021 (LST-12577)",
-    listing: "LST-12577",
-  },
-];
+const fmt = (d) =>
+  d ? new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "--";
 
-function SellerReviewsTab() {
+function Stars({ value, size = 14 }) {
+  return (
+    <div className="flex">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star key={i} size={size} className={i <= value ? "fill-amber-400 text-amber-400" : "text-slate-300"} />
+      ))}
+    </div>
+  );
+}
+
+function SellerReviewsTab({ sellerId }) {
+
+  const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState("newest");
+
+  const { data, isLoading, isError, error, isPlaceholderData } = useGetSellerReviews(sellerId, { page, sortBy });
+
+  if (isLoading) return <p className="p-10 text-center">Loading reviews....</p>;
+
+  if (isError) {
+    const forbidden = error?.response?.status === 403;
+    return (
+      <p className="p-10 text-center text-red-500">
+        {forbidden ? "Reviews are visible to admin only." : "Failed to load reviews"}
+      </p>
+    );
+  }
+
+  const reviews = data?.reviews ?? [];
+  const summary = data?.summary ?? { average: 0, visible: 0, hidden: 0, breakdown: {} };
+  const totalPages = data?.pagination?.totalPages || 1;
+
   return (
     <div className="space-y-6">
 
-      {/* Reviews Summary */}
-      <div className="bg-white ">
-
-        {/* Header */}
-        <div className="flex items-center justify-between py-5 border-b border-slate-100">
-          <h2 className="text-lg font-bold text-[#0B1E3D]">
-            Reviews & Ratings
+      {/* Summary */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 280, damping: 24 }}
+        className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white shadow-2xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6 sm:py-5">
+          <h2 className="text-base font-bold text-[#0B1E3D] sm:text-lg">
+            Reviews &amp; Ratings
           </h2>
-
-
-          <div>
-            <select className="h-8 px-3 rounded-xl border border-slate-200 text-[12px] font-semibold bg-white text-slate-700 outline-none focus:border-gray-300 transition-colors cursor-pointer appearance-none">
-              <option value="this-month">Most Recent</option>
-              <option value="last-month">Older</option>
-            </select>
-          </div>
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              setPage(1);
+            }}
+            className="h-8 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none transition-colors hover:border-slate-300"
+          >
+            <option value="newest">Most Recent</option>
+            <option value="oldest">Oldest</option>
+          </select>
         </div>
 
-        {/* rating section */}
-        <div className="flex flex-col gap-8 p-6">
-
-          {/* 1st sec */}
-          <div className="flex flex-col items-center justify-center border-b border-slate-200 pb-6">
-            <h1 className="text-4xl font-bold text-[#0B1E3D]">4.8</h1>
-            <div className="flex items-center gap-1 mt-2">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} size={16} className="fill-amber-400 text-amber-400" />
-              ))}
+        <div className="flex flex-col gap-6 p-4 sm:p-6 md:flex-row md:items-center md:gap-8">
+          <div className="flex shrink-0 flex-col items-center justify-center border-b border-slate-200 pb-5 md:w-52 md:border-r md:border-b-0 md:pr-8 md:pb-0">
+            <h1 className="text-3xl font-bold text-[#0B1E3D] sm:text-4xl">
+              {summary.visible ? summary.average : "--"}
+            </h1>
+            <div className="mt-2">
+              <Stars value={Math.round(summary.average || 0)} size={16} />
             </div>
-            <p className="mt-2 text-sm text-slate-500 font-medium">Based on 128 reviews</p>
+            <p className="mt-2 text-center text-xs font-medium text-slate-500 sm:text-sm">
+              Based on {summary.visible} visible review
+              {summary.visible === 1 ? "" : "s"}
+            </p>
+            {summary.hidden > 0 && (
+              <p className="mt-1 text-center text-xs text-slate-400">
+                {summary.hidden} hidden review{summary.hidden === 1 ? "" : "s"}{" "}
+                not counted
+              </p>
+            )}
           </div>
 
-          {/* 2nd sec */}
-          <div className="space-y-3">
-            {ratingBreakdown.map((item) => (
-              <div key={item.star} className="grid grid-cols-[60px_1fr_60px] items-center gap-3">
-                <span className="text-sm font-medium text-slate-700">{item.star} Stars</span>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div className="h-full rounded-full bg-green-600" style={{ width: `${item.percent}%` }} />
-                </div>
-                <span className="text-xs text-slate-500 text-right">{item.count}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* 3rd sec */}
-          <div className="space-y-4 pt-4 border-t border-slate-200">
-            {categoryRatings.map((item, index) => {
-              const Icon = item.icon;
+          <div className="min-w-0 flex-1 space-y-2.5 sm:space-y-3">
+            {[5, 4, 3, 2, 1].map((star) => {
+              const count = summary.breakdown?.[star] || 0;
+              const percent = summary.visible
+                ? Math.round((count / summary.visible) * 100)
+                : 0;
               return (
-                <div key={index} className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <Icon size={16} className="text-slate-400" />
-                    <span className="text-sm text-slate-600">{item.title}</span>
+                <div
+                  key={star}
+                  className="grid grid-cols-[54px_1fr_36px] items-center gap-2.5 sm:grid-cols-[60px_1fr_48px] sm:gap-3"
+                >
+                  <span className="whitespace-nowrap text-xs font-medium text-slate-700 sm:text-sm">
+                    {star} Stars
+                  </span>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${percent}%` }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 240,
+                        damping: 26,
+                      }}
+                      className="h-full rounded-full bg-green-600"
+                    />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-[#0B1E3D]">{item.rating}</span>
-                  </div>
+                  <span className="text-right text-xs font-medium text-slate-500">
+                    {count}
+                  </span>
                 </div>
               );
             })}
           </div>
         </div>
+      </motion.div>
 
-      </div>
-
-      {/* Reviews List */}
-      <div className="bg-white overflow-hidden">
-        {reviews.map((review, index) => (
-          <div
-            key={review.id}
-            className={`py-5 ${index !== reviews.length - 1
-              ? "border-b border-slate-100"
-              : ""
-              }`}
-          >
-            <div className="flex items-start justify-between gap-4">
-
-              {/* Left */}
-              <div className="flex items-start gap-4 flex-1">
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 
-                  ${review.bg} ${review.color}`}
-                >
-                  {review.initials}
-                </div>
-
-                {/* Content */}
-                <div className="flex-1">
-
-                  {/* Name */}
-                  <div className="flex flex-wrap items-center gap-3">
-
-                    <h3 className="font-semibold text-[#0B1E3D]">
-                      {review.name}
-                    </h3>
-
-                    {review.verified && (
-                      <span className="px-2 py-0.5 rounded-md bg-green-100 text-green-700 text-xs">
-                        Verified Buyer
-                      </span>
-                    )}
-
+      {/* List */}
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 280, damping: 24, delay: 0.04 }}
+        className={`w-full min-w-0 rounded-2xl border border-slate-200 bg-white px-4 shadow-2xs transition-opacity sm:px-6 ${isPlaceholderData ? "pointer-events-none opacity-50" : ""
+          }`}
+      >
+        {reviews.length === 0 ? (
+          <div className="py-10 text-center">
+            <p className="text-sm font-semibold text-slate-600">
+              No Reviews Yet
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              This seller has no reviews.
+            </p>
+          </div>
+        ) : (
+          reviews.map((r, index) => (
+            <div
+              key={r._id}
+              className={`py-4 sm:py-5 ${index !== reviews.length - 1 ? "border-b border-slate-100" : ""
+                }`}
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 sm:h-10 sm:w-10 sm:text-sm">
+                    {initialsOf(r.reviewer?.name)}
                   </div>
 
-                  {/* Rating + Date */}
-                  <div className="flex flex-wrap items-center gap-3 mt-1">
-                    <div className="flex">
-                      {Array.from({ length: review.rating }).map((_, i) => (
-                        <Star
-                          key={i}
-                          size={14}
-                          className="fill-amber-400 text-amber-400"
-                        />
-                      ))}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="wrap-break-word text-sm font-semibold text-[#0B1E3D] sm:text-base">
+                        {r.reviewer?.name}
+                      </h3>
+                      {r.isHidden && (
+                        <span className="rounded-md bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                          Hidden
+                          {r.hiddenReason === "order_canceled"
+                            ? " (order canceled)"
+                            : r.hiddenReason === "admin"
+                              ? " (by admin)"
+                              : ""}
+                        </span>
+                      )}
+                      {r.featured && (
+                        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                          Featured
+                        </span>
+                      )}
                     </div>
 
-                    <span className="text-xs text-slate-500">
-                      {review.date}
-                    </span>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 sm:gap-3">
+                      <Stars value={r.rating} />
+                      <span className="text-xs text-slate-500">
+                        {fmt(r.createdAt)}
+                      </span>
+                      {r.editedAt && (
+                        <span className="text-xs text-slate-400">(edited)</span>
+                      )}
+                    </div>
 
+                    <p className="mt-2.5 wrap-break-word text-xs leading-5 text-slate-600 sm:mt-3 sm:text-[13px]">
+                      {r.comment || (
+                        <span className="text-slate-400">No comment</span>
+                      )}
+                    </p>
+
+                    {r.reply && (
+                      <div className="mt-3 rounded-lg border border-slate-100 bg-slate-50 p-3">
+                        <p className="mb-1 text-[11px] font-semibold text-slate-500">
+                          Seller reply · {fmt(r.reply.at)}
+                        </p>
+                        <p className="wrap-break-word text-xs text-slate-600 sm:text-[13px]">
+                          {r.reply.text}
+                        </p>
+                      </div>
+                    )}
+
+                    <p className="mt-2.5 wrap-break-word text-xs sm:mt-3 sm:text-sm">
+                      <span className="font-semibold text-[#0B1E3D]">
+                        Vehicle:
+                      </span>{" "}
+                      <span className="text-slate-600">{r.vehicle || "--"}</span>
+                    </p>
                   </div>
-
-                  {/* Review */}
-                  <p className="mt-3 text-[13px] leading-5 text-slate-600">
-                    {review.review}
-                  </p>
-
-                  {/* Vehicle */}
-                  <p className="mt-3 text-sm">
-                    <span className="font-semibold text-[#0B1E3D]">
-                      Vehicle:
-                    </span>{" "}
-                    <span className="text-blue-600 font-medium cursor-pointer hover:underline">
-                      {review.vehicle}
-                    </span>
-                  </p>
-
                 </div>
 
+                <div className="flex shrink-0 flex-row flex-wrap items-center justify-between gap-2 pl-12 sm:flex-col sm:items-end sm:justify-start sm:pl-0">
+                  <span className="whitespace-nowrap rounded-lg bg-green-50 px-2.5 py-1 text-[11px] font-semibold text-green-700 sm:px-3 sm:py-1.5">
+                    Listing: {r.listingId || "--"}
+                  </span>
+                  <span className="whitespace-nowrap text-[11px] text-slate-400">
+                    Order: {r.orderNumber || "--"}
+                  </span>
+                </div>
               </div>
-
-              {/* Right */}
-              <div className="flex items-start gap-3 shrink-0">
-
-                <span className="px-3 py-1.5 rounded-lg bg-green-50 text-green-700 text-[11px] font-semibold whitespace-nowrap">
-                  Listing: {review.listing}
-                </span>
-
-                <button className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-amber-50 hover:text-amber-600 hover:border-amber-600 transition ">
-                  <MoreVertical size={16} />
-                </button>
-
-              </div>
-
             </div>
+          ))
+        )}
+      </motion.div>
 
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 280, damping: 24 }}
+          className="flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs sm:px-6 sm:py-4"
+        >
+          <p className="text-xs text-slate-500">
+            Page <span className="font-semibold text-[#0B1E3D]">{page}</span> of{" "}
+            <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
+          </p>
+          <div className="flex items-center gap-2">
+            <motion.button
+              type="button"
+              whileHover={page === 1 ? undefined : { y: -1.5 }}
+              whileTap={page === 1 ? undefined : { scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 400, damping: 20 }}
+              onClick={() => setPage((p) => p - 1)}
+              disabled={page === 1}
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
+            >
+              Previous
+            </motion.button>
+            <motion.button
+              type="button"
+              whileHover={page === totalPages ? undefined : { y: -1.5 }}
+              whileTap={page === totalPages ? undefined : { scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 400, damping: 20 }}
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page === totalPages}
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
+            >
+              Next
+            </motion.button>
           </div>
-
-        ))}
-
-      </div>
-
+        </motion.div>
+      )}
     </div>
   );
 }

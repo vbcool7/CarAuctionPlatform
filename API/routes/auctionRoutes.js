@@ -8,7 +8,7 @@ import {
     getMyAuctions, getMyAuctionById,
     cancelAuction,
     getAllAuctions, getDistinctMakes, getDistinctModels, getupcomingAuctionDates, getLostAuctions, getAuctionDetail,
-    getHomeLiveAuctions, getHomeSoldedVehicles, getPublicAuctions, getPublicAuctionDetail, getUpcomingAuctionDates,
+    getHomeLiveAuctions, getHomeSoldedVehicles, getPublicAuctions, getPublicAuctionStats, getPublicAuctionDetail, getUpcomingAuctionDates,
     getLatestLiveAuctions, getLatestUpcomingAuctions, getLatestEndedAuctions, getPublicSellerAuctions, 
 } from '../controllers/auctionController.js';
 
@@ -33,6 +33,7 @@ router.get('/get-lost-auctions-buyer', authMiddleware(['buyer']), getLostAuction
 router.get('/get-live-auctions', getHomeLiveAuctions);
 router.get('/get-solded-auctions', getHomeSoldedVehicles);
 router.get('/get-auction-list', getPublicAuctions);
+router.get('/get-public-stats', getPublicAuctionStats);
 router.get('/get-public-auction-detail/:id', optionalAuth, getPublicAuctionDetail);
 router.get('/get-upcoming-auction-dates', getUpcomingAuctionDates);
 router.get('/get-latest-live-auctions', getLatestLiveAuctions);

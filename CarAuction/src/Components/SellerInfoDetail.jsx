@@ -3,9 +3,12 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     Star, BadgeCheck, MapPin, Briefcase, CalendarDays, CarFront, Building2, Globe, ShieldCheck, Trophy, Users,
+    ArrowUpRight,
+    MessageSquareQuote,
 } from 'lucide-react';
 import Breadcrumbs from './Breadcrumbs';
 import SellerReviews from './BuyerPanel/BuyerSharedComponents/SellerReviews';
+import { motion } from 'framer-motion';
 
 import { useGetSellerPublicReviews } from '../hook/useReview';
 import { useGetPublicSellerAuctions } from '../hook/useAuction';
@@ -178,56 +181,67 @@ function SellerInfoDetail() {
     ];
 
     return (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 py-8">
 
             <Breadcrumbs items={breadcrumbItems} />
 
-            {/* SELLER PROFILE HEADER - DYNAMIC */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                {/* Subtle Brand Accent Strip */}
-                <div className="h-1.5 w-full bg-gradient-to-r from-[#0B1E3D] via-[#1E3A8A] to-[#D97706]" />
+            {/* SELLER PROFILE HEADER */}
+            <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
+                className="relative bg-white rounded-2xl sm:rounded-3xl shadow-[0_18px_50px_-15px_rgba(11,30,61,0.14)] overflow-hidden"
+            >
+                {/* Cover Banner */}
+                <div className="relative h-24 sm:h-28 w-full bg-linear-to-r from-[#0B1E3D] via-[#132C54] to-[#0B1E3D] overflow-hidden">
+                    <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#D97706]/25 blur-2xl pointer-events-none" />
+                    <div className="absolute left-1/3 -bottom-16 h-36 w-56 rounded-full bg-[#F59E0B]/15 blur-2xl pointer-events-none" />
+                    <div className="absolute inset-x-0 bottom-0 h-1 bg-linear-to-r from-[#D97706] via-[#F59E0B] to-transparent" />
+                </div>
 
-                <div className="p-6 sm:p-8">
+                {/* Profile Content */}
+                <div className="px-5 pb-6 sm:px-8 sm:pb-8">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-
-                        {/* Left Side: Avatar + Main Details */}
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-5 min-w-0">
-
-                            {/* Avatar with Status Indicator */}
-                            <div className="relative shrink-0 self-start sm:self-center">
+                        <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 min-w-0">
+                            <motion.div
+                                initial={{ scale: 0.92, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                transition={{ type: "spring", stiffness: 280, damping: 22, delay: 0.06 }}
+                                className="relative shrink-0 self-start -mt-10 sm:-mt-12 z-10"
+                            >
                                 {seller?.profileImage ? (
                                     <img
                                         src={seller.profileImage}
                                         alt={seller?.fullName || seller?.name}
-                                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-slate-100 shadow-sm"
+                                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover bg-white ring-4 ring-white shadow-[0_12px_30px_-8px_rgba(11,30,61,0.28)]"
                                     />
                                 ) : (
-                                    <div className="w-20 h-20 sm:w-24 sm:h-24 bg-[#0B1E3D] text-white flex items-center justify-center rounded-2xl font-bold text-2xl sm:text-3xl shadow-sm">
+                                    <div className="w-20 h-20 sm:w-24 sm:h-24 bg-linear-to-br from-[#0B1E3D] to-[#1A3668] text-white flex items-center justify-center rounded-2xl font-black text-2xl sm:text-3xl tracking-tight ring-4 ring-white shadow-[0_12px_30px_-8px_rgba(11,30,61,0.28)]">
                                         {initialsOf(seller?.fullName || seller?.name)}
                                     </div>
                                 )}
 
-                                {seller?.status === 'approved' && (
+                                {seller?.status === "approved" && (
                                     <span
                                         title="Verified Seller"
-                                        className="absolute -bottom-1.5 -right-1.5 bg-emerald-600 text-white p-1.5 rounded-xl border-2 border-white shadow-sm"
+                                        className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-600 text-white ring-3 ring-white shadow-md"
                                     >
-                                        <BadgeCheck size={14} />
+                                        <BadgeCheck size={15} strokeWidth={2.4} />
                                     </span>
                                 )}
-                            </div>
+                            </motion.div>
 
-                            {/* Seller Name, Badge & Metadata */}
-                            <div className="min-w-0 flex-1 space-y-2.5">
+                            {/* Seller Name, Badge & Metadata sit cleanly on the white surface */}
+                            <div className="min-w-0 flex-1 pt-1 sm:pt-4 space-y-3">
                                 <div className="flex flex-wrap items-center gap-2.5">
-                                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[#0B1E3D] tracking-tight truncate">
+                                    <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#0B1E3D] leading-snug tracking-tight">
                                         {seller?.fullName || seller?.name}
                                     </h1>
 
-                                    {seller?.status === 'approved' && (
-                                        <span className="inline-flex items-center gap-1.5 text-xs bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3 py-1 rounded-full font-semibold">
-                                            <BadgeCheck size={14} className="text-emerald-600" />
-                                            Verified Dealer
+                                    {seller?.status === "approved" && (
+                                        <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs bg-emerald-50/90 text-emerald-700 px-3 py-1 rounded-full font-bold shadow-2xs shrink-0">
+                                            <BadgeCheck size={14} strokeWidth={2.3} className="text-emerald-600 shrink-0" />
+                                            <span>Verified Dealer</span>
                                         </span>
                                     )}
                                 </div>
@@ -235,23 +249,25 @@ function SellerInfoDetail() {
                                 {/* Location & Business Info Pills */}
                                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                                     {location && (
-                                        <span className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200/70 px-3 py-1.5 rounded-lg font-medium">
-                                            <MapPin size={14} className="text-[#D97706] shrink-0" />
-                                            {location}
+                                        <span className="inline-flex items-center gap-1.5 bg-slate-50/95 text-[#0B1E3D] px-3 py-1.5 rounded-xl font-semibold shadow-2xs">
+                                            <MapPin size={14} strokeWidth={2.2} className="text-[#D97706] shrink-0" />
+                                            <span>{location}</span>
                                         </span>
                                     )}
 
                                     {seller?.businessYear && (
-                                        <span className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200/70 px-3 py-1.5 rounded-lg font-medium">
-                                            <Briefcase size={14} className="text-[#D97706] shrink-0" />
-                                            {YEARS[seller.businessYear] || pretty(seller.businessYear)} in business
+                                        <span className="inline-flex items-center gap-1.5 bg-slate-50/95 text-[#0B1E3D] px-3 py-1.5 rounded-xl font-semibold shadow-2xs">
+                                            <Briefcase size={14} strokeWidth={2.2} className="text-[#D97706] shrink-0" />
+                                            <span>
+                                                {YEARS[seller.businessYear] || pretty(seller.businessYear)} in business
+                                            </span>
                                         </span>
                                     )}
 
                                     {memberSince && (
-                                        <span className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200/70 px-3 py-1.5 rounded-lg font-medium">
-                                            <CalendarDays size={14} className="text-[#D97706] shrink-0" />
-                                            Joined {memberSince}
+                                        <span className="inline-flex items-center gap-1.5 bg-slate-50/95 text-[#0B1E3D] px-3 py-1.5 rounded-xl font-semibold shadow-2xs">
+                                            <CalendarDays size={14} strokeWidth={2.2} className="text-[#D97706] shrink-0" />
+                                            <span>Joined {memberSince}</span>
                                         </span>
                                     )}
                                 </div>
@@ -259,392 +275,584 @@ function SellerInfoDetail() {
                         </div>
 
                         {/* Right Side: Highlighted Rating Card */}
-                        <div className="flex sm:inline-flex items-center justify-between sm:justify-start gap-4 bg-slate-50/80 border border-slate-200/80 rounded-2xl px-5 py-4 shrink-0">
-                            <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 rounded-xl bg-amber-100/80 text-[#D97706] flex items-center justify-center">
-                                    <Star size={22} className="fill-[#D97706] text-[#D97706]" />
+                        <motion.div
+                            whileHover={{ y: -2 }}
+                            transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                            className="flex sm:inline-flex items-center justify-between sm:justify-start gap-4 bg-slate-50/95 rounded-2xl px-5 py-4 shadow-2xs shrink-0 lg:self-center"
+                        >
+                            <div className="flex items-center gap-3.5">
+                                <div className="w-12 h-12 rounded-2xl bg-linear-to-br from-[#D97706] to-[#F59E0B] text-white flex items-center justify-center shadow-md shadow-[#D97706]/25 shrink-0">
+                                    <Star size={21} className="fill-white text-white" />
                                 </div>
                                 <div>
                                     <div className="flex items-baseline gap-1.5">
-                                        <span className="text-2xl font-bold text-[#0B1E3D]">
+                                        <span className="text-2xl font-black text-[#0B1E3D] tracking-tight">
                                             {summary?.ratingCount
                                                 ? Number(summary.ratingAverage).toFixed(1)
-                                                : 'New'}
+                                                : "New"}
                                         </span>
                                         {summary?.ratingCount > 0 && (
-                                            <span className="text-xs font-semibold text-slate-400">/ 5.0</span>
+                                            <span className="text-xs font-bold text-slate-400">/ 5.0</span>
                                         )}
                                     </div>
-                                    <p className="text-xs text-slate-500 font-medium">
+                                    <p className="text-xs text-slate-500 font-semibold mt-0.5">
                                         {summary?.ratingCount
-                                            ? `Based on ${summary.ratingCount} ${summary.ratingCount === 1 ? 'review' : 'reviews'}`
-                                            : 'No reviews yet'}
+                                            ? `Based on ${summary.ratingCount} ${summary.ratingCount === 1 ? "review" : "reviews"}`
+                                            : "No reviews yet"}
                                     </p>
                                 </div>
                             </div>
-                        </div>
-
+                        </motion.div>
                     </div>
                 </div>
-            </div>
+            </motion.div>
 
             {/* SELLER STATISTICS */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+            <motion.div
+                initial="hidden"
+                animate="visible"
+                variants={{
+                    hidden: { opacity: 0 },
+                    visible: {
+                        opacity: 1,
+                        transition: { staggerChildren: 0.08, delayChildren: 0.08 },
+                    },
+                }}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mt-6"
+            >
                 {[
                     {
-                        label: 'Listed Vehicles',
-                        value: vehiclePagination?.total ?? '—',
+                        label: "Listed Vehicles",
+                        value: vehiclePagination?.total ?? "—",
                         icon: CarFront,
-                        description: 'Live and upcoming vehicles',
+                        description: "Live and upcoming vehicles",
                     },
                     {
-                        label: 'Customer Rating',
+                        label: "Customer Rating",
                         value: summary?.ratingCount
                             ? `${Number(summary.ratingAverage).toFixed(1)}/5`
-                            : '—',
+                            : "—",
                         icon: Star,
                         description: `${summary?.ratingCount || 0} customer reviews`,
                     },
                     {
-                        label: 'Years of Experience',
-                        value: YEARS[seller?.businessYear] || pretty(seller?.businessYear) || '—',
+                        label: "Years of Experience",
+                        value: YEARS[seller?.businessYear] || pretty(seller?.businessYear) || "—",
                         icon: Trophy,
-                        description: 'Automotive industry experience',
+                        description: "Automotive industry experience",
                     },
                 ].map((item) => (
-                    <div
+                    <motion.div
                         key={item.label}
-                        className="group relative bg-white border border-slate-200/80 rounded-xl p-5
-            transition-all duration-300 hover:border-amber-300 hover:shadow-lg hover:shadow-slate-200/50"
+                        variants={{
+                            hidden: { opacity: 0, y: 14 },
+                            visible: {
+                                opacity: 1,
+                                y: 0,
+                                transition: { type: "spring", stiffness: 290, damping: 24 },
+                            },
+                        }}
+                        whileHover={{ y: -4 }}
+                        transition={{ type: "spring", stiffness: 320, damping: 22 }}
+                        className="group relative bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-[0_14px_38px_-12px_rgba(11,30,61,0.12)] hover:shadow-[0_22px_48px_-14px_rgba(11,30,61,0.2)] transition-shadow duration-300 overflow-hidden"
                     >
+                        {/* Subtle Top Hover Accent */}
+                        <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#0B1E3D] via-[#D97706] to-[#F59E0B] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
                         <div className="flex items-start justify-between gap-3">
-                            <div>
-                                <p className="text-sm font-medium text-slate-500">
+                            <div className="min-w-0">
+                                <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-400">
                                     {item.label}
                                 </p>
 
-                                <h3 className="text-2xl font-bold text-[#0B1E3D] mt-2 tracking-tight">
+                                <h3 className="text-2xl sm:text-3xl font-black text-[#0B1E3D] mt-2 tracking-tight truncate">
                                     {item.value}
                                 </h3>
                             </div>
 
-                            <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-100
-                    text-[#D97706] flex items-center justify-center shrink-0
-                    transition-colors duration-300 group-hover:bg-[#D97706] group-hover:text-white">
-                                <item.icon size={21} strokeWidth={1.9} />
+                            <div className="w-12 h-12 rounded-2xl bg-amber-50/95 text-[#D97706] flex items-center justify-center shrink-0 shadow-2xs transition-all duration-300 group-hover:bg-linear-to-br group-hover:from-[#D97706] group-hover:to-[#F59E0B] group-hover:text-white group-hover:shadow-md group-hover:shadow-[#D97706]/25">
+                                <item.icon size={21} strokeWidth={2.1} />
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
-                            <p className="text-xs text-slate-500">
+                        <div className="flex items-center gap-2 mt-4 rounded-xl bg-slate-50/90 px-3 py-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0" />
+                            <p className="text-xs font-semibold text-slate-600 truncate">
                                 {item.description}
                             </p>
                         </div>
-                    </div>
+                    </motion.div>
                 ))}
-            </div>
+            </motion.div>
 
-            {/* ABOUT SELLER - DYNAMIC */}
-            <section className="mt-8 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+            {/* ABOUT SELLER */}
+            <motion.section
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: "easeOut", delay: 0.08 }}
+                className="mt-6 sm:mt-8 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_18px_50px_-15px_rgba(11,30,61,0.12)]"
+            >
+                {/* Section Header */}
+                <div className="flex items-center justify-between gap-3 mb-5">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-11 h-11 rounded-2xl bg-amber-50/95 text-[#D97706] flex items-center justify-center shadow-2xs shrink-0">
+                            <Building2 size={21} strokeWidth={2.1} />
+                        </div>
 
-                <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#D97706] flex items-center justify-center">
-                        <Building2 size={21} />
-                    </div>
-
-                    <div>
-                        <h2 className="text-lg font-bold text-[#0B1E3D]">
-                            About the Seller
-                        </h2>
-                        <p className="text-xs text-slate-500">
-                            Learn more about this seller
-                        </p>
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold uppercase tracking-[2px] text-[#D97706]">
+                                Dealership Overview
+                            </p>
+                            <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1E3D] tracking-tight truncate">
+                                About the Seller
+                            </h2>
+                        </div>
                     </div>
                 </div>
 
-                <h3 className="text-base font-bold text-[#0B1E3D] mb-2">
-                    {seller?.businessName || seller?.fullName || 'Seller'}
-                </h3>
+                {/* Business Title & Description Block */}
+                <div className="rounded-2xl bg-slate-50/85 p-4 sm:p-5">
+                    <h3 className="text-base sm:text-lg font-extrabold text-[#0B1E3D] mb-2 tracking-tight">
+                        {seller?.businessName || seller?.fullName || "Seller"}
+                    </h3>
 
-                <p className="text-sm text-slate-600 leading-7">
-                    {seller?.businessDescription ||
-                        'No business description has been added yet.'}
-                </p>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed sm:leading-7">
+                        {seller?.businessDescription ||
+                            "No business description has been added yet."}
+                    </p>
+                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 pt-5 border-t border-slate-100">
+                {/* Business Metadata Tiles */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-4 sm:mt-5">
+                    <motion.div
+                        whileHover={{ y: -2 }}
+                        transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                        className="flex items-center gap-3.5 rounded-2xl bg-slate-50/95 p-4 shadow-2xs"
+                    >
+                        <div className="w-10 h-10 rounded-xl bg-white text-[#D97706] flex items-center justify-center shadow-2xs shrink-0">
+                            <Briefcase size={18} strokeWidth={2.1} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                Experience
+                            </p>
+                            <p className="text-sm font-bold text-[#0B1E3D] mt-0.5 truncate">
+                                {YEARS[seller?.businessYear] || "—"}
+                            </p>
+                        </div>
+                    </motion.div>
 
-                    <div>
-                        <p className="text-xs text-slate-400">Experience</p>
-                        <p className="text-sm font-semibold text-slate-700 mt-1">
-                            {YEARS[seller?.businessYear] || '—'}
-                        </p>
-                    </div>
-
-                    <div>
-                        <p className="text-xs text-slate-400">Team Size</p>
-                        <p className="text-sm font-semibold text-slate-700 mt-1">
-                            {seller?.employees || '—'}
-                        </p>
-                    </div>
+                    <motion.div
+                        whileHover={{ y: -2 }}
+                        transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                        className="flex items-center gap-3.5 rounded-2xl bg-slate-50/95 p-4 shadow-2xs"
+                    >
+                        <div className="w-10 h-10 rounded-xl bg-white text-[#D97706] flex items-center justify-center shadow-2xs shrink-0">
+                            <Users size={18} strokeWidth={2.1} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                Team Size
+                            </p>
+                            <p className="text-sm font-bold text-[#0B1E3D] mt-0.5 truncate">
+                                {seller?.employees || "—"}
+                            </p>
+                        </div>
+                    </motion.div>
 
                     {seller?.website && (
-                        <div>
-                            <p className="text-xs text-slate-400">Website</p>
-                            <a
-                                href={
-                                    /^https?:\/\//i.test(seller.website)
-                                        ? seller.website
-                                        : `https://${seller.website}`
-                                }
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-sm font-semibold text-[#D97706] hover:underline mt-1 inline-block break-all"
-                            >
-                                {seller.website}
-                            </a>
-                        </div>
+                        <motion.a
+                            whileHover={{ y: -2 }}
+                            transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                            href={
+                                /^https?:\/\//i.test(seller.website)
+                                    ? seller.website
+                                    : `https://${seller.website}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group flex items-center justify-between gap-3 rounded-2xl bg-amber-50/75 hover:bg-amber-50 p-4 shadow-2xs transition-colors duration-200 sm:col-span-2 lg:col-span-1"
+                        >
+                            <div className="flex items-center gap-3.5 min-w-0">
+                                <div className="w-10 h-10 rounded-xl bg-white text-[#D97706] group-hover:bg-[#D97706] group-hover:text-white flex items-center justify-center shadow-2xs transition-colors duration-200 shrink-0">
+                                    <Globe size={18} strokeWidth={2.1} />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                        Website
+                                    </p>
+                                    <p className="text-sm font-bold text-[#D97706] group-hover:text-[#B45309] mt-0.5 truncate">
+                                        {seller.website}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <ArrowUpRight
+                                size={16}
+                                strokeWidth={2.2}
+                                className="text-[#D97706] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            />
+                        </motion.a>
                     )}
-
                 </div>
-            </section>
+            </motion.section>
 
-            {/* SELLER VEHICLES - DYNAMIC */}
-            <section className="mt-8">
+            {/* SELLER VEHICLES */}
+            <motion.section
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: "easeOut", delay: 0.12 }}
+                className="mt-8 sm:mt-10"
+            >
+                {/* Section Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-11 h-11 rounded-2xl bg-amber-50/95 text-[#D97706] flex items-center justify-center shadow-2xs shrink-0">
+                            <CarFront size={21} strokeWidth={2.1} />
+                        </div>
 
-                <div className="flex items-center justify-between gap-3 mb-5">
-                    <div>
-                        <h2 className="text-lg font-bold text-[#0B1E3D]">
-                            Seller's Vehicles
-                        </h2>
-                        <p className="text-sm text-slate-500 mt-1">
-                            Explore vehicles listed by this seller
-                        </p>
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold uppercase tracking-[2px] text-[#D97706]">
+                                Showroom Inventory
+                            </p>
+                            <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1E3D] tracking-tight truncate">
+                                Seller's Vehicles
+                            </h2>
+                        </div>
                     </div>
 
-                    <span className="text-xs font-semibold bg-amber-50 text-[#D97706] px-3 py-1.5 rounded-full">
-                        {vehiclePagination?.total ?? 0} Vehicles
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-white text-[#0B1E3D] px-3.5 py-2 rounded-full shadow-[0_8px_24px_-8px_rgba(11,30,61,0.14)] shrink-0">
+                        <span className="h-2 w-2 rounded-full bg-[#D97706]" />
+                        <span>{vehiclePagination?.total ?? 0} Vehicles</span>
                     </span>
                 </div>
 
                 {vehiclesLoading && vehiclePage === 1 ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
-                        Loading seller vehicles...
+                    <div className="bg-white rounded-2xl sm:rounded-3xl p-10 flex flex-col items-center justify-center gap-3 shadow-[0_14px_38px_-12px_rgba(11,30,61,0.1)]">
+                        <div className="h-8 w-8 rounded-full border-3 border-slate-200 border-t-[#D97706] animate-spin" />
+                        <p className="text-xs sm:text-sm font-semibold text-slate-500">
+                            Loading seller vehicles...
+                        </p>
                     </div>
                 ) : vehiclesError ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-red-500">
+                    <div className="bg-white rounded-2xl sm:rounded-3xl p-8 text-center text-xs sm:text-sm font-semibold text-rose-600 shadow-[0_14px_38px_-12px_rgba(11,30,61,0.1)]">
                         Unable to load seller vehicles.
                     </div>
                 ) : sellerVehicles.length === 0 ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
-                        <CarFront size={32} className="mx-auto text-slate-300 mb-2" />
-                        <p className="text-sm font-semibold text-slate-600">
+                    <div className="bg-white rounded-2xl sm:rounded-3xl p-10 text-center shadow-[0_14px_38px_-12px_rgba(11,30,61,0.1)]">
+                        <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-50 text-slate-400 flex items-center justify-center mb-3">
+                            <CarFront size={28} strokeWidth={1.9} />
+                        </div>
+                        <p className="text-sm font-extrabold text-[#0B1E3D]">
                             No vehicles available
                         </p>
-                        <p className="text-xs text-slate-400 mt-1">
+                        <p className="text-xs font-medium text-slate-400 mt-1">
                             This seller has no live or upcoming listings right now.
                         </p>
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <motion.div
+                            initial="hidden"
+                            animate="visible"
+                            variants={{
+                                hidden: { opacity: 0 },
+                                visible: {
+                                    opacity: 1,
+                                    transition: { staggerChildren: 0.06, delayChildren: 0.04 },
+                                },
+                            }}
+                            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"
+                        >
                             {sellerVehicles.map((vehicle) => {
                                 const price = getVehiclePrice(vehicle);
-
                                 const image =
-                                    vehicle.image ||
-                                    vehicle.images?.[0]?.url ||
-                                    null;
+                                    vehicle.image || vehicle.images?.[0]?.url || null;
+                                const isLive = vehicle.auctionStatus === "live";
 
                                 return (
-                                    <div
+                                    <motion.div
                                         key={vehicle._id}
+                                        variants={{
+                                            hidden: { opacity: 0, y: 14 },
+                                            visible: {
+                                                opacity: 1,
+                                                y: 0,
+                                                transition: { type: "spring", stiffness: 290, damping: 24 },
+                                            },
+                                        }}
+                                        whileHover={{ y: -5 }}
+                                        transition={{ type: "spring", stiffness: 320, damping: 22 }}
                                         onClick={() => navigate(getAuctionDetailRoute(vehicle))}
-                                        className="group bg-white border border-slate-200 rounded-2xl overflow-hidden transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#D97706]/50 hover:shadow-xl hover:shadow-[#0B1E3D]/10 cursor-pointer"
+                                        className="group bg-white rounded-2xl sm:rounded-3xl overflow-hidden shadow-[0_14px_38px_-12px_rgba(11,30,61,0.12)] hover:shadow-[0_24px_50px_-14px_rgba(11,30,61,0.22)] transition-shadow duration-300 cursor-pointer flex flex-col"
                                     >
-                                        <div className="relative">
+                                        {/* Image Header */}
+                                        <div className="relative h-44 sm:h-48 overflow-hidden bg-slate-100">
                                             {image ? (
                                                 <img
                                                     src={image}
-                                                    alt={`${vehicle.make} ${vehicle.model}`}
-                                                    className="w-full h-44 object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                                                    alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
+                                                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                                                 />
                                             ) : (
-                                                <div className="w-full h-44 bg-slate-100 flex items-center justify-center">
-                                                    <CarFront
-                                                        size={42}
-                                                        className="text-slate-300"
-                                                    />
+                                                <div className="w-full h-full flex items-center justify-center">
+                                                    <CarFront size={40} className="text-slate-300" />
                                                 </div>
                                             )}
 
-                                            <span
-                                                className={`absolute top-3 left-3 text-[10px] font-semibold px-2.5 py-1 rounded-full ${vehicle.auctionStatus === 'live'
-                                                    ? 'bg-green-50 text-green-700'
-                                                    : 'bg-amber-50 text-amber-700'
-                                                    }`}
-                                            >
-                                                {vehicle.auctionStatus === 'live'
-                                                    ? 'Live Auction'
-                                                    : 'Upcoming'}
+                                            {/* Subtle Bottom Scrim */}
+                                            <div className="absolute inset-0 bg-linear-to-t from-[#0B1E3D]/45 via-transparent to-transparent pointer-events-none" />
+
+                                            {/* Status Pill */}
+                                            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0B1E3D]/85 backdrop-blur-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-md">
+                                                <span
+                                                    className={`h-1.5 w-1.5 rounded-full ${isLive ? "bg-emerald-400 animate-pulse" : "bg-[#F59E0B]"
+                                                        }`}
+                                                />
+                                                <span>{isLive ? "Live Auction" : "Upcoming"}</span>
                                             </span>
                                         </div>
 
-                                        <div className="p-4">
-                                            <h3 className="font-bold text-sm text-[#0B1E3D] line-clamp-1">
-                                                {vehicle.year} {formatLabel(vehicle.make)} {formatLabel(vehicle.model)}
+                                        {/* Card Body */}
+                                        <div className="p-4 sm:p-5 flex-1 flex flex-col">
+                                            <h3 className="font-extrabold text-sm sm:text-base text-[#0B1E3D] line-clamp-1 tracking-tight group-hover:text-[#D97706] transition-colors">
+                                                {vehicle.year} {formatLabel(vehicle.make)}{" "}
+                                                {formatLabel(vehicle.model)}
                                             </h3>
 
-                                            {vehicle.trim && (
-                                                <p className="text-xs text-slate-500 mt-1">
-                                                    {formatLabel(vehicle.trim)}
-                                                </p>
-                                            )}
-
-                                            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 mt-2">
+                                            {/* Spec Chips */}
+                                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-600 mt-3">
                                                 {vehicle.mileage != null && (
-                                                    <span>
-                                                        {Number(vehicle.mileage).toLocaleString('en-US')} km
+                                                    <span className="rounded-lg bg-slate-50/95 px-2.5 py-1">
+                                                        {Number(vehicle.mileage).toLocaleString("en-US")} km
                                                     </span>
                                                 )}
 
                                                 {vehicle.transmission && (
-                                                    <span>
+                                                    <span className="rounded-lg bg-slate-50/95 px-2.5 py-1">
                                                         {pretty(vehicle.transmission)}
                                                     </span>
                                                 )}
                                             </div>
 
-                                            <p className="text-xs text-slate-500 mt-2 flex items-center gap-1">
-                                                <MapPin size={13} className="text-[#D97706]" />
-                                                {[pretty(vehicle.city), pretty(vehicle.emirate)]
-                                                    .filter(Boolean)
-                                                    .join(', ')}
+                                            {/* Location */}
+                                            <p className="text-xs font-medium text-slate-500 mt-2.5 flex items-center gap-1.5 min-w-0">
+                                                <MapPin
+                                                    size={13}
+                                                    strokeWidth={2.2}
+                                                    className="text-[#D97706] shrink-0"
+                                                />
+                                                <span className="truncate">
+                                                    {[pretty(vehicle.city), pretty(vehicle.emirate)]
+                                                        .filter(Boolean)
+                                                        .join(", ")}
+                                                </span>
                                             </p>
 
-                                            <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100">
-                                                <div className="min-w-0">
-                                                    <p className="text-[10px] text-slate-400">
-                                                        {price.label}
-                                                    </p>
-                                                    <p className="font-bold text-[#0B1E3D] text-sm">
-                                                        {formatAED(price.value)}
-                                                    </p>
+                                            {/* Price Footer Dock */}
+                                            <div className="mt-auto pt-4">
+                                                <div className="flex items-center justify-between gap-2 rounded-2xl bg-slate-50/95 px-3.5 py-2.5 group-hover:bg-amber-50/80 transition-colors duration-200">
+                                                    <div className="min-w-0">
+                                                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">
+                                                            {price.label}
+                                                        </p>
+                                                        <p className="font-black text-[#0B1E3D] text-sm sm:text-base truncate mt-0.5">
+                                                            {formatAED(price.value)}
+                                                        </p>
+                                                    </div>
+
+                                                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#0B1E3D] group-hover:bg-[#D97706] group-hover:text-white shadow-2xs transition-colors duration-200 shrink-0">
+                                                        <ArrowUpRight size={15} strokeWidth={2.3} />
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </motion.div>
                                 );
                             })}
-
-                        </div>
+                        </motion.div>
 
                         {vehiclePagination?.hasNextPage && (
-                            <div className="flex justify-center mt-6">
-                                <button
+                            <div className="flex justify-center mt-7">
+                                <motion.button
                                     type="button"
+                                    whileHover={{ scale: vehiclesFetching ? 1 : 1.02 }}
+                                    whileTap={{ scale: vehiclesFetching ? 1 : 0.98 }}
                                     disabled={vehiclesFetching}
                                     onClick={() => setVehiclePage((prev) => prev + 1)}
-                                    className="px-6 py-2.5 rounded-lg border border-[#0B1E3D] text-[#0B1E3D] text-sm font-semibold hover:bg-[#0B1E3D] hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-linear-to-r from-[#0B1E3D] to-[#16325B] hover:from-[#D97706] hover:to-[#B45309] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#0B1E3D]/15 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                 >
-                                    {vehiclesFetching ? 'Loading...' : 'Load More Vehicles'}
-                                </button>
+                                    {vehiclesFetching ? "Loading..." : "Load More Vehicles"}
+                                </motion.button>
                             </div>
                         )}
                     </>
                 )}
-            </section>
+            </motion.section>
 
-            {/* BUSINESS INFORMATION - DYNAMIC */}
-            <section className="mt-8 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+            {/* BUSINESS INFORMATION */}
+            <motion.section
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: "easeOut", delay: 0.14 }}
+                className="mt-8 sm:mt-10 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_18px_50px_-15px_rgba(11,30,61,0.12)]"
+            >
+                {/* Section Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-11 h-11 rounded-2xl bg-amber-50/95 text-[#D97706] flex items-center justify-center shadow-2xs shrink-0">
+                            <ShieldCheck size={21} strokeWidth={2.1} />
+                        </div>
 
-                <div className="flex items-center gap-3 mb-5">
-                    <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#D97706] flex items-center justify-center">
-                        <ShieldCheck size={21} />
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold uppercase tracking-[2px] text-[#D97706]">
+                                Credentials & Location
+                            </p>
+                            <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1E3D] tracking-tight truncate">
+                                Business Information
+                            </h2>
+                        </div>
                     </div>
 
-                    <div>
-                        <h2 className="text-lg font-bold text-[#0B1E3D]">
-                            Business Information
-                        </h2>
-                        <p className="text-xs text-slate-500">
-                            Seller's business details
-                        </p>
-                    </div>
+                    {seller?.status === "approved" && (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-50/90 text-emerald-700 px-3 py-1.5 rounded-full shadow-2xs shrink-0">
+                            <ShieldCheck size={14} strokeWidth={2.2} className="text-emerald-600 shrink-0" />
+                            <span>Verified Entity</span>
+                        </span>
+                    )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-
-                    <div className="flex items-start gap-3">
-                        <Building2 size={18} className="text-[#D97706] mt-0.5" />
-                        <div>
-                            <p className="text-xs text-slate-400">Business Name</p>
-                            <p className="text-sm font-semibold text-slate-700">
-                                {seller?.businessName || '—'}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                        <Briefcase size={18} className="text-[#D97706] mt-0.5" />
-                        <div>
-                            <p className="text-xs text-slate-400">Business Type</p>
-                            <p className="text-sm font-semibold text-slate-700">
-                                {BUSINESS_TYPES[seller?.businessType] ||
-                                    pretty(seller?.businessType) || '—'}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                        <MapPin size={18} className="text-[#D97706] mt-0.5" />
-                        <div>
-                            <p className="text-xs text-slate-400">Business Address</p>
-                            <p className="text-sm font-semibold text-slate-700">
-                                {[
+                {/* Info Tiles Grid */}
+                <motion.div
+                    initial="hidden"
+                    animate="visible"
+                    variants={{
+                        hidden: { opacity: 0 },
+                        visible: {
+                            opacity: 1,
+                            transition: { staggerChildren: 0.06, delayChildren: 0.06 },
+                        },
+                    }}
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4"
+                >
+                    {[
+                        {
+                            label: "Business Name",
+                            value: seller?.businessName || "—",
+                            icon: Building2,
+                        },
+                        {
+                            label: "Business Type",
+                            value:
+                                BUSINESS_TYPES[seller?.businessType] ||
+                                pretty(seller?.businessType) ||
+                                "—",
+                            icon: Briefcase,
+                        },
+                        {
+                            label: "Business Address",
+                            value:
+                                [
                                     seller?.streetAddress,
                                     seller?.building,
                                     pretty(seller?.area),
                                     pretty(seller?.city),
                                     pretty(seller?.emirate),
                                     COUNTRIES[seller?.country] || pretty(seller?.country),
-                                ].filter(Boolean).join(', ') || '—'}
+                                ]
+                                    .filter(Boolean)
+                                    .join(", ") || "—",
+                            icon: MapPin,
+                        },
+                        {
+                            label: "Operating Market",
+                            value: COUNTRIES[seller?.country] || "—",
+                            icon: Globe,
+                        },
+                    ].map((item) => (
+                        <motion.div
+                            key={item.label}
+                            variants={{
+                                hidden: { opacity: 0, y: 10 },
+                                visible: {
+                                    opacity: 1,
+                                    y: 0,
+                                    transition: { type: "spring", stiffness: 290, damping: 24 },
+                                },
+                            }}
+                            whileHover={{ y: -2 }}
+                            transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                            className="flex items-start gap-3.5 rounded-2xl bg-slate-50/95 p-4 sm:p-5 shadow-2xs"
+                        >
+                            <div className="w-10 h-10 rounded-xl bg-white text-[#D97706] flex items-center justify-center shadow-2xs shrink-0 mt-0.5">
+                                <item.icon size={18} strokeWidth={2.1} />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                    {item.label}
+                                </p>
+                                <p className="text-xs sm:text-sm font-bold text-[#0B1E3D] mt-1 leading-relaxed break-words">
+                                    {item.value}
+                                </p>
+                            </div>
+                        </motion.div>
+                    ))}
+                </motion.div>
+            </motion.section>
+
+            {/* CUSTOMER REVIEWS */}
+            <motion.section
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: "easeOut", delay: 0.16 }}
+                className="mt-8 sm:mt-10 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_18px_50px_-15px_rgba(11,30,61,0.12)]"
+            >
+                {/* Section Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-11 h-11 rounded-2xl bg-amber-50/95 text-[#D97706] flex items-center justify-center shadow-2xs shrink-0">
+                            <MessageSquareQuote size={21} strokeWidth={2.1} />
+                        </div>
+
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold uppercase tracking-[2px] text-[#D97706]">
+                                Buyer Feedback
                             </p>
+                            <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1E3D] tracking-tight truncate">
+                                Customer Reviews
+                            </h2>
                         </div>
                     </div>
 
-                    <div className="flex items-start gap-3">
-                        <Globe size={18} className="text-[#D97706] mt-0.5" />
-                        <div>
-                            <p className="text-xs text-slate-400">Operating Market</p>
-                            <p className="text-sm font-semibold text-slate-700">
-                                {COUNTRIES[seller?.country] || '—'}
-                            </p>
-                        </div>
+                    {/* Dynamic Rating Summary Pill */}
+                    <div className="inline-flex items-center gap-2 rounded-full bg-slate-50/95 px-3.5 py-2 shadow-2xs shrink-0">
+                        <Star size={14} className="fill-[#D97706] text-[#D97706] shrink-0" />
+                        <span className="text-xs font-extrabold text-[#0B1E3D]">
+                            {summary?.ratingCount
+                                ? `${Number(summary.ratingAverage).toFixed(1)} / 5.0`
+                                : "New Seller"}
+                        </span>
+                        {summary?.ratingCount > 0 && (
+                            <span className="text-xs font-semibold text-slate-400">
+                                ({summary.ratingCount})
+                            </span>
+                        )}
                     </div>
                 </div>
-            </section>
 
-            {/* CUSTOMER REVIEWS - EXISTING DYNAMIC COMPONENT */}
-            <section className="mt-8">
-                <div className="mb-5">
-                    <h2 className="text-lg font-bold text-[#0B1E3D]">
-                        Customer Reviews
-                    </h2>
-                    <p className="text-sm text-slate-500 mt-1">
-                        Feedback from customers who have dealt with this seller
-                    </p>
+                {/* Existing Dynamic Reviews Component */}
+                <div className="min-w-0">
+                    <SellerReviews
+                        summary={summary}
+                        reviews={reviews}
+                        pagination={pagination}
+                        page={page}
+                        setPage={setPage}
+                        isFetching={isFetching}
+                    />
                 </div>
-
-                <SellerReviews
-                    summary={summary}
-                    reviews={reviews}
-                    pagination={pagination}
-                    page={page}
-                    setPage={setPage}
-                    isFetching={isFetching}
-                />
-            </section>
+            </motion.section>
 
         </div>
     );

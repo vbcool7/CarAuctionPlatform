@@ -1,6 +1,8 @@
 
 import mongoose from 'mongoose';
 
+const notMotorcycle = function () { return this.vehicleType !== 'motorcycle'; };
+
 const vehicleSchema = new mongoose.Schema(
     {
         sellerId: {
@@ -14,7 +16,10 @@ const vehicleSchema = new mongoose.Schema(
         // ============ 1st-step
         vehicleType: {
             type: String,
-            enum: ['sedan', 'suv', 'hatchback', 'coupe', 'convertible', 'wagon', 'pickup_truck', 'van', 'minivan', 'sports_car', 'luxury_car', 'electric_vehicle', 'motorcycle'],
+            enum: [
+                'sedan', 'suv', 'hatchback', 'coupe', 'convertible', 'wagon', 'pickup_truck', 'van', 'minivan',
+                'sports_car', 'luxury_car', 'electric_vehicle', 'motorcycle'
+            ],
             required: true
         },
         vin: { type: String, required: true, uppercase: true, trim: true },
@@ -24,7 +29,10 @@ const vehicleSchema = new mongoose.Schema(
         trim: { type: String, },
         bodyType: {
             type: String,
-            enum: ['sedan', 'suv', 'hatchback', 'coupe', 'convertible', 'wagon', 'pickup_truck', 'van', 'minivan', 'roadster', 'crossover'],
+            enum: [
+                'sedan', 'suv', 'hatchback', 'coupe', 'convertible', 'wagon', 'pickup_truck', 'van', 'minivan', 
+                'roadster', 'crossover', 'motorcycle'
+            ],
             required: true
         },
         mileage: { type: Number, required: true },
@@ -41,17 +49,24 @@ const vehicleSchema = new mongoose.Schema(
         drivetrain: {
             type: String,
             enum: ['fwd', 'rwd', 'awd', '4wd'],
-            required: true
+            required: notMotorcycle
         },
         exteriorColor: {
             type: String,
-            enum: ['black', 'white', 'silver', 'grey', 'red', 'blue', 'green', 'brown', 'gold', 'beige', 'orange', 'yellow', 'purple', 'other'],
+            enum: [
+                'black', 'white', 'silver', 'grey', 'red', 'blue', 'green', 'brown', 'gold', 'beige', 'orange', 'yellow', 'purple',
+                'charcoal', 'navy', 'maroon', 'burgundy', 'bronze', 'champagne', 'cream', 'pearl_white', 'metallic_grey', 'matte_black',
+                'other'
+            ],
             required: true
         },
         interiorColor: {
             type: String,
-            enum: ['black', 'white', 'grey', 'beige', 'brown', 'tan', 'red', 'blue', 'other'],
-            required: true
+            enum: [
+                'black', 'white', 'grey', 'beige', 'brown', 'tan', 'red', 'blue', 'cream', 'burgundy', 'camel', 
+                'ivory', 'charcoal', 'two_tone', 'other'
+            ],
+            required: notMotorcycle
         },
         vehicleDescription: { type: String, required: true },
         country: {
@@ -91,7 +106,7 @@ const vehicleSchema = new mongoose.Schema(
         interiorCondition: {
             type: String,
             enum: ['excellent', 'good', 'fair', 'poor'],
-            required: true
+            required: notMotorcycle 
         },
         exteriorCondition: {
             type: String,
@@ -101,12 +116,12 @@ const vehicleSchema = new mongoose.Schema(
         doors: {
             type: String,
             enum: ['2', '3', '4', '5'],
-            required: true
+            required: notMotorcycle
         },
         seats: {
             type: String,
             enum: ['2', '3', '4', '5', '6', '7', '8', '9'],
-            required: true
+            required: notMotorcycle
         },
         engineSize: { type: String, required: true },
         cylinders: { type: String },
@@ -205,11 +220,11 @@ const vehicleSchema = new mongoose.Schema(
         auctionStartTime: { type: String },
         auctionStartDateTime: { type: Date },
 
-        auctionDuration: { type: String, enum: ["1_day", "3_days", "5_days", "7_days", "14_days"] },
+        auctionDuration: { type: String, enum: ["1_day", "3_days", "5_days", "7_days", "14_days", "21_days", "30_days"] },
 
-        antiSnipingWindow: { type: Number, default: 2 },    // minutes before end — bid in this window triggers extension
-        antiSnipingExtension: { type: Number, default: 2 }, // minutes added to auctionEndDateTime when triggered
-        extensionCount: { type: Number, default: 0 }, // count extension
+        antiSnipingWindow: { type: Number, default: 2 },
+        antiSnipingExtension: { type: Number, default: 2 },
+        extensionCount: { type: Number, default: 0 },
 
         vinDecoded: { type: Boolean, default: false },
 
@@ -230,7 +245,7 @@ const vehicleSchema = new mongoose.Schema(
         },
         auctionStatus: {
             type: String,
-            enum: ['draft', 'upcoming', 'live', 'sold', 'unsold', 'reserve-not-met', 'canceled'],
+            enum: ['draft', 'upcoming', 'live', 'sold', 'unsold', 'reserve-not-met', 'canceled', 'pending_payment'],
             default: 'draft',
         },
         rejectionReason: { type: String },
@@ -318,6 +333,8 @@ export const DURATION_MS = {
     '5_days': 5 * 24 * 60 * 60 * 1000,
     '7_days': 7 * 24 * 60 * 60 * 1000,
     '14_days': 14 * 24 * 60 * 60 * 1000,
+    '21_days': 21 * 24 * 60 * 60 * 1000,
+    '30_days': 30 * 24 * 60 * 60 * 1000,
 };
 
 export const UAE_UTC_OFFSET_HOURS = 4; // HARDCODED — UAE-only platform. Revisit if/when multi-country expansion happens (see `country` field comment).

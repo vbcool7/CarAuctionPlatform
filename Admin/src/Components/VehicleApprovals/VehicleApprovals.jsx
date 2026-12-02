@@ -27,7 +27,8 @@ const columnConfig = {
     "all-requests": {
         columns: [
             { key: 'vehicleId', label: "Vehicle ID", width: "min-w-[150px]" },
-            { key: "vehicleDetails", label: "Vehicle Details", width: "min-w-[305px]" },
+            { key: "vehicleDetails", label: "Vehicle Details", width: "min-w-[330px]" },
+            { key: "priceType", label: "Price Type", width: "min-w-[150px]" },
             { key: "ownerSeller", label: "Owner / Seller", width: "min-w-[230px]" },
             { key: "submittedOn", label: "Submitted On", width: "min-w-[150px]" },
             { key: "status", label: "Status", width: "min-w-[150px]" },
@@ -38,7 +39,8 @@ const columnConfig = {
     "pending": {
         columns: [
             { key: 'vehicleId', label: "Vehicle ID", width: "min-w-[150px]" },
-            { key: "vehicleDetails", label: "Vehicle Details", width: "min-w-[305px]" },
+            { key: "vehicleDetails", label: "Vehicle Details", width: "min-w-[330px]" },
+            { key: "priceType", label: "Price Type", width: "min-w-[150px]" },
             { key: "ownerSeller", label: "Owner / Seller", width: "min-w-[230px]" },
             { key: "submittedOn", label: "Submitted On", width: "min-w-[150px]" },
             { key: "actions", label: "Actions", width: "min-w-[120px]" },
@@ -48,7 +50,8 @@ const columnConfig = {
     "approved": {
         columns: [
             { key: 'vehicleId', label: "Vehicle ID", width: "min-w-[150px]" },
-            { key: "vehicleDetails", label: "Vehicle Details", width: "min-w-[305px]" },
+            { key: "vehicleDetails", label: "Vehicle Details", width: "min-w-[330px]" },
+            { key: "priceType", label: "Price Type", width: "min-w-[150px]" },
             { key: "ownerSeller", label: "Owner / Seller", width: "min-w-[200px]" },
             { key: "approvedOn", label: "Approved On", width: "min-w-[150px]" },
             { key: "approvedBy", label: "Approved By", width: "min-w-[150px]" },
@@ -59,7 +62,8 @@ const columnConfig = {
     "rejected": {
         columns: [
             { key: 'vehicleId', label: "Vehicle ID", width: "min-w-[150px]" },
-            { key: "vehicleDetails", label: "Vehicle Details", width: "min-w-[305px]" },
+            { key: "vehicleDetails", label: "Vehicle Details", width: "min-w-[330px]" },
+            { key: "priceType", label: "Price Type", width: "min-w-[150px]" },
             { key: "ownerSeller", label: "Owner / Seller", width: "min-w-[200px]" },
             { key: "rejectedOn", label: "Rejected On", width: "min-w-[150px]" },
             { key: "rejectedBy", label: "Rejected By", width: "min-w-[150px]" },
@@ -337,8 +341,8 @@ function VehicleApprovals({ setCurrentPage, setSelectedVehicleAppId }) {
                                                 {config.columns.map((col) => (
                                                     <td
                                                         key={col.key}
-                                                        className="px-6 py-4 whitespace-nowrap"
-                                                    >
+                                                        className="px-6 py-4 whitespace-nowrap">
+
                                                         {/* vehicle id */}
                                                         {col.key === "vehicleId" && (
                                                             <div className="text-[13px] font-medium text-slate-700 truncate">
@@ -349,25 +353,37 @@ function VehicleApprovals({ setCurrentPage, setSelectedVehicleAppId }) {
                                                         {/* vehicle details */}
                                                         {col.key === "vehicleDetails" && (
                                                             <div className="flex items-center gap-4">
-
                                                                 <img
                                                                     src={item.images?.[0]?.url}
                                                                     alt={`${item.year} ${item.model}`}
                                                                     className="w-20 h-14 object-cover rounded-lg"
                                                                 />
 
-                                                                <div className="flex flex-col">
-                                                                    <span className="text-gray-700 font-bold text-[12px] md:text-sm truncate">{item.year} {formatLabel(item.make)} {formatLabel(item.model)}</span>
+                                                                <div className="flex flex-col ">
+                                                                    <span className="truncate block max-w-45 text-gray-700 font-bold text-[12px] md:text-sm">
+                                                                        {item.year} {formatLabel(item.make)} {formatLabel(item.model)}
+                                                                    </span>
                                                                     <span className="text-[10px] md:text-[11px] pt-1 text-gray-500 font-medium">VIN: {item.vin}</span>
                                                                     <div className="text-[10px] md:text-xs text-gray-400 mt-1 flex gap-2">
-                                                                        <span>{(item.bodyType)}</span>
+                                                                        <span>{formatLabel(item.bodyType)}</span>
                                                                         <span>•</span>
-                                                                        <span>{item.exteriorColor}</span>
+                                                                        <span>{formatLabel(item.exteriorColor)}</span>
                                                                         <span>•</span>
-                                                                        <span>{item.transmission}</span>
+                                                                        <span>{formatLabel(item.transmission)}</span>
                                                                     </div>
                                                                 </div>
                                                             </div>
+                                                        )}
+
+                                                        {/* price type */}
+                                                        {col.key === "priceType" && (
+                                                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap 
+                                                                ${item.priceType === "fixed_price"
+                                                                    ? "bg-blue-50 text-blue-700 border border-blue-100"
+                                                                    : "bg-amber-50 text-amber-700 border border-amber-100"
+                                                                }`}>
+                                                                {item.priceType === "fixed_price" ? "Fixed Price" : "Reserve Price"}
+                                                            </span>
                                                         )}
 
                                                         {/* owner/seller */}
@@ -429,8 +445,7 @@ function VehicleApprovals({ setCurrentPage, setSelectedVehicleAppId }) {
                                                                             : "bg-rose-50 text-rose-600 border-red-100"
                                                                     }`}
                                                             >
-                                                                {item.adminStatus.charAt(0).toUpperCase() +
-                                                                    item.adminStatus.slice(1)}
+                                                                {item.adminStatus.charAt(0).toUpperCase() + item.adminStatus.slice(1)}
 
                                                                 {item.adminStatus === "pending" && <Clock size={12} />}
                                                                 {item.adminStatus === "approved" && <CheckCircle2 size={12} />}

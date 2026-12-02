@@ -2,6 +2,7 @@
 import React from 'react';
 import { FaFacebook, FaInstagram, FaTwitter, FaLinkedin } from 'react-icons/fa';
 import InputField from './Shared/InputField';
+import { motion } from "framer-motion";
 
 function SellerOverviewTab({ data, isEditing, updateField }) {
 
@@ -46,124 +47,184 @@ function SellerOverviewTab({ data, isEditing, updateField }) {
       .replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
-  return (
-    <div>
+  const sectionVariants = {
+    hidden: { opacity: 0, y: 12 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        type: "spring",
+        stiffness: 300,
+        damping: 24,
+      },
+    },
+  };
 
+  return (
+    <div className="">
       {/* basic Information */}
-      <div className="md:mb-8">
-        <h3 className="font-bold text-slate-900 mb-4">
+      <motion.div
+        variants={sectionVariants}
+        initial="hidden"
+        animate="visible"
+        className="mb-6 w-full min-w-0 md:mb-8"
+      >
+        <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
           Basic Information
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {contactInfoFields.map((item, i) => (
-            <div key={i}>
+            <div key={item.name || item.label || i} className="min-w-0">
               {isEditing ? (
                 <InputField
                   label={item.label}
                   name={item.name}
-                  value={item.value || ''}
+                  value={item.value || ""}
                   onChange={updateField}
                 />
               ) : (
                 <>
-                  <p className="text-xs text-slate-500 uppercase">{item.label}</p>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-slate-700 truncate">{formatEnumValue(item.value) || '---'}</p>
-                    {item.badge && <span className="text-[10px] bg-green-50 text-green-600 px-1.5 rounded">{item.badge}</span>}
+                  <p className="text-xs uppercase text-slate-500">{item.label}</p>
+                  <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
+                    <p className="min-w-0 wrap-break-word text-xs font-semibold text-slate-700 sm:text-sm">
+                      {formatEnumValue(item.value) || "---"}
+                    </p>
+                    {item.badge && (
+                      <span className="shrink-0 rounded bg-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-green-600">
+                        {item.badge}
+                      </span>
+                    )}
                   </div>
                 </>
               )}
             </div>
           ))}
         </div>
-      </div>
+      </motion.div>
 
-      <hr className="my-4 md:my-6 border-slate-100" />
+      <hr className="my-4 border-slate-100 md:my-6" />
 
       {/* address Information */}
-      <div className="md:mb-8">
-        <h3 className="font-bold text-slate-900 mb-4">
+      <motion.div
+        variants={sectionVariants}
+        initial="hidden"
+        animate="visible"
+        transition={{ delay: 0.04 }}
+        className="mb-6 w-full min-w-0 md:mb-8"
+      >
+        <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
           Address Information
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {addressInfoFields.map((item, i) => (
-            <div key={i}>
+            <div key={item.name || item.label || i} className="min-w-0">
               {isEditing ? (
                 <InputField
                   label={item.label}
                   name={item.name}
-                  value={item.value || ''}
+                  value={item.value || ""}
                   onChange={updateField}
                 />
               ) : (
                 <>
-                  <p className="text-xs text-slate-500 uppercase">{item.label}</p>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-slate-700 truncate">{formatEnumValue(item.value) || '---'}</p>
-                    {item.badge && <span className="text-[10px] bg-green-50 text-green-600 px-1.5 rounded">{item.badge}</span>}
+                  <p className="text-xs uppercase text-slate-500">{item.label}</p>
+                  <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
+                    <p className="min-w-0 wrap-break-word text-xs font-semibold text-slate-700 sm:text-sm">
+                      {formatEnumValue(item.value) || "---"}
+                    </p>
+                    {item.badge && (
+                      <span className="shrink-0 rounded bg-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-green-600">
+                        {item.badge}
+                      </span>
+                    )}
                   </div>
                 </>
               )}
             </div>
           ))}
         </div>
-      </div>
+      </motion.div>
 
-      <hr className="my-4 md:my-6 border-slate-100" />
+      <hr className="my-4 border-slate-100 md:my-6" />
 
       {/* bank and pay info */}
-      <div className="md:mb-8">
-        <h3 className="font-bold text-slate-900 mb-4">Bank & Payment Information</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <motion.div
+        variants={sectionVariants}
+        initial="hidden"
+        animate="visible"
+        transition={{ delay: 0.08 }}
+        className="mb-6 w-full min-w-0 md:mb-8"
+      >
+        <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
+          Bank &amp; Payment Information
+        </h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {bankInfoFields.map((item, i) => (
-            <div key={i}>
+            <div key={item.name || item.label || i} className="min-w-0">
               {isEditing ? (
                 <InputField
                   label={item.label}
                   name={item.name}
-                  value={item.value || ''}
+                  value={item.value || ""}
                   onChange={updateField}
                 />
               ) : (
-                <div>
-                  <p className="text-xs text-slate-500 uppercase">{item.label}</p>
-                  <p className="text-sm font-semibold text-slate-700 mt-1">{formatEnumValue(item.value) || '---'}</p>
+                <div className="min-w-0">
+                  <p className="text-xs uppercase text-slate-500">{item.label}</p>
+                  <p className="mt-1 break-all text-xs font-semibold text-slate-700 sm:text-sm">
+                    {formatEnumValue(item.value) || "---"}
+                  </p>
                 </div>
               )}
             </div>
           ))}
         </div>
-      </div>
+      </motion.div>
 
-      <hr className="my-4 md:my-6 border-slate-100" />
+      <hr className="my-4 border-slate-100 md:my-6" />
 
       {/* Social Media */}
-      <div className="md:mb-8">
-        <h3 className="font-bold text-slate-900 mb-4">Social Media</h3>
-        <div className="grid grid-cols-1 md:grid md:grid-cols-2 gap-6">
+      <motion.div
+        variants={sectionVariants}
+        initial="hidden"
+        animate="visible"
+        transition={{ delay: 0.12 }}
+        className="w-full min-w-0 md:mb-8"
+      >
+        <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
+          Social Media
+        </h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
           {socialMediaFields.map((item, i) => {
             const Icon = item.icon;
             return (
-              <div key={i}>
+              <div key={item.name || item.label || i} className="min-w-0">
                 {isEditing ? (
                   <InputField
                     label={item.label}
                     name={item.name}
-                    value={item.value || ''}
+                    value={item.value || ""}
                     onChange={updateField}
                   />
                 ) : (
-                  <div className="flex items-center gap-2">
-                    <Icon className={`w-4 h-4 ${item.color}`} />
-                    <p className="text-sm font-semibold text-slate-700">{item.value || 'Not Applicable'}</p>
-                  </div>
+                  <motion.div
+                    whileHover={{ x: 2 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 22 }}
+                    className="flex min-w-0 items-center gap-2.5"
+                  >
+                    {Icon && (
+                      <Icon className={`h-4 w-4 shrink-0 ${item.color || ""}`} />
+                    )}
+                    <p className="min-w-0 wrap-break-word text-xs font-semibold text-slate-700 sm:text-sm">
+                      {item.value || "Not Applicable"}
+                    </p>
+                  </motion.div>
                 )}
               </div>
             );
           })}
         </div>
-      </div>
-
+      </motion.div>
     </div>
   )
 }

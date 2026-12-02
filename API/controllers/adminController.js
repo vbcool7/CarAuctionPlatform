@@ -26,7 +26,6 @@ import Notification from '../models/notificationModelSchema.js';
 import SupportTicket from '../models/supportTicketModelSchema.js';
 import SupportCallRequest from '../models/supportCallRequestModel.js';
 
-import { getStripe } from "../config/stripe.js";
 import { createPayoutForOrder } from "../utils/payoutHelper.js";
 import { cancelAndRefundCore } from "../utils/orderRefund.js";
 import { createNotification } from '../services/notificationService.js';
@@ -1480,6 +1479,69 @@ export const updateBuyer = async (req, res) => {
     }
 };
 
+// buyer activity stats
+export const getBuyerActivityStats = async (req, res) => {
+    try {
+        const { buyerId } = req.params;
+        if (!mongoose.isValidObjectId(buyerId)) {
+            return res.status(400).json({ success: false, message: 'Invalid buyer id' });
+        }
+        const bid = new mongoose.Types.ObjectId(buyerId);
+
+        const [bidAgg, orderAgg, refundAgg] = await Promise.all([
+            Bid.aggregate([
+                { $match: { bidderId: bid, bidderType: 'Buyer', status: { $nin: ['withdrawn', 'canceled'] } } },
+                {
+                    $group: {
+                        _id: '$vehicleId',
+                        bids: { $sum: 1 },
+                        won: { $max: { $cond: [{ $eq: ['$status', 'won'] }, 1, 0] } },
+                    }
+                },
+                { $lookup: { from: 'vehicles', localField: '_id', foreignField: '_id', as: 'v' } },
+                { $unwind: { path: '$v', preserveNullAndEmptyArrays: true } },
+                {
+                    $group: {
+                        _id: null,
+                        participated: { $sum: 1 },
+                        bidsPlaced: { $sum: '$bids' },
+                        won: { $sum: '$won' },
+                        lost: { $sum: { $cond: [{ $and: [{ $eq: ['$won', 0] }, { $eq: ['$v.auctionStatus', 'sold'] }] }, 1, 0] } },
+                    }
+                },
+            ]),
+            Order.aggregate([
+                { $match: { buyerId: bid, buyerType: 'Buyer', status: { $in: ['paid', 'pending_payment'] } } },
+                { $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: '$amount' } } },
+            ]),
+            Order.aggregate([
+                { $match: { buyerId: bid, buyerType: 'Buyer', 'refund.stripeRefundId': { $exists: true, $ne: null } } },
+                { $group: { _id: null, count: { $sum: 1 }, amount: { $sum: '$refund.amount' } } },
+            ]),
+        ]);
+
+        const b = bidAgg[0] || {};
+        const byStatus = Object.fromEntries(orderAgg.map((o) => [o._id, o]));
+        const r = refundAgg[0] || {};
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                participated: b.participated || 0,
+                bidsPlaced: b.bidsPlaced || 0,
+                won: b.won || 0,
+                lost: b.lost || 0,
+                spent: { count: byStatus.paid?.count || 0, amount: byStatus.paid?.amount || 0 },
+                pending: { count: byStatus.pending_payment?.count || 0, amount: byStatus.pending_payment?.amount || 0 },
+                refunded: { count: r.count || 0, amount: r.amount || 0 },
+            },
+        });
+    } catch (err) {
+        console.error('getBuyerActivityStats error:', err);
+        return res.status(500).json({ success: false, message: 'Server Error Occurred' });
+    }
+};
+
 // ============================================ SELLER
 
 // add new seller
@@ -2312,7 +2374,7 @@ export const getAllVehicles = async (req, res) => {
 
         const [vehicles, totalCount] = await Promise.all([
             Vehicle.find(filter)
-                .select('listingId sellerId images year make model vin bodyType exteriorColor transmission adminStatus rejectionReason reviewedAt reviewedBy createdAt')
+                .select('listingId sellerId images year make model vin bodyType priceType exteriorColor transmission adminStatus rejectionReason reviewedAt reviewedBy createdAt')
                 .populate({
                     path: 'sellerId',
                     select: 'fullName sellerId email phone profileImage'
@@ -2486,12 +2548,19 @@ export const reviewVehicle = async (req, res) => {
 export const getVehiclesBySeller = async (req, res) => {
     try {
         const { sellerId } = req.params;
-        const { page = 1, limit = 10 } = req.query;
+
+        if (!mongoose.isValidObjectId(sellerId)) return res.status(400).json({
+            success: false,
+            message: 'Invalid seller id'
+        });
+
+        const limit = Math.min(Number(req.query.limit) || 10, 50);
+        const page = Math.max(Number(req.query.page) || 1, 1);
         const skip = (page - 1) * limit;
 
         const [vehicles, total] = await Promise.all([
             Vehicle.find({ sellerId })
-                .select('listingId make model year vin bodyType priceType startingBidPrice buyNowPrice reservePrice adminStatus auctionStatus images createdAt')
+                .select('listingId make model year vin bodyType priceType startingBidPrice buyNowPrice reservePrice adminStatus auctionStatus views images createdAt')
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(Number(limit)),
@@ -2515,6 +2584,61 @@ export const getVehiclesBySeller = async (req, res) => {
             success: false,
             message: "Server Error Occurred"
         });
+    }
+};
+
+// seller listing stats 
+export const getSellerListingStats = async (req, res) => {
+    try {
+        const { sellerId } = req.params;
+        if (!mongoose.isValidObjectId(sellerId)) {
+            return res.status(400).json({ success: false, message: 'Invalid seller id' });
+        }
+
+        const sid = new mongoose.Types.ObjectId(sellerId);
+
+        const [byStatus, vehicleIds] = await Promise.all([
+            Vehicle.aggregate([
+                { $match: { sellerId: sid } },
+                { $group: { _id: '$auctionStatus', count: { $sum: 1 }, views: { $sum: '$views' } } },
+            ]),
+            Vehicle.find({ sellerId: sid }).distinct('_id'),
+        ]);
+
+        const totalBids = vehicleIds.length
+            ? await Bid.countDocuments({
+                vehicleId: { $in: vehicleIds },
+                status: { $nin: ['withdrawn', 'archived', 'canceled'] },
+            })
+            : 0;
+
+        const counts = {};
+        let total = 0;
+        let totalViews = 0;
+        for (const r of byStatus) {
+            counts[r._id] = r.count;
+            total += r.count;
+            totalViews += r.views || 0;
+        }
+
+        const sold = counts.sold || 0;
+        const failed = (counts.unsold || 0) + (counts['reserve-not-met'] || 0);
+        const finished = sold + failed;
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                total,
+                counts,
+                totalViews,
+                totalBids,
+                sold,
+                sellThrough: finished ? Math.round((sold / finished) * 100) : null,
+            },
+        });
+    } catch (err) {
+        console.error('getSellerListingStats error:', err);
+        return res.status(500).json({ success: false, message: 'Server Error Occurred' });
     }
 };
 
@@ -2565,9 +2689,16 @@ const TEXT_FIELDS = [
     'tiresCondition', 'tireBrand', 'tireSize', 'seatMaterial', 'sunroof',
     'acHeater', 'audioSystem', 'navigation', 'powerWindows', 'powerLocks', 'additionalNotes',
 ];
+
+// not included in motorcycle
+const MOTORCYCLE_SKIP = [
+    'drivetrain', 'interiorColor', 'interiorCondition', 'doors', 'seats',
+    'seatMaterial', 'sunroof', 'acHeater', 'audioSystem', 'navigation',
+    'powerWindows', 'powerLocks', 'petFriendly', 'smokeOdor', 'glassCondition',
+];
+
 const NUMBER_FIELDS = ['year', 'mileage', 'numberOfKeys'];
 
-// Ek hi jagah rule: seller edit API baad mein isi ko extend karegi
 export const checkAdminEditable = (vehicle) => {
     if (vehicle.adminStatus === 'rejected') {
         return 'Rejected vehicles cannot be edited. The seller must edit and resubmit.';
@@ -2588,7 +2719,6 @@ const parseIds = (v) => {
     return s.split(',').map((x) => x.trim()).filter(Boolean);
 };
 
-// editHistory document bada na ho
 const short = (v) => (typeof v === 'string' && v.length > 300 ? v.slice(0, 300) + '…' : v);
 
 export const adminEditVehicle = async (req, res) => {
@@ -2612,11 +2742,23 @@ export const adminEditVehicle = async (req, res) => {
         const files = req.files || {};
         const changes = [];
 
+        // motorcycle <-> car type change not allowed 
+        if (body.vehicleType !== undefined) {
+            const nextIsBike = String(body.vehicleType).trim() === 'motorcycle';
+            if (nextIsBike !== (vehicle.vehicleType === 'motorcycle')) {
+                return fail(400, 'Vehicle type cannot be changed to or from motorcycle.');
+            }
+        }
+
+        const isBike = vehicle.vehicleType === 'motorcycle';
+
         // ---------- text / number fields ----------
         const fields = [...TEXT_FIELDS, ...NUMBER_FIELDS];
+
         if (vehicle.adminStatus === 'pending') fields.push('vin');
 
         for (const field of fields) {
+            if (isBike && (field === 'bodyType' || MOTORCYCLE_SKIP.includes(field))) continue;
             if (body[field] === undefined) continue;
 
             let incoming = typeof body[field] === 'string' ? body[field].trim() : body[field];
@@ -4338,7 +4480,7 @@ export const markPayoutPaid = async (req, res) => {
 
         await notifySafe({
             recipientId:
-            payout.sellerId,
+                payout.sellerId,
             recipientType: 'Seller',
             type: 'payout_paid',
             vehicleId: payout.vehicleId,
@@ -5390,7 +5532,7 @@ export const getAllTransactions = async (req, res) => {
         const page = Math.max(parseInt(req.query.page) || 1, 1);
         const limit = Math.min(parseInt(req.query.limit) || 10, 50);
 
-        const { status, kind, sortBy, startDate, endDate } = req.query;
+        const { status, kind, sortBy, startDate, endDate, sellerId } = req.query;
         const search = clean(req.query.search);
 
         const match = {};
@@ -5401,6 +5543,12 @@ export const getAllTransactions = async (req, res) => {
             match.at = {};
             if (isYMD(startDate)) match.at.$gte = new Date(`${startDate}T00:00:00+04:00`);
             if (isYMD(endDate)) match.at.$lte = new Date(`${endDate}T23:59:59.999+04:00`);
+        }
+
+        if (sellerId) {
+            if (!mongoose.isValidObjectId(sellerId)) return bad(res, 'Invalid seller id');
+            const sellerOrderIds = await Order.find({ sellerId }).distinct('_id');
+            match.orderRef = { $in: sellerOrderIds };
         }
 
         if (search) {

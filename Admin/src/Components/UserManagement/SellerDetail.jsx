@@ -1,6 +1,8 @@
 
 import React, { useState } from 'react';
-import { Star, Eye, FileText, MessageSquare, PlusCircle, Car, UploadCloud, Download, WalletCards, RefreshCw, CreditCard, Reply } from 'lucide-react';
+import {
+    Star, Eye, FileText, Car, UploadCloud, Download,
+} from 'lucide-react';
 
 import FormPageHeader from './Shared/FormPageHeader';
 import SellerOverviewTab from './SellerOverviewTab';
@@ -16,35 +18,47 @@ import DocumentsPreview from './DocumentsPreview';
 import NeedHelp from './Shared/NeedHelp';
 import ListingPerformanceSummary from './ListingPerformanceSummary';
 import SummaryDonutCard from '../SharedComponents/SummaryDonutCard';
-import SummaryTransactionCard from './SummaryTransactionCard';
-import TransactionPaymentMethods from './TransactionPaymentMethods';
 import CheckListCard from './CheckListCard';
+import { motion } from 'framer-motion';
+
 import { useGetSellerById } from '../../hooks/useSeller';
+import { useGetSellerListingStats } from '../../hooks/useVehicle';
+import { useGetSellerReviews } from '../../hooks/useReview';
 
 // acc status
-const computeKycStatus = (seller) => {
-    const statuses = [
-        seller.tradeLicense?.status,
-        seller.emiratesId?.status,
-        seller.bankStatement?.status,
-        seller.vatCertificate?.status,
-    ].filter(Boolean);
+const KYC_DOCS = [
+    { key: 'tradeLicense', label: 'Trade License' },
+    { key: 'emiratesId', label: 'Emirates ID' },
+    { key: 'bankStatement', label: 'Bank Statement' },
+    { key: 'vatCertificate', label: 'VAT Certificate' },
+];
 
-    if (statuses.some(s => s === 'rejected')) return 'rejected';
-    if (statuses.some(s => s === 'pending')) return 'pending';
-    if (statuses.length && statuses.every(s => s === 'approved')) return 'approved';
-    return 'pending';
+const docStatus = (doc) => (doc?.url ? (doc.status || 'pending') : 'not uploaded');
+
+const computeKycStatus = (seller) => {
+    const statuses = KYC_DOCS.map((d) => docStatus(seller[d.key])).filter((s) => s !== 'not uploaded');
+
+    if (!statuses.length) return 'pending';
+    if (statuses.includes('rejected')) return 'rejected';
+    if (statuses.includes('pending')) return 'pending';
+    return 'approved';
 };
 
-function SellerDetail({ sellerId, setSelectedVehicleId, setCurrentPage }) {
+function SellerDetail({ sellerId, setSelectedVehicleId, setSelectedTransactionId, setCurrentPage }) {
+
+    const [isEditing, setIsEditing] = useState(false);
+    const [activeTab, setActiveTab] = useState('overview');
 
     const { data: sellerData, isLoading, isError } = useGetSellerById(sellerId);
     const seller = sellerData?.data;
 
-    const [isEditing, setIsEditing] = useState(false);
-    const [editData, setEditData] = useState(seller);
+    const { data: listingStatsData } = useGetSellerListingStats(sellerId);
+    const ls = listingStatsData?.data;
 
-    const [activeTab, setActiveTab] = useState('overview');
+    const { data: reviewData } = useGetSellerReviews(sellerId, { page: 1, enabled: activeTab === 'reviews' });
+    const rs = reviewData?.summary;
+
+    const [editData, setEditData] = useState(seller);
 
     // tabs
     const tabs = [
@@ -62,38 +76,25 @@ function SellerDetail({ sellerId, setSelectedVehicleId, setCurrentPage }) {
         business: ['businessOverview', 'quickActions', 'documentsPreview'],
         documents: ['documentSummary', 'checkListCard', 'needHelp'],
         listings: ['listingSummary', 'listingOverview', 'quickActions', 'needHelp'],
-        transactions: ['transactionSummary', 'transactionPaymentMethods', 'quickActions'],
-        reviews: ['reviewSummary', 'reviewFeedback', 'reviewImprove', 'quickActions'],
+        transactions: ['needHelp'],
+        reviews: ['reviewSummary', 'needHelp'],
     };
 
     const quickActionsByTab = {
         overview: [
-            { label: "View Listings", icon: Eye, onClick: () => setCurrentPage('sellers') },
-            { label: "View Transactions", icon: FileText, onClick: () => { } },
-            { label: "View Reviews", icon: Star, onClick: () => { } },
-            { label: "Send Message", icon: MessageSquare, onClick: () => { } },
+            { label: "View Listings", icon: Eye, onClick: () => setActiveTab('listings') },
+            { label: "View Transactions", icon: FileText, onClick: () => setActiveTab('transactions') },
+            { label: "View Reviews", icon: Star, onClick: () => setActiveTab('reviews') },
         ],
         business: [
-            { label: "View Listings", icon: Eye, onClick: () => setCurrentPage('sellers') },
-            { label: "View Transactions", icon: FileText, onClick: () => { } },
-            { label: "View Reviews", icon: Star, onClick: () => { } },
-            { label: "Send Message", icon: MessageSquare, onClick: () => { } },
+            { label: "View Listings", icon: Eye, onClick: () => setActiveTab('listings') },
+            { label: "View Transactions", icon: FileText, onClick: () => setActiveTab('transactions') },
+            { label: "View Reviews", icon: Star, onClick: () => setActiveTab('reviews') },
         ],
         listings: [
-            { label: "Add New Listing", icon: PlusCircle, onClick: () => { } },
-            { label: "Manage Listings", icon: Car, onClick: () => setCurrentPage('sellers') },
+            { label: "Manage Listings", icon: Car, onClick: () => setActiveTab('listings') },
             { label: "Bulk Upload", icon: UploadCloud, onClick: () => { } },
-            { label: "Download Listing Report", icon: Download, onClick: () => { } },
-        ],
-        transactions: [
-            { label: "Request Payout", icon: Download, onClick: () => { } },
-            { label: "View Wallet Details", icon: WalletCards, onClick: () => { } },
-            { label: "Download Statement", icon: Download, onClick: () => { } }
-        ],
-        reviews: [
-            { label: "Reply To Review", icon: Reply, onClick: () => { } },
-            { label: "View All Reviews", icon: Eye, onClick: () => { } },
-            { label: "Export Reviews", icon: Download, onClick: () => { } }
+            { label: "Download Listing Report", icon: Download, onClick: () => setActiveTab('listings') },
         ],
     };
 
@@ -115,21 +116,6 @@ function SellerDetail({ sellerId, setSelectedVehicleId, setCurrentPage }) {
                 },
             };
         });
-    };
-
-    const handleEditClick = () => {
-        setEditData(seller);
-        setIsEditing(true);
-    };
-
-    const handleSave = () => {
-        console.log('saving seller:', editData);
-        setIsEditing(false);
-    };
-
-    const handleCancel = () => {
-        setEditData(seller);
-        setIsEditing(false);
     };
 
     const data = isEditing ? editData : seller;
@@ -182,140 +168,155 @@ function SellerDetail({ sellerId, setSelectedVehicleId, setCurrentPage }) {
             <div className="grid grid-cols-1 xl:grid-cols-3 pb-6 gap-6 items-start">
 
                 {/* left side - section */}
-                <div className="lg:col-span-2 space-y-6">
-                    <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm">
+                <motion.div
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: "spring", stiffness: 280, damping: 24 }}
+                    className="w-full min-w-0 space-y-6 lg:col-span-2"
+                >
+                    <div className="w-full min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 md:p-6">
 
                         {/* Header Section */}
-                        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 mb-10">
-                            {/* Left Section */}
-                            <div className="flex items-start gap-4 flex-1 min-w-0">
+                        <div className="mb-6 sm:mb-8 md:mb-10">
+                            <div className="flex min-w-0 flex-col items-start gap-3.5 sm:flex-row sm:items-start sm:gap-4">
                                 <img
-                                    src={seller.profileImage || "https://thumbs.dreamstime.com/b/default-avatar-profile-icon-vector-social-media-user-image-182145777.jpg"}
-                                    alt={seller.fullName}
-                                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover shrink-0"
+                                    src={
+                                        seller.profileImage ||
+                                        "https://thumbs.dreamstime.com/b/default-avatar-profile-icon-vector-social-media-user-image-182145777.jpg"
+                                    }
+                                    alt={seller.fullName || "Seller avatar"}
+                                    className="h-14 w-14 shrink-0 rounded-full bg-slate-100 object-cover sm:h-16 sm:w-16"
                                 />
 
-                                <div className="flex-1 min-w-0">
+                                <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <h2 className="text-sm md:text-lg font-bold text-slate-900 wrap-break-word">
-                                            {seller.fullName}
+                                        <h2 className="wrap-break-word text-base font-bold text-slate-900 sm:text-lg">
+                                            {seller.fullName || "--"}
                                         </h2>
 
-                                        {seller.status === "approved" && (
-                                            <span className="bg-green-50 text-green-700 text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap">
-                                                Approved
+                                        {seller.accountStatus === "suspended" ? (
+                                            <span className="whitespace-nowrap rounded-md bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
+                                                Suspended
                                             </span>
+                                        ) : (
+                                            seller.status === "approved" && (
+                                                <span className="whitespace-nowrap rounded-md bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
+                                                    Approved
+                                                </span>
+                                            )
                                         )}
                                     </div>
 
-                                    <p className="mt-1 text-xs sm:text-sm text-slate-500">
-                                        Seller ID:
-                                        <span className="ml-1 font-semibold text-slate-900">
-                                            {seller.sellerId}
+                                    <p className="mt-1 wrap-break-word text-xs text-slate-500 sm:text-sm">
+                                        <span className="font-semibold text-slate-900">
+                                            Seller ID: {seller.sellerId || "--"}
                                         </span>
                                     </p>
 
-                                    <p className="text-xs sm:text-sm text-slate-500 flex gap-1">
-                                        Member Since:
-                                        <span className="ml-1">
-                                            {seller.createdAt ? (
-                                                <>
-                                                    <p>
-                                                        {new Date(seller.createdAt).toLocaleDateString("en-US", {
-                                                            month: "short",
-                                                            day: "2-digit",
-                                                            year: "numeric",
-                                                        })}
-                                                    </p>
-                                                </>
-                                            ) : (
-                                                "--"
-                                            )}
+                                    <div className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-1 text-xs text-slate-500 sm:text-sm">
+                                        <span className="shrink-0">Member Since:</span>
+                                        <span className="wrap-break-word text-slate-600">
+                                            {seller.createdAt
+                                                ? new Date(seller.createdAt).toLocaleString("en-US", {
+                                                    month: "short",
+                                                    day: "2-digit",
+                                                    year: "numeric",
+                                                    hour: "2-digit",
+                                                    minute: "2-digit",
+                                                    hour12: true,
+                                                })
+                                                : "--"}
                                         </span>
-                                    </p>
+                                    </div>
 
-                                    <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-500 mt-1">
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 sm:text-sm">
                                         <span>Rating:</span>
-
                                         <Star
-                                            className="w-4 h-4 text-yellow-400 shrink-0"
+                                            className="h-4 w-4 shrink-0 text-yellow-400"
                                             fill="#FACC15"
                                         />
-
                                         <span className="font-semibold text-slate-900">
-                                            {seller.rating || 0}
+                                            {seller.ratingAverage || 0}
                                         </span>
-
-                                        <span>({seller.reviewCount || 0} Reviews)</span>
+                                        <span>({seller.ratingCount || 0} Reviews)</span>
                                     </div>
                                 </div>
-                            </div>
-
-                            {/* Right Section */}
-                            <div className="flex flex-wrap gap-3 justify-start lg:justify-end shrink-0">
-                                {!isEditing ? (
-                                    <button
-                                        onClick={handleEditClick}
-                                        className="px-4 py-2 text-sm font-medium rounded-xl border border-amber-200 text-[#D97706] hover:bg-amber-50 transition-colors"
-                                    >
-                                        Edit Seller
-                                    </button>
-                                ) : (
-                                    <>
-                                        <button
-                                            onClick={handleSave}
-                                            className="px-4 py-2 text-sm font-medium rounded-xl bg-[#D97706] text-white hover:bg-amber-700 transition-colors"
-                                        >
-                                            Save
-                                        </button>
-
-                                        <button
-                                            onClick={handleCancel}
-                                            className="px-4 py-2 text-sm font-medium rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
-                                        >
-                                            Cancel
-                                        </button>
-                                    </>
-                                )}
                             </div>
                         </div>
 
                         {/* Tab Bar */}
-                        <div className="flex gap-10 border-b border-slate-100 mb-6 overflow-x-auto no-scrollbar">
-                            {tabs.map((tab) => (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
-                                    className={`pb-3 text-[14px] font-medium whitespace-nowrap border-b-2 transition-colors ${activeTab === tab.id
-                                        ? 'border-[#D97706] text-[#D97706]'
-                                        : 'border-transparent text-slate-500 hover:text-slate-700'
-                                        }`}>
-                                    {tab.label}
-                                </button>
-                            ))}
+                        <div className="no-scrollbar mb-5 flex w-full min-w-0 items-center gap-5 overflow-x-auto border-b border-slate-100 sm:mb-6 sm:gap-8 md:gap-10">
+                            {tabs.map((tab) => {
+                                const isActive = activeTab === tab.id;
+                                return (
+                                    <motion.button
+                                        key={tab.id}
+                                        type="button"
+                                        whileTap={{ scale: 0.96 }}
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`relative shrink-0 cursor-pointer whitespace-nowrap pb-2.5 text-xs font-medium transition-colors sm:pb-3 sm:text-sm ${isActive
+                                                ? "font-semibold text-[#D97706]"
+                                                : "text-slate-500 hover:text-slate-700"
+                                            }`}
+                                    >
+                                        {tab.label}
+
+                                        {isActive && (
+                                            <motion.span
+                                                layoutId="sellerDetailActiveTab"
+                                                transition={{
+                                                    type: "spring",
+                                                    stiffness: 380,
+                                                    damping: 28,
+                                                }}
+                                                className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#D97706]"
+                                            />
+                                        )}
+                                    </motion.button>
+                                );
+                            })}
                         </div>
 
                         {/* tabs */}
-                        {activeTab === 'overview' && (
-                            <SellerOverviewTab data={data} isEditing={isEditing} updateField={updateField} />
-                        )}
-                        {activeTab === 'business' && (
-                            <SellerBusinessInfoTab data={data} isEditing={isEditing} updateField={updateField} />
-                        )}
-                        {activeTab === 'documents' && (
-                            <SellerDocumentsTab data={data} />
-                        )}
-                        {activeTab === 'listings' && (
-                            <SellerListingsTab data={data} sellerId={sellerId} setSelectedVehicleId={setSelectedVehicleId} setCurrentPage={setCurrentPage} />
-                        )}
-                        {activeTab === 'transactions' && (
-                            <SellerTransactionsTab data={data} />
-                        )}
-                        {activeTab === 'reviews' && (
-                            <SellerReviewsTab data={data} />
-                        )}
+                        <div className="w-full min-w-0">
+                            {activeTab === "overview" && (
+                                <SellerOverviewTab
+                                    data={data}
+                                    isEditing={isEditing}
+                                    updateField={updateField}
+                                />
+                            )}
+                            {activeTab === "business" && (
+                                <SellerBusinessInfoTab
+                                    data={data}
+                                    isEditing={isEditing}
+                                    updateField={updateField}
+                                />
+                            )}
+                            {activeTab === "documents" && (
+                                <SellerDocumentsTab data={data} />
+                            )}
+                            {activeTab === "listings" && (
+                                <SellerListingsTab
+                                    data={data}
+                                    sellerId={sellerId}
+                                    setSelectedVehicleId={setSelectedVehicleId}
+                                    setCurrentPage={setCurrentPage}
+                                />
+                            )}
+                            {activeTab === "transactions" && (
+                                <SellerTransactionsTab
+                                    sellerId={sellerId}
+                                    setSelectedTransactionId={setSelectedTransactionId}
+                                    setCurrentPage={setCurrentPage}
+                                />
+                            )}
+                            {activeTab === "reviews" && (
+                                <SellerReviewsTab sellerId={sellerId} />
+                            )}
+                        </div>
                     </div>
-                </div>
+                </motion.div>
 
                 {/* right side - section */}
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-6">
@@ -324,22 +325,25 @@ function SellerDetail({ sellerId, setSelectedVehicleId, setCurrentPage }) {
                     {sellerRightColumnMap[activeTab].includes('accountStatus') && (
                         <AccountStatusCard fields={[
                             { label: 'KYC Status', value: computeKycStatus(seller), type: 'badge' },
-                            { label: 'Account Status', value: seller.status, type: 'badge' },
+                            { label: 'Account Status', value: seller.accountStatus === 'suspended' ? 'suspended' : seller.status, type: 'badge' },
                             { label: 'Email Verified', value: seller.isEmailVerified ? 'Yes' : 'No', type: 'text' },
                             { label: 'Phone Verified', value: seller.isPhoneVerified ? 'Yes' : 'No', type: 'text' },
+                            ...KYC_DOCS.map((d) => ({
+                                label: d.label,
+                                value: docStatus(seller[d.key]),
+                                type: 'badge',
+                            })),
                         ]} />
                     )}
 
                     {/* business overview */}
                     {sellerRightColumnMap[activeTab].includes('businessOverview') && (
                         <BusinessOverviewCard fields={[
-                            { label: "Total Listings", value: seller.totalListings },
-                            { label: "Active Listings", value: seller.activeListings },
-                            { label: "Sold Vehicles", value: seller.soldVehicles },
-                            { label: "Total Sales", value: seller.totalSales },
-                            { label: "Total Bids Received", value: seller.totalBidsReceived },
-                            { label: "Response Rate", value: seller.responseRate },
-                            { label: "Average Rating", value: seller.rating, count: seller.reviewCount, isRating: true },
+                            { label: "Total Listings", value: ls?.total ?? 0 },
+                            { label: "Live Auctions", value: ls?.counts?.live ?? 0 },
+                            { label: "Sold Vehicles", value: ls?.sold ?? 0 },
+                            { label: "Total Bids Received", value: ls?.totalBids ?? 0 },
+                            { label: "Average Rating", value: seller.ratingAverage || 0, count: seller.ratingCount || 0, isRating: true },
                         ]} />
                     )}
 
@@ -405,97 +409,38 @@ function SellerDetail({ sellerId, setSelectedVehicleId, setCurrentPage }) {
                     {sellerRightColumnMap[activeTab].includes('listingOverview') && (
                         <SummaryDonutCard
                             title="Listing Overview"
-                            centerValue="120"
+                            centerValue={String(ls?.total || 0)}
                             centerLabel="Total Listings"
                             showPercentage={false}
                             segments={[
-                                { name: 'Active', value: 98, color: '#10B981' },
-                                { name: 'Pending', value: 12, color: '#3B82F6' },
-                                { name: 'Sold', value: 6, color: '#F59E0B' },
-                                { name: 'Inactive', value: 4, color: '#9CA3AF' },
+                                { name: 'Live', value: ls?.counts?.live || 0, color: '#10B981' },
+                                { name: 'Upcoming', value: ls?.counts?.upcoming || 0, color: '#3B82F6' },
+                                { name: 'Sold', value: ls?.counts?.sold || 0, color: '#8B5CF6' },
+                                { name: 'Unsold', value: (ls?.counts?.unsold || 0) + (ls?.counts?.['reserve-not-met'] || 0), color: '#F59E0B' },
+                                { name: 'Canceled', value: ls?.counts?.canceled || 0, color: '#EF4444' },
+                                { name: 'Draft', value: ls?.counts?.draft || 0, color: '#9CA3AF' },
                             ]}
                         />
                     )}
 
                     {/* listing summ */}
                     {sellerRightColumnMap[activeTab].includes('listingSummary') && (
-                        <ListingPerformanceSummary />
-                    )}
-
-                    {/* transaction Summary */}
-                    {sellerRightColumnMap[activeTab].includes('transactionSummary') && (
-                        <SummaryTransactionCard
-                            title="Transaction Summary"
-                            headerRight={
-                                <div className='relative'>
-                                    <select className="h-8 px-3 rounded-xl border border-slate-200 text-[12px] font-semibold bg-white text-slate-700 outline-none focus:border-gray-300 transition-colors cursor-pointer appearance-none">
-                                        <option value="this-month">This Month</option>
-                                        <option value="last-month">Last Month</option>
-                                        <option value="na">NA</option>
-                                    </select>
-                                </div>
-                            }
-                            rows={[
-                                { label: 'Total Sales', value: 'AED 865,000.00' },
-                                { label: 'Total Payouts', value: '- AED 43,500.00', color: 'text-red-500' },
-                                { label: 'Fees & Deductions', value: '- AED 580.00', color: 'text-red-500' },
-                                { label: 'Top Up Amount', value: 'AED 50,000.00' },
-                                { label: 'Net Balance Change', value: 'AED 870,920.00', color: 'text-green-600', info: true, highlight: true },
-                            ]}
-                        />
-                    )}
-
-                    {/* transaction pay methods */}
-                    {sellerRightColumnMap[activeTab].includes('transactionPaymentMethods') && (
-                        <TransactionPaymentMethods
-                            title="Payment Methods"
-                            rows={[
-                                { icon: CreditCard, title: 'Bank Transfer', subtitle: 'Emirates NBD', count: '4 Transactions' },
-                                { icon: CreditCard, title: 'Credit Card', subtitle: '**** 4242', count: '3 Transactions' },
-                                { icon: RefreshCw, title: 'Auto Deduct', subtitle: 'From Wallet', count: '1 Transaction' },
-                            ]}
-                        />
+                        <ListingPerformanceSummary stats={ls} />
                     )}
 
                     {/* review donut */}
                     {sellerRightColumnMap[activeTab].includes('reviewSummary') && (
                         <SummaryDonutCard
                             title="Review Summary"
-                            centerValue="128"
-                            centerLabel="Total Reviews"
+                            centerValue={String(rs?.visible || 0)}
+                            centerLabel="Visible Reviews"
                             showPercentage={false}
                             segments={[
-                                { name: '5 Stars', value: 101, color: '#10B981' },
-                                { name: '4 Stars', value: 80, color: '#3B82F6' },
-                                { name: '3 Stars', value: 6, color: '#F59E0B' },
-                                { name: '2 Stars', value: 2, color: '#ef4444' },
-                                { name: '1 Stars', value: 1, color: '#808080' },
-                            ]}
-                        />
-                    )}
-
-                    {/* review feedback */}
-                    {sellerRightColumnMap[activeTab].includes('reviewFeedback') && (
-                        <CheckListCard
-                            title="Top Positive Feedback"
-                            items={[
-                                { label: "Great communication", value: 86 },
-                                { label: "Vehicle as described", value: 79 },
-                                { label: "Fast response", value: 74 },
-                                { label: "Professional service", value: 68 },
-                            ]}
-                        />
-                    )}
-
-                    {/* review improve */}
-                    {sellerRightColumnMap[activeTab].includes('reviewImprove') && (
-                        <CheckListCard
-                            title="Top Areas to Improve"
-                            iconColor="red"
-                            items={[
-                                { label: "Delivery time", value: 9 },
-                                { label: "More vehicle photos", value: 6 },
-                                { label: "Documentation process", value: 5 },
+                                { name: '5 Stars', value: rs?.breakdown?.[5] || 0, color: '#10B981' },
+                                { name: '4 Stars', value: rs?.breakdown?.[4] || 0, color: '#3B82F6' },
+                                { name: '3 Stars', value: rs?.breakdown?.[3] || 0, color: '#F59E0B' },
+                                { name: '2 Stars', value: rs?.breakdown?.[2] || 0, color: '#EF4444' },
+                                { name: '1 Star', value: rs?.breakdown?.[1] || 0, color: '#808080' },
                             ]}
                         />
                     )}
@@ -509,7 +454,6 @@ function SellerDetail({ sellerId, setSelectedVehicleId, setCurrentPage }) {
                     {sellerRightColumnMap[activeTab].includes('needHelp') && (
                         <NeedHelp />
                     )}
-
                 </div>
             </div>
         </div>

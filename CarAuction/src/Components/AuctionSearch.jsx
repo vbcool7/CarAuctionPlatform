@@ -1,10 +1,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
+import { IoIosArrowDown } from 'react-icons/io';
 import { IoSearch } from 'react-icons/io5';
 import { X } from 'lucide-react';
 import { CATEGORIES } from './Data';
+import { AnimatePresence, motion } from 'framer-motion';
 import { formatLabel } from '../utils/formatters';
 
 import { useGetFilterOptions, useGetPublicStats } from '../hook/useVehicle';
@@ -26,63 +27,106 @@ const EMPTY_FORM = { make: '', model: '', yearMin: '', yearMax: '', category: ''
 const CustomDropdown = ({
   label,
   placeholder,
-  options,
+  options = [],
   value,
   onSelect,
   openDropdown,
   setOpenDropdown,
   disabled = false,
 }) => {
-
   const isOpen = openDropdown === label;
   const selectedLabel = options.find((o) => o.value === value)?.label;
 
   return (
-    <div className="relative">
-      <label className="block text-xs font-semibold text-gray-700 mb-1">{label}</label>
+    <div className="relative w-full min-w-0">
+      {label && (
+        <label className="mb-1 block truncate text-xs font-semibold text-slate-700">
+          {label}
+        </label>
+      )}
 
-      <div
+      <motion.div
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-expanded={isOpen}
+        aria-disabled={disabled}
+        whileTap={disabled ? undefined : { scale: 0.99 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 24 }}
         onClick={() => !disabled && setOpenDropdown(isOpen ? null : label)}
-        className={`w-full flex items-center justify-between p-2.5 bg-gray-50 border border-gray-200 rounded-lg transition-all text-sm
-          ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-[#D97706]'}`}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setOpenDropdown(isOpen ? null : label);
+          } else if (e.key === 'Escape' && isOpen) {
+            setOpenDropdown(null);
+          }
+        }}
+        className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs transition-colors sm:px-3.5 sm:py-2.5 sm:text-sm ${disabled
+            ? 'cursor-not-allowed opacity-50'
+            : 'cursor-pointer hover:border-[#D97706] hover:bg-white'
+          }`}
       >
-        <span className={selectedLabel ? 'text-gray-900' : 'text-gray-400'}>
+        <span
+          className={`min-w-0 truncate ${selectedLabel ? 'font-medium text-slate-900' : 'text-slate-400'
+            }`}
+        >
           {formatLabel(selectedLabel || placeholder)}
         </span>
-        {isOpen ? <IoIosArrowUp className="text-gray-400" /> : <IoIosArrowDown className="text-gray-400" />}
-      </div>
 
-      {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-100 rounded-lg shadow-xl max-h-40 overflow-y-auto">
-          {/* "All" = reset this field */}
-          <div
-            onClick={() => {
-              onSelect('');
-              setOpenDropdown(null);
-            }}
-            className="px-4 py-2 hover:bg-orange-50 hover:text-[#D97706] cursor-pointer text-sm text-gray-400">
-            {placeholder}
-          </div>
+        <motion.span
+          animate={{ rotate: isOpen ? 180 : 0 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+          className="flex shrink-0 items-center text-slate-400"
+        >
+          <IoIosArrowDown className="h-4 w-4" />
+        </motion.span>
+      </motion.div>
 
-          {options.map((opt) => (
-            <div
-              key={opt.value}
+      <AnimatePresence>
+        {isOpen && !disabled && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 340, damping: 24 }}
+            className="absolute left-0 right-0 z-50 mt-1.5 max-h-48 w-full min-w-0 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg sm:max-h-56"
+          >
+           
+            <button
+              type="button"
               onClick={() => {
-                if (opt.disabled) return;
-                onSelect(opt.value);
+                onSelect('');
                 setOpenDropdown(null);
               }}
-              className={`px-4 py-2 text-sm 
-                ${opt.disabled
-                  ? 'text-gray-400 cursor-not-allowed'
-                  : 'hover:bg-orange-50 hover:text-[#D97706] cursor-pointer'
-                }`}
+              className="w-full cursor-pointer truncate px-3.5 py-2 text-left text-xs text-slate-400 transition-colors hover:bg-amber-50 hover:text-[#D97706] sm:px-4 sm:text-sm"
             >
-              {formatLabel(opt.label)}
-            </div>
-          ))}
-        </div>
-      )}
+              {placeholder}
+            </button>
+
+            {options.map((opt) => (
+              <button
+                type="button"
+                key={opt.value}
+                disabled={opt.disabled}
+                onClick={() => {
+                  if (opt.disabled) return;
+                  onSelect(opt.value);
+                  setOpenDropdown(null);
+                }}
+                className={`w-full truncate px-3.5 py-2 text-left text-xs transition-colors sm:px-4 sm:text-sm ${opt.disabled
+                    ? 'cursor-not-allowed text-slate-300'
+                    : value === opt.value
+                      ? 'cursor-pointer bg-amber-50/70 font-semibold text-[#D97706]'
+                      : 'cursor-pointer text-slate-700 hover:bg-amber-50 hover:text-[#D97706]'
+                  }`}
+              >
+                {formatLabel(opt.label)}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
@@ -167,117 +211,162 @@ function AuctionSearch() {
   };
 
   return (
-    <div ref={dropdownRef} className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6">
-      <div className="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
-
+    <div
+      ref={dropdownRef}
+      className="mx-auto w-full max-w-6xl min-w-0 px-4 sm:px-5 lg:px-6"
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+        className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:p-6"
+      >
         {/* Tabs */}
-        <div className="flex gap-8 border-b border-gray-200 mb-6 overflow-x-auto">
-          {TABS.map((tab) => (
-            <button
-              key={tab.label}
-              onClick={() => setActiveTab(tab.label)}
-              className={`pb-4 text-sm font-medium transition-colors whitespace-nowrap 
-              ${activeTab === tab.label ? 'text-[#D97706] border-b-2 border-[#D97706]' : 'text-gray-500 hover:text-[#D97706]'}`}>
-              {tab.label}
-            </button>
-          ))}
+        <div className="mb-5 flex gap-6 overflow-x-auto border-b border-slate-200 sm:mb-6 sm:gap-8">
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.label;
+            return (
+              <button
+                key={tab.label}
+                type="button"
+                onClick={() => setActiveTab(tab.label)}
+                className={`relative shrink-0 cursor-pointer whitespace-nowrap pb-3.5 text-xs font-medium transition-colors sm:pb-4 sm:text-sm ${
+                  isActive
+                    ? 'font-semibold text-[#D97706]'
+                    : 'text-slate-500 hover:text-[#D97706]'
+                }`}
+              >
+                {tab.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="auctionFilterActiveTab"
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                    className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#D97706]"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Inputs Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
-          <div className="lg:col-span-5 grid grid-cols-2 lg:grid-cols-5 gap-4">
-
+        <div className="grid w-full min-w-0 grid-cols-1 gap-4 lg:grid-cols-6 lg:items-end">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:col-span-5 lg:grid-cols-5">
             {/* =========== make =========== */}
-            <CustomDropdown
-              label="Make"
-              placeholder="All Makes"
-              options={makeOptions}
-              value={form.make}
-              onSelect={onMakeChange}
-              openDropdown={openDropdown}
-              setOpenDropdown={setOpenDropdown}
-            />
+            <div className="min-w-0">
+              <CustomDropdown
+                label="Make"
+                placeholder="All Makes"
+                options={makeOptions}
+                value={form.make}
+                onSelect={onMakeChange}
+                openDropdown={openDropdown}
+                setOpenDropdown={setOpenDropdown}
+              />
+            </div>
 
             {/* =========== model =========== */}
-            <CustomDropdown
-              label="Model"
-              placeholder={form.make ? 'All Models' : 'Select make first'}
-              options={modelOptions}
-              value={form.model}
-              onSelect={(model) => setForm((f) => ({ ...f, model }))}
-              disabled={!form.make}
-              openDropdown={openDropdown}
-              setOpenDropdown={setOpenDropdown}
-            />
+            <div className="min-w-0">
+              <CustomDropdown
+                label="Model"
+                placeholder={form.make ? 'All Models' : 'Select make first'}
+                options={modelOptions}
+                value={form.model}
+                onSelect={(model) => setForm((f) => ({ ...f, model }))}
+                disabled={!form.make}
+                openDropdown={openDropdown}
+                setOpenDropdown={setOpenDropdown}
+              />
+            </div>
 
             {/* =========== year =========== */}
-            <CustomDropdown
-              label="Year From"
-              placeholder="Any"
-              options={yearFromOptions}
-              value={form.yearMin}
-              onSelect={onYearMinChange}
-              openDropdown={openDropdown}
-              setOpenDropdown={setOpenDropdown}
-            />
+            <div className="min-w-0">
+              <CustomDropdown
+                label="Year From"
+                placeholder="Any"
+                options={yearFromOptions}
+                value={form.yearMin}
+                onSelect={onYearMinChange}
+                openDropdown={openDropdown}
+                setOpenDropdown={setOpenDropdown}
+              />
+            </div>
 
-            <CustomDropdown
-              label="Year To"
-              placeholder="Any"
-              options={yearToOptions}
-              value={form.yearMax}
-              onSelect={(yearMax) => setForm((f) => ({ ...f, yearMax }))}
-              openDropdown={openDropdown}
-              setOpenDropdown={setOpenDropdown}
-            />
+            <div className="min-w-0">
+              <CustomDropdown
+                label="Year To"
+                placeholder="Any"
+                options={yearToOptions}
+                value={form.yearMax}
+                onSelect={(yearMax) => setForm((f) => ({ ...f, yearMax }))}
+                openDropdown={openDropdown}
+                setOpenDropdown={setOpenDropdown}
+              />
+            </div>
 
             {/* =========== category =========== */}
-            <CustomDropdown
-              label="Vehicle Type"
-              placeholder="All Types"
-              options={CATEGORIES.map((c) => ({ label: c.label, value: c.value }))}
-              value={form.category}
-              onSelect={(category) => setForm((f) => ({ ...f, category }))}
-              openDropdown={openDropdown}
-              setOpenDropdown={setOpenDropdown}
-            />
+            <div className="min-w-0 sm:col-span-2 md:col-span-1">
+              <CustomDropdown
+                label="Vehicle Type"
+                placeholder="All Types"
+                options={CATEGORIES.map((c) => ({
+                  label: c.label,
+                  value: c.value,
+                }))}
+                value={form.category}
+                onSelect={(category) => setForm((f) => ({ ...f, category }))}
+                openDropdown={openDropdown}
+                setOpenDropdown={setOpenDropdown}
+              />
+            </div>
           </div>
 
-          <button
+          <motion.button
+            type="button"
+            whileHover={{ y: -1.5, scale: 1.015 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 20 }}
             onClick={handleSearch}
-            className="bg-[#D97706] text-white py-2.5 rounded-lg font-semibold flex items-center justify-center gap-2 hover:bg-[#B45309] hover:scale-[1.02] active:scale-95 transition-all duration-200 shadow-md cursor-pointer">
-            <IoSearch /> Search
-          </button>
+            className="flex h-10.5 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D97706] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#B45309] md:ml-auto md:w-56 lg:w-full"
+          >
+            <IoSearch className="h-4 w-4 shrink-0" />
+            <span>Search</span>
+          </motion.button>
         </div>
 
         {/* Footer Stats + Clear */}
-        <div className="mt-6 flex flex-wrap gap-4 text-xs text-gray-500 items-center">
+        <div className="mt-5 flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500 sm:mt-6 sm:gap-4">
           {stats && (
             <>
               {stats.live > 0 && (
                 <>
-                  <span className="flex items-center gap-1 text-[#D97706] font-medium">
-                    🔥 {stats.live.toLocaleString()} Live {stats.live === 1 ? 'Auction' : 'Auctions'}
+                  <span className="flex items-center gap-1 font-medium text-[#D97706]">
+                    🔥 {stats.live.toLocaleString()} Live{' '}
+                    {stats.live === 1 ? 'Auction' : 'Auctions'}
                   </span>
-                  <span>•</span>
+                  <span className="text-slate-300">•</span>
                 </>
               )}
               <span>{stats.upcoming.toLocaleString()} Upcoming</span>
-              <span>•</span>
+              <span className="text-slate-300">•</span>
               <span>{stats.total.toLocaleString()} Vehicles Listed</span>
             </>
           )}
 
           {hasFilters && (
-            <button
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 22 }}
               onClick={clearFilters}
-              className="ml-auto flex items-center gap-1 text-red-500 hover:text-red-600 font-medium transition-colors"
+              className="ml-auto flex shrink-0 cursor-pointer items-center gap-1 font-medium text-red-500 transition-colors hover:text-red-600"
             >
               <X size={12} /> Clear filters
-            </button>
+            </motion.button>
           )}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

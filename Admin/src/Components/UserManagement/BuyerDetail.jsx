@@ -1,40 +1,105 @@
 
 import React, { useState } from 'react';
-import { EyeOff, Eye, Download, Gavel, FileCheck, Award, XCircle, ShieldCheck, MapPin, Mail, Ban } from 'lucide-react';
+import {
+    Download, Gavel, FileCheck, Award, XCircle, ShieldCheck, MapPin, Ban, UserCheck
+} from 'lucide-react';
 
 import InputField from './Shared/InputField';
 import FormPageHeader from './Shared/FormPageHeader';
 import AccountStatusCard from './Shared/AccountStatusCard';
-import NotesCard from './Shared/NotesCard';
+import { motion } from 'framer-motion';
 
-import { useGetBuyerById } from '../../hooks/useBuyer';
+import { useGetBuyerById, useGetBuyerActivityStats } from '../../hooks/useBuyer';
+import { formatLabel, formatPrice } from '../utils/formatter';
 
-export function WalletSummary() {
+const summaryListVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+        opacity: 1,
+        transition: {
+            delayChildren: 0.05,
+            staggerChildren: 0.06,
+        },
+    },
+};
+
+const summaryRowVariants = {
+    hidden: { opacity: 0, y: 10 },
+    visible: {
+        opacity: 1,
+        y: 0,
+        transition: {
+            type: 'spring',
+            stiffness: 320,
+            damping: 24,
+        },
+    },
+};
+
+export function PurchaseSummary({ stats }) {
+    const rows = [
+        {
+            label: 'Total Spent',
+            value: formatPrice(stats?.spent?.amount || 0),
+            sub: `${stats?.spent?.count || 0} paid orders`,
+            bold: true,
+        },
+        {
+            label: 'Pending Payment',
+            value: formatPrice(stats?.pending?.amount || 0),
+            sub: `${stats?.pending?.count || 0} orders`,
+        },
+        {
+            label: 'Refunded',
+            value: formatPrice(stats?.refunded?.amount || 0),
+            sub: `${stats?.refunded?.count || 0} refunds`,
+        },
+    ];
+
     return (
-        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-            <h3 className="text-[14px] md:text-base font-bold text-slate-900 mb-4">
-                Wallet Summary
+        <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+            className="w-full min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 md:p-6"
+        >
+            <h3 className="mb-3.5 text-sm font-bold text-slate-900 sm:mb-4 md:text-base">
+                Purchase Summary
             </h3>
-            <div className="space-y-3 mb-4">
-                <div className="flex justify-between text-[13px] md:text-sm">
-                    <span className="text-slate-500">Total Balance</span>
-                    <span className="font-bold text-slate-900">AED 20,2000</span>
-                </div>
-                <div className="flex justify-between text-[13px] md:text-sm">
-                    <span className="text-slate-500">Pending Deposits</span>
-                    <span className="font-semibold text-slate-900">AED 20,2000</span>
-                </div>
-                <div className="flex justify-between text-[13px] md:text-sm">
-                    <span className="text-slate-500">Total Spent</span>
-                    <span className="font-semibold text-slate-900">AED 20,2000</span>
-                </div>
-            </div>
-            <button
-                // onClick={onViewHistory}
-                className="w-full py-1.5 md:py-2 text-sm font-medium text-[#D97706] border border-[#D97706] rounded-lg hover:bg-amber-50">
-                View Wallet History
-            </button>
-        </div>
+
+            <motion.div
+                variants={summaryListVariants}
+                initial="hidden"
+                animate="visible"
+                className="divide-y divide-slate-100"
+            >
+                {rows.map((r) => (
+                    <motion.div
+                        key={r.label}
+                        variants={summaryRowVariants}
+                        whileHover={{ x: 2 }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                        className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0 sm:items-center sm:py-3"
+                    >
+                        <div className="min-w-0">
+                            <span className="block truncate text-xs font-medium text-slate-500 sm:text-sm">
+                                {r.label}
+                            </span>
+                            <div className="mt-0.5 text-[11px] text-slate-400">
+                                {r.sub}
+                            </div>
+                        </div>
+
+                        <span
+                            className={`shrink-0 text-right text-xs text-slate-900 sm:text-sm ${r.bold ? 'font-bold text-[#0B1E3D]' : 'font-semibold'
+                                }`}
+                        >
+                            {r.value}
+                        </span>
+                    </motion.div>
+                ))}
+            </motion.div>
+        </motion.div>
     );
 }
 
@@ -43,37 +108,23 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
     const { data: buyerData, isLoading, isError } = useGetBuyerById(buyerId);
     const buyer = buyerData?.data;
 
+    const { data: actData } = useGetBuyerActivityStats(buyerId);
+    const act = actData?.data;
+
     const [isEditing, setIsEditing] = useState(null);
     const [editData, setEditData] = useState(buyer);
-
-    const [showPassword, setShowPassword] = useState(false);
 
     const updateField = (name, value) => {
         setEditData((prev) => ({ ...prev, [name]: value }));
     };
 
-    const handleEditClick = () => {
-        setEditData(buyer);
-        setIsEditing(true);
-    };
-
-    const handleSave = () => {
-        console.log('saving buyer:', editData);
-        setIsEditing(false);
-    };
-
-    const handleCancel = () => {
-        setEditData(buyer);
-        setIsEditing(false);
-    };
-
     const data = isEditing ? editData : buyer;
 
     const activityStats = [
-        { label: "Auctions Participated", value: '--', icon: Gavel, color: "text-blue-600 bg-blue-50" },
-        { label: "Bids Placed", value: '--', icon: FileCheck, color: "text-emerald-600 bg-emerald-50" },
-        { label: "Auctions Won", value: '--', icon: Award, color: "text-purple-600 bg-purple-50" },
-        { label: "Auctions Lost", value: '--', icon: XCircle, color: "text-orange-500 bg-orange-50" },
+        { label: "Auctions Participated", value: act?.participated ?? '--', icon: Gavel, color: "text-blue-600 bg-blue-50" },
+        { label: "Bids Placed", value: act?.bidsPlaced ?? '--', icon: FileCheck, color: "text-emerald-600 bg-emerald-50" },
+        { label: "Auctions Won", value: act?.won ?? '--', icon: Award, color: "text-purple-600 bg-purple-50" },
+        { label: "Auctions Lost", value: act?.lost ?? '--', icon: XCircle, color: "text-orange-500 bg-orange-50" },
     ];
 
     const personalFields = [
@@ -82,11 +133,11 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
         { label: "Email Address", name: "email", value: data?.email, badge: buyer?.isEmailVerified ? "Verified" : null },
         { label: "Date of Birth", name: "dob", value: data?.dob ? new Date(data.dob).toLocaleDateString() : null },
         { label: "Phone Number", name: "mobile", value: data?.mobile, badge: buyer?.isMobileVerified ? "Verified" : null },
-        { label: "Gender", name: "gender", value: data?.gender },
-        { label: "Nationality", name: "nationality", value: data?.nationality },
-        { label: "Country", name: "country", value: data?.country },
-        { label: "Emirate", name: "emirate", value: data?.emirate },
-        { label: "City", name: "city", value: data?.city },
+        { label: "Gender", name: "gender", value: formatLabel(data?.gender) },
+        { label: "Nationality", name: "nationality", value: formatLabel(data?.nationality) },
+        { label: "Country", name: "country", value: formatLabel(data?.country) },
+        { label: "Emirate", name: "emirate", value: formatLabel(data?.emirate) },
+        { label: "City", name: "city", value: formatLabel(data?.city) },
         { label: "Address", name: "address", value: data?.address },
         { label: "Pincode", name: "pincode", value: data?.pincode }
     ];
@@ -113,104 +164,87 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
             <div className="grid grid-cols-1 xl:grid-cols-3 pb-6 gap-6 items-start">
 
                 {/* left side - section */}
-                <div className="lg:col-span-2 space-y-6">
-                    <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm">
-
+                <motion.div
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: "spring", stiffness: 280, damping: 24 }}
+                    className="w-full min-w-0 space-y-6 lg:col-span-2"
+                >
+                    <div className="w-full min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 md:p-6">
+                        
                         {/* Header Section */}
-                        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5 md:mb-6">
-
-                            {/* Left Section */}
-                            <div className="flex items-start gap-4 flex-1 min-w-0">
+                        <div className="mb-6 sm:mb-8 md:mb-10">
+                            <div className="flex min-w-0 flex-col items-start gap-3.5 sm:flex-row sm:items-center sm:gap-4">
                                 <img
-                                    src={buyer.profileImageUrl || "https://thumbs.dreamstime.com/b/default-avatar-profile-icon-vector-social-media-user-image-182145777.jpg"}
-                                    alt={buyer.firstName}
-                                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover shrink-0"
+                                    src={
+                                        buyer.profileImageUrl ||
+                                        "https://thumbs.dreamstime.com/b/default-avatar-profile-icon-vector-social-media-user-image-182145777.jpg"
+                                    }
+                                    alt={buyer.firstName || "Buyer avatar"}
+                                    className="h-14 w-14 shrink-0 rounded-full bg-slate-100 object-cover sm:h-16 sm:w-16"
                                 />
 
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <h2 className="text-sm md:text-lg font-bold text-slate-900 wrap-break-word">
-                                            {`${buyer.firstName || ''} ${buyer.lastName || ''}`.trim()}
+                                        <h2 className="break-words text-base font-bold text-slate-900 sm:text-lg">
+                                            {`${buyer.firstName || ""} ${buyer.lastName || ""}`.trim() || "--"}
                                         </h2>
 
                                         {buyer.kycStatus === "approved" && (
-                                            <span className="bg-green-50 text-green-700 text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap">
+                                            <span className="whitespace-nowrap rounded-md bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
                                                 Verified
                                             </span>
                                         )}
                                     </div>
 
-                                    <p className="mt-1 text-xs sm:text-sm text-slate-500">
+                                    <p className="mt-1 break-words text-xs text-slate-500 sm:text-sm">
                                         Buyer ID:
-                                        <span className="font-semibold text-slate-900 ml-1">
+                                        <span className="ml-1 font-semibold text-slate-900">
                                             {buyer.buyerId || "--"}
                                         </span>
                                     </p>
 
-                                    <p className="text-xs sm:text-sm text-slate-500">
+                                    <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
                                         Member Since:
                                         <span className="ml-1">
                                             {buyer.createdAt
                                                 ? new Date(buyer.createdAt).toLocaleDateString()
-                                                : '--'}
+                                                : "--"}
                                         </span>
                                     </p>
                                 </div>
                             </div>
-
-                            {/* Right Section */}
-                            <div className="flex flex-wrap justify-start lg:justify-end gap-3 shrink-0">
-                                {!isEditing ? (
-                                    <button
-                                        onClick={handleEditClick}
-                                        className="px-4 py-2 text-sm font-medium rounded-xl border border-amber-200 text-[#D97706] hover:bg-amber-50 transition"
-                                    >
-                                        Edit Buyer
-                                    </button>
-                                ) : (
-                                    <>
-                                        <button
-                                            onClick={handleSave}
-                                            className="px-4 py-2 text-sm font-medium rounded-xl bg-[#D97706] text-white hover:bg-amber-700 transition"
-                                        >
-                                            Save
-                                        </button>
-
-                                        <button
-                                            onClick={handleCancel}
-                                            className="px-4 py-2 text-sm font-medium rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition"
-                                        >
-                                            Cancel
-                                        </button>
-                                    </>
-                                )}
-                            </div>
-
                         </div>
 
-                        <hr className="my-4 md:my-6 border-slate-100" />
+                        <hr className="my-4 border-slate-100 md:my-6" />
 
                         {/* Personal Information */}
-                        <div className="md:mb-8">
-                            <h3 className="font-bold md:text-slate-900 mb-4">
+                        <div className="mb-6 md:mb-8">
+                            <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
                                 Personal Information
                             </h3>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                                 {personalFields.map((item, i) => (
-                                    <div key={i}>
+                                    <div key={item.name || i} className="min-w-0">
                                         {isEditing ? (
                                             <InputField
                                                 label={item.label}
                                                 name={item.name}
-                                                value={item.value || ''}
+                                                value={item.value || ""}
                                                 onChange={updateField}
                                             />
                                         ) : (
                                             <>
-                                                <p className="text-xs text-slate-500 uppercase">{item.label}</p>
-                                                <div className="flex items-center gap-2">
-                                                    <p className="text-sm font-semibold text-slate-700">{item.value || '--'}</p>
-                                                    {item.badge && <span className="text-[10px] bg-green-50 text-green-600 px-1.5 rounded">{item.badge}</span>}
+                                                <p className="text-xs uppercase text-slate-500">{item.label}</p>
+                                                <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                                                    <p className="break-words text-sm font-semibold text-slate-700">
+                                                        {item.value || "--"}
+                                                    </p>
+                                                    {item.badge && (
+                                                        <span className="rounded bg-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-green-600">
+                                                            {item.badge}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </>
                                         )}
@@ -219,117 +253,97 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
                             </div>
                         </div>
 
-                        <hr className="my-4 md:my-6 border-slate-100" />
+                        <hr className="my-4 border-slate-100 md:my-6" />
 
                         {/* Account Information */}
-                        <div className="md:mb-8">
-                            <h3 className="font-bold text-slate-900 mb-4">
+                        <div className="mb-6 md:mb-8">
+                            <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
                                 Account Information
                             </h3>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-                                {/* last login */}
-                                <div>
-                                    <p className="text-xs text-slate-500 uppercase">Last Login</p>
-                                    <p className="text-sm font-semibold text-slate-700">
-                                        {buyer.lastLoginAt
-                                            ? new Date(buyer.lastLoginAt).toLocaleString()
-                                            : '--'}
-                                    </p>
-                                </div>
-
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                                 {/* acc status */}
-                                <div>
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                <div className="min-w-0">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Account Status
                                     </p>
                                     {isEditing ? (
                                         <select
-                                            value={editData.status || ''}
-                                            onChange={(e) => updateField('status', e.target.value)}
-                                            className="text-sm border border-slate-200 rounded-lg px-3 py-1.5"
+                                            value={editData.status || ""}
+                                            onChange={(e) => updateField("status", e.target.value)}
+                                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 sm:w-auto"
                                         >
                                             <option value="pending">Pending</option>
                                             <option value="approved">Approved</option>
                                             <option value="rejected">Rejected</option>
                                         </select>
                                     ) : (
-                                        <span className="text-[12px] bg-green-50 text-green-700 font-semibold px-2 py-0.5 rounded capitalize">
-                                            {buyer.status || '--'}
+                                        <span className="inline-block rounded bg-green-50 px-2 py-0.5 text-xs font-semibold capitalize text-green-700">
+                                            {buyer.status || "--"}
                                         </span>
                                     )}
                                 </div>
 
                                 {/* 2fa */}
-                                {/* <div>
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                <div className="min-w-0">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Two Factor Authentication
                                     </p>
                                     {isEditing ? (
-                                        <label className="flex items-center gap-2 text-sm">
+                                        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                                             <input
                                                 type="checkbox"
                                                 checked={!!editData.twoFAEnabled}
-                                                onChange={(e) => updateField('twoFAEnabled', e.target.checked)}
+                                                onChange={(e) => updateField("twoFAEnabled", e.target.checked)}
                                             />
-                                            {editData.twoFAEnabled ? 'Enabled' : 'Disabled'}
+                                            {editData.twoFAEnabled ? "Enabled" : "Disabled"}
                                         </label>
                                     ) : (
-                                        <span className="text-[12px] bg-green-50 text-green-700 font-semibold px-2 py-0.5 rounded">
-                                            {buyer.twoFAEnabled ? 'Enabled' : 'Disabled'}
+                                        <span className="inline-block rounded bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
+                                            {buyer.twoFAEnabled ? "Enabled" : "Disabled"}
                                         </span>
                                     )}
-                                </div> */}
-
-                                {/* login ip add */}
-                                {/* <div>
-                                    <p className="text-xs text-slate-500 uppercase">
-                                        Login IP Address
-                                    </p>
-                                    <p className="text-sm font-semibold text-slate-700">{buyer.loginIP || '--'}</p>
-                                </div> */}
+                                </div>
 
                                 {/* mail notification */}
-                                {/* <div>
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                <div className="min-w-0">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Email Notifications
                                     </p>
                                     {isEditing ? (
-                                        <label className="flex items-center gap-2 text-sm">
+                                        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                                             <input
                                                 type="checkbox"
                                                 checked={!!editData.emailNotifications}
-                                                onChange={(e) => updateField('emailNotifications', e.target.checked)}
+                                                onChange={(e) => updateField("emailNotifications", e.target.checked)}
                                             />
-                                            {editData.emailNotifications ? 'Enabled' : 'Disabled'}
+                                            {editData.emailNotifications ? "Enabled" : "Disabled"}
                                         </label>
                                     ) : (
-                                        <span className="text-[12px] bg-green-50 text-green-700 font-semibold px-2 py-0.5 rounded">
-                                            {buyer.emailNotifications ? 'Enabled' : 'Disabled'}
+                                        <span className="inline-block rounded bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
+                                            {buyer.emailNotifications ? "Enabled" : "Disabled"}
                                         </span>
                                     )}
-                                </div> */}
+                                </div>
                             </div>
                         </div>
 
-                        <hr className="my-4 md:my-6 border-slate-100" />
+                        <hr className="my-4 border-slate-100 md:my-6" />
 
                         {/* Identity Verification */}
                         <div>
-                            <h3 className="font-bold text-slate-900 mb-4">
+                            <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
                                 KYC / Identity Verification
                             </h3>
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                                 {/* Status */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Verification Status
                                     </p>
 
                                     <span
-                                        className={`inline-block text-xs font-semibold px-2 py-0.5 rounded capitalize ${buyer.identityVerification?.status === "approved"
+                                        className={`inline-block rounded px-2 py-0.5 text-xs font-semibold capitalize ${buyer.identityVerification?.status === "approved"
                                             ? "bg-green-50 text-green-700"
                                             : buyer.identityVerification?.status === "rejected"
                                                 ? "bg-red-50 text-red-700"
@@ -342,11 +356,11 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
 
                                 {/* Document Type */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Document Type
                                     </p>
 
-                                    <p className="text-sm font-semibold text-slate-700 capitalize">
+                                    <p className="break-words text-sm font-semibold capitalize text-slate-700">
                                         {buyer.identityVerification?.documentType
                                             ? buyer.identityVerification.documentType.replaceAll("_", " ")
                                             : "--"}
@@ -355,20 +369,22 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
 
                                 {/* Front Document */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Front Document
                                     </p>
 
                                     {buyer.identityVerification?.frontImageUrl ? (
-                                        <a
+                                        <motion.a
+                                            whileHover={{ x: 2 }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 22 }}
                                             href={buyer.identityVerification.frontImageUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1 text-sm font-semibold text-[#D97706] hover:underline"
                                         >
-                                            View Document
-                                            <Download size={14} />
-                                        </a>
+                                            <span>View Document</span>
+                                            <Download size={14} className="shrink-0" />
+                                        </motion.a>
                                     ) : (
                                         <p className="text-sm text-slate-400">--</p>
                                     )}
@@ -376,20 +392,22 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
 
                                 {/* Back Document */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Back Document
                                     </p>
 
                                     {buyer.identityVerification?.backImageUrl ? (
-                                        <a
+                                        <motion.a
+                                            whileHover={{ x: 2 }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 22 }}
                                             href={buyer.identityVerification.backImageUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1 text-sm font-semibold text-[#D97706] hover:underline"
                                         >
-                                            View Document
-                                            <Download size={14} />
-                                        </a>
+                                            <span>View Document</span>
+                                            <Download size={14} className="shrink-0" />
+                                        </motion.a>
                                     ) : (
                                         <p className="text-sm text-slate-400">--</p>
                                     )}
@@ -397,20 +415,22 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
 
                                 {/* Selfie */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Selfie
                                     </p>
 
                                     {buyer.identityVerification?.selfieImageUrl ? (
-                                        <a
+                                        <motion.a
+                                            whileHover={{ x: 2 }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 22 }}
                                             href={buyer.identityVerification.selfieImageUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1 text-sm font-semibold text-[#D97706] hover:underline"
                                         >
-                                            View Selfie
-                                            <Download size={14} />
-                                        </a>
+                                            <span>View Selfie</span>
+                                            <Download size={14} className="shrink-0" />
+                                        </motion.a>
                                     ) : (
                                         <p className="text-sm text-slate-400">--</p>
                                     )}
@@ -418,27 +438,25 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
 
                                 {/* Reviewed On */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Reviewed On
                                     </p>
 
-                                    <p className="text-sm font-semibold text-slate-700">
+                                    <p className="break-words text-sm font-semibold text-slate-700">
                                         {buyer.identityVerification?.reviewedAt
-                                            ? new Date(
-                                                buyer.identityVerification.reviewedAt
-                                            ).toLocaleString()
+                                            ? new Date(buyer.identityVerification.reviewedAt).toLocaleString()
                                             : "--"}
                                     </p>
                                 </div>
 
                                 {/* Rejection Reason */}
                                 {buyer.identityVerification?.status === "rejected" && (
-                                    <div className="min-w-0 md:col-span-3">
-                                        <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+                                        <p className="mb-1 text-xs uppercase text-slate-500">
                                             Rejection Reason
                                         </p>
 
-                                        <p className="text-sm font-semibold text-red-600">
+                                        <p className="break-words text-sm font-semibold text-red-600">
                                             {buyer.identityVerification?.rejectionReason || "--"}
                                         </p>
                                     </div>
@@ -446,24 +464,23 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
                             </div>
                         </div>
 
-                        <hr className="my-4 md:my-6 border-slate-100" />
+                        <hr className="my-4 border-slate-100 md:my-6" />
 
                         {/* Address Verification */}
                         <div>
-                            <h3 className="font-bold text-slate-900 mb-4">
+                            <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
                                 Address Verification
                             </h3>
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                                 {/* Status */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Verification Status
                                     </p>
 
                                     <span
-                                        className={`inline-block text-xs font-semibold px-2 py-0.5 rounded capitalize ${buyer.addressVerification?.status === "approved"
+                                        className={`inline-block rounded px-2 py-0.5 text-xs font-semibold capitalize ${buyer.addressVerification?.status === "approved"
                                             ? "bg-green-50 text-green-700"
                                             : buyer.addressVerification?.status === "rejected"
                                                 ? "bg-red-50 text-red-700"
@@ -476,11 +493,11 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
 
                                 {/* Document Type */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Document Type
                                     </p>
 
-                                    <p className="text-sm font-semibold text-slate-700 capitalize">
+                                    <p className="break-words text-sm font-semibold capitalize text-slate-700">
                                         {buyer.addressVerification?.documentType
                                             ? buyer.addressVerification.documentType.replaceAll("_", " ")
                                             : "--"}
@@ -489,20 +506,22 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
 
                                 {/* Address Document */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Address Document
                                     </p>
 
                                     {buyer.addressVerification?.documentUrl ? (
-                                        <a
+                                        <motion.a
+                                            whileHover={{ x: 2 }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 22 }}
                                             href={buyer.addressVerification.documentUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1 text-sm font-semibold text-[#D97706] hover:underline"
                                         >
-                                            View Document
-                                            <Download size={14} />
-                                        </a>
+                                            <span>View Document</span>
+                                            <Download size={14} className="shrink-0" />
+                                        </motion.a>
                                     ) : (
                                         <p className="text-sm text-slate-400">--</p>
                                     )}
@@ -511,20 +530,22 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
                                 {/* Landlord ID */}
                                 {buyer.addressVerification?.documentType === "rental_agreement" && (
                                     <div className="min-w-0">
-                                        <p className="text-xs text-slate-500 uppercase mb-1">
+                                        <p className="mb-1 text-xs uppercase text-slate-500">
                                             Landlord ID
                                         </p>
 
                                         {buyer.addressVerification?.landlordIdUrl ? (
-                                            <a
+                                            <motion.a
+                                                whileHover={{ x: 2 }}
+                                                transition={{ type: "spring", stiffness: 400, damping: 22 }}
                                                 href={buyer.addressVerification.landlordIdUrl}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="inline-flex items-center gap-1 text-sm font-semibold text-[#D97706] hover:underline"
                                             >
-                                                View Landlord ID
-                                                <Download size={14} />
-                                            </a>
+                                                <span>View Landlord ID</span>
+                                                <Download size={14} className="shrink-0" />
+                                            </motion.a>
                                         ) : (
                                             <p className="text-sm text-slate-400">--</p>
                                         )}
@@ -533,27 +554,25 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
 
                                 {/* Reviewed On */}
                                 <div className="min-w-0">
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Reviewed On
                                     </p>
 
-                                    <p className="text-sm font-semibold text-slate-700">
+                                    <p className="break-words text-sm font-semibold text-slate-700">
                                         {buyer.addressVerification?.reviewedAt
-                                            ? new Date(
-                                                buyer.addressVerification.reviewedAt
-                                            ).toLocaleString()
+                                            ? new Date(buyer.addressVerification.reviewedAt).toLocaleString()
                                             : "--"}
                                     </p>
                                 </div>
 
                                 {/* Rejection Reason */}
                                 {buyer.addressVerification?.status === "rejected" && (
-                                    <div className="min-w-0 md:col-span-3">
-                                        <p className="text-xs text-slate-500 uppercase mb-1">
+                                    <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+                                        <p className="mb-1 text-xs uppercase text-slate-500">
                                             Rejection Reason
                                         </p>
 
-                                        <p className="text-sm font-semibold text-red-600">
+                                        <p className="break-words text-sm font-semibold text-red-600">
                                             {buyer.addressVerification?.rejectionReason || "--"}
                                         </p>
                                     </div>
@@ -561,267 +580,274 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
                             </div>
                         </div>
 
-                        <hr className="my-4 md:my-6 border-slate-100" />
+                        <hr className="my-4 border-slate-100 md:my-6" />
 
                         {/* Buyer / Business Information */}
                         <div>
-                            <h3 className="font-bold text-slate-900 mb-4">
+                            <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
                                 Buyer / Business Information
                             </h3>
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                                 {/* Buyer Type */}
-                                <div>
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                <div className="min-w-0">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Buyer Type
                                     </p>
 
-                                    <p className="text-sm font-semibold text-slate-700 capitalize">
+                                    <p className="break-words text-sm font-semibold capitalize text-slate-700">
                                         {buyer.buyerType || "--"}
                                     </p>
                                 </div>
 
                                 {/* Company Name */}
-                                <div>
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                <div className="min-w-0">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Company Name
                                     </p>
 
-                                    <p className="text-sm font-semibold text-slate-700">
+                                    <p className="break-words text-sm font-semibold text-slate-700">
                                         {buyer.companyName || "--"}
                                     </p>
                                 </div>
 
                                 {/* Registration Number */}
-                                <div>
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                <div className="min-w-0">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         Registration Number
                                     </p>
 
-                                    <p className="text-sm font-semibold text-slate-700 break-all">
+                                    <p className="break-all text-sm font-semibold text-slate-700">
                                         {buyer.registrationNumber || "--"}
                                     </p>
                                 </div>
 
                                 {/* VAT Number */}
-                                <div>
-                                    <p className="text-xs text-slate-500 uppercase mb-1">
+                                <div className="min-w-0">
+                                    <p className="mb-1 text-xs uppercase text-slate-500">
                                         VAT Number
                                     </p>
 
-                                    <p className="text-sm font-semibold text-slate-700 break-all">
+                                    <p className="break-all text-sm font-semibold text-slate-700">
                                         {buyer.vatNumber || "--"}
                                     </p>
                                 </div>
-
                             </div>
                         </div>
 
-                        <hr className="my-4 md:my-6 border-slate-100" />
+                        <hr className="my-4 border-slate-100 md:my-6" />
 
                         {/* feature bar */}
                         <div>
-                            <h3 className="text-[14px] md:text-base font-bold text-slate-900 mb-4">
+                            <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
                                 Activity Summary
                             </h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 {activityStats.map((stat, i) => (
-                                    <div
-                                        key={i}
-                                        className="flex items-center gap-4 p-4 bg-white border border-slate-100 rounded-2xl shadow-sm">
-                                        <div className={`p-3 rounded-full ${stat.color}`}>
-                                            <stat.icon size={20} />
+                                    <motion.div
+                                        key={stat.label || i}
+                                        initial={{ opacity: 0, y: 12 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{
+                                            type: "spring",
+                                            stiffness: 320,
+                                            damping: 24,
+                                            delay: i * 0.05,
+                                        }}
+                                        whileHover={{ y: -2 }}
+                                        whileTap={{ scale: 0.98 }}
+                                        className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm sm:gap-4 sm:p-4"
+                                    >
+                                        <div className={`shrink-0 rounded-full p-2.5 sm:p-3 ${stat.color}`}>
+                                            <stat.icon size={18} className="sm:h-5 sm:w-5" />
                                         </div>
-                                        <div>
-                                            <p className="text-xl md:text-2xl font-bold text-slate-900">
+                                        <div className="min-w-0">
+                                            <p className="truncate text-lg font-bold text-slate-900 sm:text-xl md:text-2xl">
                                                 {stat.value}
                                             </p>
-                                            <p className="text-xs text-slate-500">
+                                            <p className="truncate text-xs text-slate-500">
                                                 {stat.label}
                                             </p>
-
-                                            <button
-                                                className="text-xs font-semibold text-[#D97706] hover:underline mt-1 block">
-                                                View All
-                                            </button>
                                         </div>
-                                    </div>
+                                    </motion.div>
                                 ))}
                             </div>
                         </div>
                     </div>
-                </div>
+                </motion.div>
 
                 {/* right side - section */}
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-6">
-
+                <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: "spring", stiffness: 280, damping: 24 }}
+                    className="grid w-full min-w-0 grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-1"
+                >
                     {/* RIGHT SIDE */}
-                    <div className="space-y-5">
+                    <div className="w-full min-w-0 space-y-4 sm:space-y-5">
 
                         {/* Account Status */}
                         <AccountStatusCard
                             fields={[
                                 {
-                                    label: 'Account Status',
-                                    value: buyer?.accountStatus || 'active',
-                                    type: 'badge',
+                                    label: "Account Status",
+                                    value: buyer?.accountStatus || "active",
+                                    type: "badge",
                                 },
                                 {
-                                    label: 'Verified By',
-                                    value: buyer?.verifiedBy?.name || 'pending',
-                                    type: 'badge',
+                                    label: "Verified By",
+                                    value: buyer?.verifiedBy?.name || "pending",
+                                    type: "badge",
                                 },
                                 {
-                                    label: 'Role',
-                                    value: buyer?.verifiedBy?.role || '---',
-                                    type: 'badge',
+                                    label: "Role",
+                                    value: buyer?.verifiedBy?.role || "---",
+                                    type: "badge",
                                 },
                                 {
-                                    label: 'Email Verified',
+                                    label: "Email Verified",
                                     value: buyer?.isEmailVerified || false,
-                                    type: 'boolean',
+                                    type: "boolean",
                                 },
                                 {
-                                    label: 'Phone Verified',
+                                    label: "Phone Verified",
                                     value: buyer?.isMobileVerified || false,
-                                    type: 'boolean',
+                                    type: "boolean",
                                 },
                                 {
-                                    label: 'Suspended',
-                                    value: buyer?.status === 'rejected',
-                                    type: 'boolean',
+                                    label: "Suspended",
+                                    value: buyer?.accountStatus === "suspended",
+                                    type: "boolean",
                                 },
                             ]}
                         />
 
                         {/* KYC Verification Summary */}
-                        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-
-                            <div className="px-5 py-4 border-b border-slate-200">
+                        <div className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+                            <div className="border-b border-slate-200 px-4 py-3.5 sm:px-5 sm:py-4">
                                 <h3 className="text-sm font-semibold text-[#0B1E3D]">
                                     KYC Verification
                                 </h3>
-                                <p className="text-xs text-slate-500 mt-1">
+                                <p className="mt-1 text-xs text-slate-500">
                                     Verification status
                                 </p>
                             </div>
 
-                            <div className="p-5 space-y-4">
-
+                            <div className="space-y-3.5 p-4 sm:space-y-4 sm:p-5">
                                 {/* Identity */}
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center">
+                                <motion.div
+                                    whileHover={{ x: 2 }}
+                                    transition={{ type: "spring", stiffness: 400, damping: 22 }}
+                                    className="flex items-center justify-between gap-3"
+                                >
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100">
                                             <ShieldCheck
                                                 size={18}
                                                 className="text-[#0B1E3D]"
                                             />
                                         </div>
 
-                                        <div>
-                                            <p className="text-sm font-medium text-slate-700">
+                                        <div className="min-w-0">
+                                            <p className="truncate text-xs font-medium text-slate-700 sm:text-sm">
                                                 Identity
                                             </p>
-                                            <p className="text-xs text-slate-400">
+                                            <p className="truncate text-[11px] text-slate-400 sm:text-xs">
                                                 Identity verification
                                             </p>
                                         </div>
                                     </div>
 
                                     <span
-                                        className={`px-2.5 py-1 rounded-full text-xs font-medium ${buyer?.identityVerification?.status === 'verified'
-                                                ? 'bg-green-50 text-green-600'
-                                                : buyer?.identityVerification?.status === 'rejected'
-                                                    ? 'bg-red-50 text-red-600'
-                                                    : 'bg-amber-50 text-amber-600'
+                                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${buyer?.identityVerification?.status === "approved"
+                                                ? "bg-green-50 text-green-600"
+                                                : buyer?.identityVerification?.status === "rejected"
+                                                    ? "bg-red-50 text-red-600"
+                                                    : "bg-amber-50 text-amber-600"
                                             }`}
                                     >
-                                        {buyer?.identityVerification?.status || 'Pending'}
+                                        {formatLabel(buyer?.identityVerification?.status || "Pending")}
                                     </span>
-                                </div>
+                                </motion.div>
 
                                 {/* Address */}
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center">
+                                <motion.div
+                                    whileHover={{ x: 2 }}
+                                    transition={{ type: "spring", stiffness: 400, damping: 22 }}
+                                    className="flex items-center justify-between gap-3"
+                                >
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100">
                                             <MapPin
                                                 size={18}
                                                 className="text-[#0B1E3D]"
                                             />
                                         </div>
 
-                                        <div>
-                                            <p className="text-sm font-medium text-slate-700">
+                                        <div className="min-w-0">
+                                            <p className="truncate text-xs font-medium text-slate-700 sm:text-sm">
                                                 Address
                                             </p>
-                                            <p className="text-xs text-slate-400">
+                                            <p className="truncate text-[11px] text-slate-400 sm:text-xs">
                                                 Address verification
                                             </p>
                                         </div>
                                     </div>
 
                                     <span
-                                        className={`px-2.5 py-1 rounded-full text-xs font-medium ${buyer?.addressVerification?.status === 'verified'
-                                                ? 'bg-green-50 text-green-600'
-                                                : buyer?.addressVerification?.status === 'rejected'
-                                                    ? 'bg-red-50 text-red-600'
-                                                    : 'bg-amber-50 text-amber-600'
+                                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${buyer?.addressVerification?.status === "approved"
+                                                ? "bg-green-50 text-green-600"
+                                                : buyer?.addressVerification?.status === "rejected"
+                                                    ? "bg-red-50 text-red-600"
+                                                    : "bg-amber-50 text-amber-600"
                                             }`}
                                     >
-                                        {buyer?.addressVerification?.status || 'Pending'}
+                                        {formatLabel(buyer?.addressVerification?.status || "Pending")}
                                     </span>
-                                </div>
-
+                                </motion.div>
                             </div>
                         </div>
 
                         {/* Account Actions */}
-                        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-
-                            <div className="px-5 py-4 border-b border-slate-200">
+                        <div className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+                            <div className="border-b border-slate-200 px-4 py-3.5 sm:px-5 sm:py-4">
                                 <h3 className="text-sm font-semibold text-[#0B1E3D]">
                                     Account Actions
                                 </h3>
                             </div>
 
-                            <div className="p-5 space-y-3">
-
-                                <button
-                                    type="button"
-                                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
-                                >
-                                    <Mail size={16} />
-                                    Send Email
-                                </button>
-
-                                {buyer?.status === 'suspended' ? (
-                                    <button
+                            <div className="space-y-3 p-4 sm:p-5">
+                                {buyer?.accountStatus === "suspended" ? (
+                                    <motion.button
                                         type="button"
-                                        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition"
+                                        whileHover={{ y: -1.5, scale: 1.01 }}
+                                        whileTap={{ scale: 0.97 }}
+                                        transition={{ type: "spring", stiffness: 380, damping: 20 }}
+                                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-green-700 sm:text-sm"
                                     >
-                                        <UserCheck size={16} />
-                                        Activate Account
-                                    </button>
+                                        <UserCheck size={16} className="shrink-0" />
+                                        <span>Activate Account</span>
+                                    </motion.button>
                                 ) : (
-                                    <button
+                                    <motion.button
                                         type="button"
-                                        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-red-50 text-red-600 text-sm font-medium hover:bg-red-100 transition"
+                                        whileHover={{ y: -1.5, scale: 1.01 }}
+                                        whileTap={{ scale: 0.97 }}
+                                        transition={{ type: "spring", stiffness: 380, damping: 20 }}
+                                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600 transition hover:bg-red-100 sm:text-sm"
                                     >
-                                        <Ban size={16} />
-                                        Suspend Account
-                                    </button>
+                                        <Ban size={16} className="shrink-0" />
+                                        <span>Suspend Account</span>
+                                    </motion.button>
                                 )}
-
                             </div>
                         </div>
-
                     </div>
 
-                    <WalletSummary />
-
-                    <NotesCard notes={buyer.notes} />
-                </div>
+                    <div className="w-full min-w-0">
+                        <PurchaseSummary stats={act} />
+                    </div>
+                </motion.div>
             </div>
         </div>
     )

@@ -10,23 +10,20 @@ const breadcrumbItems = [
 ];
 
 function VehicleListingPage() {
-
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6">
-
       {/* ========= breadcrumb ========= */}
-      <div className='pt-3'>
+      <div className="pt-3">
         <Breadcrumbs items={breadcrumbItems} />
       </div>
 
       {/* ========= filter / list ========= */}
-      <div className='w-full flex gap-6 mt-4'>
-
-        <div className='w-full lg:w-[30%]'>
+      <div className="w-full flex flex-col lg:flex-row items-start gap-4 lg:gap-6 mt-4">
+        <div className="w-auto lg:w-[30%] shrink-0">
           <VehicleListFilter />
         </div>
 
-        <div className='w-full lg:w-[70%]'>
+        <div className="w-full lg:w-[70%] min-w-0">
           <VehicleList />
         </div>
       </div>

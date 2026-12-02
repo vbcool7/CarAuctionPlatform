@@ -2,6 +2,7 @@
 # backend
 API/node_modules/
 API/.env
+API/backups
 
 # frontend
 CarAuction/node_modules/

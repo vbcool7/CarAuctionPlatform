@@ -6,6 +6,7 @@ import Seller from '../models/sellerModelSchema.js';
 import Buyer from '../models/buyerModelSchema.js';
 import Order, { PAYMENT_WINDOW_MS } from '../models/orderModelSchema.js';
 import mongoose from 'mongoose';
+import sendEmail from '../utils/sendEmail.js';
 
 import { UAE_UTC_OFFSET_HOURS, parseTime12h } from '../models/vehicleModelSchema.js';
 import { createNotification } from '../services/notificationService.js';
@@ -92,7 +93,6 @@ export const runAuctionEndUpdate = async () => {
             else if (winningBid.amount < vehicle.reservePrice) nextStatus = 'reserve-not-met';
             else nextStatus = 'pending_payment';
 
-            // ATOMIC claim: cron overlap / multiple instance me ek hi run is vehicle ko close karega
             const claimed = await Vehicle.findOneAndUpdate(
                 { _id, auctionStatus: 'live', auctionEndDateTime: { $lte: now } },
                 { $set: { auctionStatus: nextStatus } },
@@ -152,6 +152,30 @@ export const runAuctionEndUpdate = async () => {
                     message: `${vehicle.listingId} reached the reserve with AED ${winningBid.amount}. Waiting for the winner's payment.`,
                 });
 
+                // mail to winner
+                try {
+                    const winner = winningBid.bidderType === 'Buyer'
+                        ? await Buyer.findById(winningBid.bidderId).select('email firstName').lean()
+                        : await Seller.findById(winningBid.bidderId).select('email fullName').lean();
+
+                    if (winner?.email) {
+                        const name = winner.firstName || winner.fullName || 'there';
+                        await sendEmail(
+                            winner.email,
+                            `You won ${vehicle.listingId}`,
+                            `<div style="font-family: Arial, sans-serif; padding: 20px; border: 1px solid #eee;">
+                <h2>Congratulations, ${name}!</h2>
+                <p>You won <b>${vehicle.listingId}</b> with a bid of <b>AED ${winningBid.amount.toLocaleString()}</b>.</p>
+                <p>Please complete the payment before <b>${dueText} (UAE time)</b>.
+                If payment is not received in time, the purchase will expire.</p>
+                <p>Log in to your BidDrive account and open <b>Won Auctions</b> to pay.</p>
+                <p><a href="${process.env.BUYER_PANEL_URL}" style="display:inline-block;padding:10px 18px;background:#D97706;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Go to BidDrive</a></p>
+                </div>`
+                        );
+                    }
+                } catch (mailErr) {
+                    console.error('[auction-cron] winner email failed:', mailErr.message);
+                }
             } else {
                 const isUnsold = nextStatus === 'unsold';
                 await notifySafe({
@@ -544,7 +568,7 @@ export const cancelAuction = async (req, res) => {
 
         const wasLive = vehicle.auctionStatus === 'live';
 
-        vehicle.statusAtCancellation = vehicle.auctionStatus; 
+        vehicle.statusAtCancellation = vehicle.auctionStatus;
         vehicle.canceledAt = new Date();
         vehicle.auctionStatus = 'canceled';
         vehicle.currentBid = null;
@@ -913,7 +937,7 @@ export const getAuctionDetail = async (req, res) => {
                     let: { vId: '$_id' },
                     pipeline: [
                         { $match: { $expr: { $eq: ['$vehicleId', '$$vId'] } } },
-                        { $match: { status: { $nin: ['withdrawn', 'archived'] } } },
+                        { $match: { status: { $nin: ['withdrawn', 'archived', 'canceled'] } } },
                         { $sort: { amount: -1 } },
                         { $limit: 4 },
                         { $project: { amount: 1, createdAt: 1 } }
@@ -927,14 +951,13 @@ export const getAuctionDetail = async (req, res) => {
                     let: { vId: '$_id' },
                     pipeline: [
                         { $match: { $expr: { $eq: ['$vehicleId', '$$vId'] } } },
-                        { $match: { status: { $nin: ['withdrawn', 'archived'] } } },
+                        { $match: { status: { $nin: ['withdrawn', 'archived', 'canceled'] } } },
                         { $count: 'count' }
                     ],
                     as: 'bidCountArr'
                 }
             },
             {
-                // NAYA
                 $lookup: {
                     from: 'bids',
                     let: { vId: '$_id' },
@@ -956,6 +979,29 @@ export const getAuctionDetail = async (req, res) => {
             },
             {
                 $lookup: {
+                    from: 'bids',
+                    let: { vId: '$_id' },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ['$vehicleId', '$$vId'] },
+                                        { $eq: ['$bidderId', new mongoose.Types.ObjectId(buyerId)] },
+                                        { $eq: ['$status', 'canceled'] },
+                                    ]
+                                }
+                            }
+                        },
+                        { $sort: { amount: -1 } },
+                        { $limit: 1 },
+                        { $project: { amount: 1, updatedAt: 1 } },
+                    ],
+                    as: 'myCanceledBid',
+                },
+            },
+            {
+                $lookup: {
                     from: 'watchlists',
                     let: { vId: '$_id' },
                     pipeline: [
@@ -971,7 +1017,7 @@ export const getAuctionDetail = async (req, res) => {
                     vehicleType: 1, bodyType: 1, mileage: 1, transmission: 1,
                     fuelType: 1, drivetrain: 1, exteriorColor: 1, interiorColor: 1,
                     vehicleDescription: 1, emirate: 1, city: 1, titleStatus: 1,
-                    accidentHistory: 1, images: 1,
+                    accidentHistory: 1, images: 1, auctionType: 1, auctionDuration: 1,
                     priceType: 1, startingBidPrice: 1, buyNowPrice: 1, reservePrice: 1,
                     currentBid: 1, auctionStatus: 1, auctionStartDateTime: 1,
                     auctionEndDateTime: 1, views: 1,
@@ -984,6 +1030,7 @@ export const getAuctionDetail = async (req, res) => {
                     totalBids: { $ifNull: [{ $arrayElemAt: ['$bidCountArr.count', 0] }, 0] },
                     isCurrentHighestBidder: { $gt: [{ $size: '$myActiveBid' }, 0] },
                     myBidId: { $arrayElemAt: ['$myActiveBid._id', 0] },
+                    myCanceledBid: { $arrayElemAt: ['$myCanceledBid', 0] },
                     isWatchlisted: { $gt: [{ $size: '$watchlistMatch' }, 0] }
                 }
             }
@@ -1165,6 +1212,7 @@ export const getLostAuctions = async (req, res) => {
                     resultLabel: {
                         $switch: {
                             branches: [
+                                { case: { $eq: ['$status', 'canceled'] }, then: 'Bid Canceled' },
                                 { case: { $eq: ['$vehicle.auctionStatus', 'sold'] }, then: 'Outbid' },
                                 { case: { $eq: ['$vehicle.auctionStatus', 'unsold'] }, then: 'Auction Unsold' },
                                 { case: { $eq: ['$vehicle.auctionStatus', 'reserve-not-met'] }, then: 'Reserve Not Met' }
@@ -1286,7 +1334,7 @@ export const getHomeLiveAuctions = async (req, res) => {
                     from: 'bids',
                     let: { vid: '$_id' },
                     pipeline: [
-                        { $match: { $expr: { $eq: ['$vehicleId', '$$vid'] }, status: { $nin: ['withdrawn', 'archived'] } } },
+                        { $match: { $expr: { $eq: ['$vehicleId', '$$vid'] }, status: { $nin: ['withdrawn', 'archived', 'canceled'] } } },
                         { $count: 'c' },
                     ],
                     as: 'bc',
@@ -1595,7 +1643,7 @@ export const getPublicAuctions = async (req, res) => {
                                 from: 'bids',
                                 let: { vid: '$_id' },
                                 pipeline: [
-                                    { $match: { $expr: { $eq: ['$vehicleId', '$$vid'] }, status: { $nin: ['withdrawn', 'archived'] } } },
+                                    { $match: { $expr: { $eq: ['$vehicleId', '$$vid'] }, status: { $nin: ['withdrawn', 'archived', 'canceled'] } } },
                                     { $count: 'c' },
                                 ],
                                 as: 'bc',
@@ -1642,6 +1690,124 @@ export const getPublicAuctions = async (req, res) => {
     }
 };
 
+// public stats 
+const statsCache = {};
+const STATS_TTL = 60 * 1000;
+
+export const getPublicAuctionStats = async (req, res) => {
+    try {
+        const type = req.query.type;
+        if (!['live', 'upcoming', 'ended'].includes(type)) {
+            return res.status(400).json({ success: false, message: 'Invalid type' });
+        }
+
+        const hit = statsCache[type];
+        if (hit && Date.now() - hit.at < STATS_TTL) {
+            return res.status(200).json({ success: true, data: hit.data });
+        }
+
+        const statuses = type === 'ended' ? ENDED : [type];
+
+        // UAE din (UTC+4)
+        const OFFSET = 4 * 3600 * 1000;
+        const DAY = 24 * 3600 * 1000;
+        const nowMs = Date.now();
+        const now = new Date(nowMs);
+        const dayStart = new Date(Math.floor((nowMs + OFFSET) / DAY) * DAY - OFFSET);
+        const dayEnd = new Date(dayStart.getTime() + DAY);
+        const weekEnd = new Date(nowMs + 7 * DAY);
+
+        const [r] = await Vehicle.aggregate([
+            { $match: { adminStatus: 'approved', auctionStatus: { $in: statuses } } },
+            {
+                $lookup: {
+                    from: 'bids',
+                    let: { vid: '$_id' },
+                    pipeline: [
+                        { $match: { $expr: { $eq: ['$vehicleId', '$$vid'] }, status: { $nin: ['withdrawn', 'archived', 'canceled'] } } },
+                        { $project: { bidderId: 1 } },
+                    ],
+                    as: 'bids',
+                },
+            },
+            {
+                $facet: {
+                    summary: [{
+                        $group: {
+                            _id: null,
+                            auctions: { $sum: 1 },
+                            sold: { $sum: { $cond: [{ $eq: ['$auctionStatus', 'sold'] }, 1, 0] } },
+                            unsold: { $sum: { $cond: [{ $eq: ['$auctionStatus', 'unsold'] }, 1, 0] } },
+                            reserveNotMet: { $sum: { $cond: [{ $eq: ['$auctionStatus', 'reserve-not-met'] }, 1, 0] } },
+                            totalBids: { $sum: { $size: '$bids' } },
+                            endingToday: {
+                                $sum: { $cond: [{ $and: [{ $gte: ['$auctionEndDateTime', now] }, { $lt: ['$auctionEndDateTime', dayEnd] }] }, 1, 0] },
+                            },
+                            startingToday: {
+                                $sum: { $cond: [{ $and: [{ $gte: ['$auctionStartDateTime', dayStart] }, { $lt: ['$auctionStartDateTime', dayEnd] }] }, 1, 0] },
+                            },
+                            startingWeek: {
+                                $sum: { $cond: [{ $and: [{ $gte: ['$auctionStartDateTime', now] }, { $lt: ['$auctionStartDateTime', weekEnd] }] }, 1, 0] },
+                            },
+                            salesValue: {
+                                $sum: {
+                                    $cond: [
+                                        { $eq: ['$auctionStatus', 'sold'] },
+                                        { $ifNull: [{ $cond: [{ $eq: ['$priceType', 'fixed_price'] }, '$buyNowPrice', '$currentBid'] }, 0] },
+                                        0,
+                                    ],
+                                },
+                            },
+                        },
+                    }],
+                    bidders: [{ $unwind: '$bids' }, { $group: { _id: '$bids.bidderId' } }, { $count: 'c' }],
+                    sellers: [{ $group: { _id: '$sellerId' } }, { $count: 'c' }],
+                    topMakes: [
+                        { $match: { auctionStatus: 'sold', make: { $nin: ['other', '', null] } } },
+                        {
+                            $group: {
+                                _id: { $toLower: { $trim: { input: '$make' } } },
+                                count: { $sum: 1 },
+                                value: { $sum: { $ifNull: [{ $cond: [{ $eq: ['$priceType', 'fixed_price'] }, '$buyNowPrice', '$currentBid'] }, 0] } },
+                            },
+                        },
+                        { $sort: { count: -1, value: -1, _id: 1 } },
+                        { $limit: 5 },
+                    ],
+                },
+            },
+        ]);
+
+        const s = r?.summary?.[0] || {};
+        const data = {
+            auctions: s.auctions || 0,
+            sold: s.sold || 0,
+            totalBids: s.totalBids || 0,
+            endingToday: s.endingToday || 0,
+            startingToday: s.startingToday || 0,
+            startingWeek: s.startingWeek || 0,
+            salesValue: s.salesValue || 0,
+            activeBidders: r?.bidders?.[0]?.c || 0,
+            sellers: r?.sellers?.[0]?.c || 0,
+            unsold: s.unsold || 0,
+            reserveNotMet: s.reserveNotMet || 0,
+            topMakes: (r?.topMakes || []).map((m) => ({ make: m._id, count: m.count })),
+        };
+
+        statsCache[type] = { at: Date.now(), data };
+        return res.status(200).json({
+            success: true,
+            data
+        });
+    } catch (err) {
+        console.error('getPublicAuctionStats error:', err);
+        return res.status(500).json({
+            success: false,
+            message: 'Server Error Occurred'
+        });
+    }
+};
+
 // get auction detail
 export const getPublicAuctionDetail = async (req, res) => {
     try {
@@ -1654,7 +1820,7 @@ export const getPublicAuctionDetail = async (req, res) => {
             });
         }
 
-        const v = await Vehicle.findOne({ _id: id, adminStatus: 'approved', auctionStatus: { $ne: 'draft' } }).lean();
+        const v = await Vehicle.findOne({ _id: id, adminStatus: 'approved', auctionStatus: { $nin: ['draft', 'canceled'] } }).lean();
 
         if (!v) {
             return res.status(404).json({
@@ -1666,17 +1832,14 @@ export const getPublicAuctionDetail = async (req, res) => {
         const [seller, bids, totalBids, bidderIds] = await Promise.all([
             Seller.findById(v.sellerId).select('sellerId businessName fullName profileImage businessType businessYear country emirate city area createdAt ratingAverage ratingCount')
                 .lean(),
-            Bid.find({
-                vehicleId: v._id,
-                status: { $nin: ['withdrawn', 'archived'] }
-            })
+            Bid.find({ vehicleId: v._id, status: { $nin: ['withdrawn', 'archived', 'canceled'] } })
                 .sort({ amount: -1 })
                 .limit(4)
                 .select('amount createdAt bidderId')
                 .lean(),
 
-            Bid.countDocuments({ vehicleId: v._id, status: { $nin: ['withdrawn', 'archived'] } }),
-            Bid.distinct('bidderId', { vehicleId: v._id, status: { $nin: ['withdrawn', 'archived'] } }),
+            Bid.countDocuments({ vehicleId: v._id, status: { $nin: ['withdrawn', 'archived', 'canceled'] } }),
+            Bid.distinct('bidderId', { vehicleId: v._id, status: { $nin: ['withdrawn', 'archived', 'canceled'] } }),
         ]);
 
         // recent bids: ended => masked name, warna stable anonymous label

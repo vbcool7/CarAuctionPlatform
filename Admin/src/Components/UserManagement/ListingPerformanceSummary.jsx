@@ -1,31 +1,98 @@
 
 import React from 'react';
-import { Eye, MapPin, Edit3, Target } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Eye, Gavel, Award, Target } from 'lucide-react';
 
-const stats = [
-  { label: 'Total Views', value: '7,132', icon: <Eye size={18} /> },
-  { label: 'Total Inquiries', value: '512', icon: <MapPin size={18} /> },
-  { label: 'Total Bids', value: '1,258', icon: <Edit3 size={18} /> },
-  { label: 'Conversion Rate', value: '14.7%', icon: <Target size={18} /> },
-];
+const listVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      delayChildren: 0.04,
+      staggerChildren: 0.05,
+    },
+  },
+};
 
-function ListingPerformanceSummary() {
+const rowVariants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: 'spring',
+      stiffness: 320,
+      damping: 24,
+    },
+  },
+};
+
+function ListingPerformanceSummary({ stats }) {
+  const rows = [
+    {
+      label: 'Total Views',
+      value: Number(stats?.totalViews || 0).toLocaleString(),
+      icon: <Eye size={18} className="shrink-0" />,
+    },
+    {
+      label: 'Total Bids',
+      value: Number(stats?.totalBids || 0).toLocaleString(),
+      icon: <Gavel size={18} className="shrink-0" />,
+    },
+    {
+      label: 'Vehicles Sold',
+      value: Number(stats?.sold || 0).toLocaleString(),
+      icon: <Award size={18} className="shrink-0" />,
+    },
+    {
+      label: 'Sell-through Rate',
+      value: stats?.sellThrough != null ? `${stats.sellThrough}%` : '--',
+      icon: <Target size={18} className="shrink-0" />,
+    },
+  ];
+
   return (
-    <div className="w-full bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-      <h3 className="font-bold text-slate-900 mb-6">Performance Summary</h3>
-      
-      <div className="space-y-6">
-        {stats.map((stat, index) => (
-          <div key={index} className="flex items-center justify-between">
-            <div className="flex items-center gap-3 text-slate-600">
-              {stat.icon}
-              <span className="text-sm font-medium">{stat.label}</span>
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+      className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5 md:p-6"
+    >
+      <h3 className="mb-4 text-sm font-bold text-slate-900 sm:mb-6 sm:text-base">
+        Performance Summary
+      </h3>
+
+      <motion.div
+        variants={listVariants}
+        initial="hidden"
+        animate="visible"
+        className="space-y-4 sm:space-y-5 md:space-y-6"
+      >
+        {rows.map((r) => (
+          <motion.div
+            key={r.label}
+            variants={rowVariants}
+            whileHover={{ x: 2 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+            className="flex min-w-0 items-center justify-between gap-3"
+          >
+            <div className="flex min-w-0 items-center gap-2.5 text-slate-600 sm:gap-3">
+              {r.icon}
+              <span className="truncate text-xs font-medium sm:text-sm">
+                {r.label}
+              </span>
             </div>
-            <span className="text-sm font-bold text-slate-900">{stat.value}</span>
-          </div>
+            <span className="shrink-0 text-xs font-bold text-slate-900 sm:text-sm">
+              {r.value}
+            </span>
+          </motion.div>
         ))}
-      </div>
-    </div>
+      </motion.div>
+
+      <p className="mt-4 wrap-break-word text-[11px] leading-relaxed text-slate-400">
+        Sell-through = sold / (sold + unsold + reserve not met).
+      </p>
+    </motion.div>
   );
 }
 

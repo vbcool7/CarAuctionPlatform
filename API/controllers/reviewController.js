@@ -127,6 +127,53 @@ export const getAllReviews = async (req, res) => {
     }
 };
 
+// seller's reviews 
+export const getSellerReviews = async (req, res) => {
+    try {
+        const { sellerId } = req.params;
+        if (!mongoose.isValidObjectId(sellerId)) return fail(res, 'Invalid seller id', 400);
+
+        const page = Math.max(parseInt(req.query.page) || 1, 1);
+        const limit = Math.min(parseInt(req.query.limit) || 10, 50);
+        const sid = new mongoose.Types.ObjectId(sellerId);
+        const sort = req.query.sortBy === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
+
+        const [rows, total, dist, hidden] = await Promise.all([
+            populateAdmin(Review.find({ sellerId: sid }).sort(sort).skip((page - 1) * limit).limit(limit)).lean(),
+            Review.countDocuments({ sellerId: sid }),
+            Review.aggregate([
+                { $match: { sellerId: sid, isHidden: false } },
+                { $group: { _id: '$rating', count: { $sum: 1 } } },
+            ]),
+            Review.countDocuments({ sellerId: sid, isHidden: true }),
+        ]);
+
+        const breakdown = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+        let visible = 0;
+        let sum = 0;
+        for (const d of dist) {
+            breakdown[d._id] = d.count;
+            visible += d.count;
+            sum += d._id * d.count;
+        }
+
+        return res.status(200).json({
+            success: true,
+            reviews: rows.map(adminShape),
+            summary: {
+                average: visible ? Math.round((sum / visible) * 10) / 10 : 0,
+                visible,
+                hidden,
+                breakdown,
+            },
+            pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+        });
+    } catch (err) {
+        console.error('getSellerReviews error:', err);
+        return fail(res, 'Server Error Occured', 500);
+    }
+};
+
 // review by id
 export const getReviewById = async (req, res) => {
     try {

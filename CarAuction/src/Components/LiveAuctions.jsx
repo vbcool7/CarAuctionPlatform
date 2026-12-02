@@ -1,29 +1,26 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HiSearch, HiViewGrid, HiViewList, HiShieldCheck, HiLockClosed, HiLightningBolt, HiTag, HiSupport, HiOutlineRefresh, HiCheckCircle } from 'react-icons/hi';
-import { HiCamera, HiLocationMarker, HiClock, HiOutlineHeart, HiOutlineCog, HiOutlineTruck, HiOutlineBeaker, HiOutlineViewGrid } from 'react-icons/hi';
-import { IoCalendarNumberOutline, IoCarSportOutline, IoPeopleOutline, IoTimeOutline } from 'react-icons/io5';
+import { HiViewGrid, HiViewList, HiCheckCircle } from 'react-icons/hi';
+import {
+  HiCamera, HiOutlineHeart, HiOutlineCog, HiOutlineTruck, HiOutlineBeaker, HiOutlineViewGrid,
+  HiOutlineAdjustments, HiX,
+} from 'react-icons/hi';
+import { IoCalendarNumberOutline, IoHammerOutline, IoPeopleOutline, IoTimeOutline } from 'react-icons/io5';
 import AuctionSideFilter from './SharedComponents/AuctionSideFilter';
 import AuctionBottomFeaturesBar from './SharedComponents/AuctionBottomFeaturesBar';
 import SearchBar from './SharedComponents/SearchBar';
 import FilterDropdown from './SharedComponents/FilterDropdown';
+import { toast } from 'react-toastify';
+import { motion, AnimatePresence } from 'framer-motion';
 
+import useAuthStore from '../store/useAuthStore';
 import { getPaginationRange } from './utils/getPaginationRange';
-import { useGetPublicAuctions } from '../hook/useAuction';
+import { useGetPublicAuctions, useGetPublicAuctionStats } from '../hook/useAuction';
 import { formatLabel, formatPrice } from '../utils/formatters';
 import { UseCountdown } from './SharedComponents/UseCountdown';
-import useAuthStore from '../store/useAuthStore';
 import { useGetWatchlistIds, useToggleWatchlist } from '../hook/useWatchlist';
-import { toast } from 'react-toastify';
-
-
-const stats = [
-  { label: 'Live Auctions', value: '32', icon: <IoCalendarNumberOutline className="text-blue-600" />, bgColor: 'bg-blue-50' },
-  { label: 'Active Vehicles', value: '1,256', icon: <IoCarSportOutline className="text-emerald-600" />, bgColor: 'bg-emerald-50' },
-  { label: 'Active Bidders', value: '845', icon: <IoPeopleOutline className="text-purple-600" />, bgColor: 'bg-purple-50' },
-  { label: 'Ending Today', value: '28', icon: <IoTimeOutline className="text-orange-600" />, bgColor: 'bg-orange-50' },
-];
+import Pagination from './Pagination';
 
 const points = [
   {
@@ -78,6 +75,8 @@ const AuctionTimeLeft = ({ auctionEndDateTime }) => {
   );
 };
 
+const fmt = (v) => (v == null ? '--' : Number(v).toLocaleString());
+
 function LiveAuctions() {
 
   const navigate = useNavigate();
@@ -89,6 +88,7 @@ function LiveAuctions() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filters, setFilters] = useState({ sortBy: 'ending_soon' });
   const [sidebarFilters, setSidebarFilters] = useState({});
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   const params = mapFiltersToParams(filters, debouncedSearch);
 
@@ -104,6 +104,7 @@ function LiveAuctions() {
 
   const { data: watchlistIds } = useGetWatchlistIds();
   const { mutate: toggleWatchlist, isPending, variables: pendingId } = useToggleWatchlist();
+  const { data: s } = useGetPublicAuctionStats('live');
 
   const liveVehicles = data?.data ?? [];
   const totalPages = data?.pagination?.totalPages || 1;
@@ -124,6 +125,13 @@ function LiveAuctions() {
 
   if (isLoading) return <p className="p-10 text-center">Loading live auctions....</p>;
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load live auctions</p>;
+
+  const stats = [
+    { label: 'Live Auctions', value: fmt(s?.auctions), icon: <IoCalendarNumberOutline className="text-blue-600" />, bgColor: 'bg-blue-50' },
+    { label: 'Total Bids', value: fmt(s?.totalBids), icon: <IoHammerOutline className="text-emerald-600" />, bgColor: 'bg-emerald-50' },
+    { label: 'Active Bidders', value: fmt(s?.activeBidders), icon: <IoPeopleOutline className="text-purple-600" />, bgColor: 'bg-purple-50' },
+    { label: 'Ending Today', value: fmt(s?.endingToday), icon: <IoTimeOutline className="text-orange-600" />, bgColor: 'bg-orange-50' },
+  ];
 
   // watchlist handler
   const handleWatchlistClick = (e, vehicle) => {
@@ -148,97 +156,234 @@ function LiveAuctions() {
   };
 
   return (
-    <section className='w-full'>
-      <div className='max-w-6xl mx-auto px-4 md:px-5 lg:px-6 py-8'>
+    <section className="w-full overflow-x-clip bg-slate-50/40">
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-5 lg:px-6">
 
-        {/*heading= */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-slate-900">Live Auctions</h1>
-          <p className='text-sm text-slate-500'>Explore and bid on vehicles in live auctions.</p>
-        </div>
+        {/* Heading */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 290, damping: 24 }}
+          className="mb-6 w-full min-w-0 sm:mb-8"
+        >
+          <motion.div
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 24, delay: 0.05 }}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50/90 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#B45309] uppercase shadow-2xs sm:gap-2 sm:px-3 sm:text-[11px]"
+          >
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D97706] opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#D97706]" />
+            </span>
+            <span className="truncate">Live Bidding Floor</span>
+          </motion.div>
 
-        {/* stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {stats.map((stat, index) => (
-            <div
-              key={index}
-              className="group bg-white border-2 border-slate-200 p-5 rounded-2xl flex items-center gap-4 shadow-md hover:shadow-xl hover:border-slate-300 transition-all duration-300"
+          <div className="mt-2 flex items-center gap-2.5 sm:mt-2.5 sm:gap-3">
+            <motion.span
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 22, delay: 0.08 }}
+              className="h-6 w-1 shrink-0 origin-top rounded-full bg-[#D97706] sm:h-8"
+            />
+
+            <motion.h1
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.1 }}
+              className="min-w-0 truncate text-xl font-extrabold tracking-tight text-[#0B1E3D] sm:text-3xl"
             >
-              <div className={`p-3.5 ${stat.bgColor} rounded-xl text-xl transition-transform duration-300 group-hover:scale-110`}>
-                {stat.icon}
-              </div>
-              <div>
-                <p className="text-2xl font-black text-slate-900 tracking-tight">
+              Live Auctions
+            </motion.h1>
+          </div>
+
+          <motion.p
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 280, damping: 26, delay: 0.15 }}
+            className="mt-1 pl-3.5 text-xs leading-relaxed text-slate-500 sm:mt-1.5 sm:pl-4 sm:text-sm md:text-[15px]"
+          >
+            Explore and bid on vehicles in live auctions.
+          </motion.p>
+        </motion.div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
+          {stats.map((stat, index) => {
+            const isLiveOrUrgent = index === 0 || index === 3;
+
+            return (
+              <motion.div
+                key={stat.label}
+                initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 300,
+                  damping: 24,
+                  delay: index * 0.06,
+                }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.98 }}
+                className="group relative min-w-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition-colors duration-200 hover:border-[#D97706]/40 hover:shadow-lg hover:shadow-slate-200/60 sm:p-5"
+              >
+                {/* Top Amber Accent Line on Hover */}
+                <motion.span
+                  initial={{ scaleX: 0 }}
+                  whileHover={{ scaleX: 1 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                  className="pointer-events-none absolute inset-x-0 top-0 h-0.5 origin-left bg-linear-to-r from-[#D97706] via-amber-400 to-[#0B1E3D] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                />
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                    {isLiveOrUrgent && (
+                      <span className="relative flex h-2 w-2 shrink-0">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D97706] opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#D97706]" />
+                      </span>
+                    )}
+                    <span className="truncate">{stat.label}</span>
+                  </span>
+
+                  <motion.div
+                    whileHover={{ rotate: 8, scale: 1.08 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl shadow-2xs ${stat.bgColor}`}
+                  >
+                    {stat.icon}
+                  </motion.div>
+                </div>
+
+                <motion.p
+                  initial={{ opacity: 0, y: 8 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 320,
+                    damping: 22,
+                    delay: index * 0.06 + 0.08,
+                  }}
+                  className="mt-3.5 truncate text-2xl font-extrabold tracking-tight text-[#0B1E3D] sm:text-3xl"
+                >
                   {stat.value}
-                </p>
-                <p className="text-[11px] uppercase tracking-wider text-slate-600 font-bold mt-0.5">
-                  {stat.label}
-                </p>
-              </div>
-            </div>
-          ))}
+                </motion.p>
+
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-slate-400">
+                  <span className="truncate">
+                    {index === 3 ? 'Closing soon' : 'Real-time count'}
+                  </span>
+                  <motion.span
+                    whileHover={{ x: 2 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                    className="shrink-0 font-semibold text-slate-600 transition-colors group-hover:text-[#D97706]"
+                  >
+                    Active
+                  </motion.span>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
 
-        {/* ===== two-column layout ===== */}
-        <div className="flex flex-col md:flex-row gap-6 mt-15">
+        {/* ----------------- MAIN LAYOUT ----------------- */}
+        <div className="mt-10 flex flex-col gap-6 md:mt-14 lg:flex-row lg:items-start">
 
           {/* =========================== Left =========================== */}
-          <div className="w-full md:w-[70%] space-y-4">
+          <div className="w-full min-w-0 space-y-4 lg:w-[70%]">
 
             {/* Tab */}
-            <div className="border-b border-slate-200 mb-6">
-              <button className="text-sm text-[#D97706] font-medium pb-3 border-b-2 border-[#D97706] px-1">
+            <div className="mb-4 border-b border-slate-200">
+              <button
+                type="button"
+                className="cursor-pointer border-b-2 border-[#D97706] px-1 pb-3 text-sm font-semibold text-[#D97706]"
+              >
                 All Lives
               </button>
             </div>
 
-            {/* Search Bar + dropdown */}
-            <div className="flex flex-col md:flex-row gap-4 justify-between items-center mt-4">
-
-              <div className="relative w-full md:grow">
-                <SearchBar
-                  placeholder="Search by make, model, year or listing ID..."
-                  value={search}
-                  onChange={(value) => setSearch(value)}
-                />
+            {/* Search Bar + Dropdowns + Mobile Filter Btn + Desktop View Toggle */}
+            <div className="mt-4 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="relative w-full min-w-0 sm:flex-1">
+                {SearchBar && (
+                  <SearchBar
+                    placeholder="Search by make, model, year or listing ID..."
+                    value={search}
+                    onChange={(value) => setSearch(value)}
+                  />
+                )}
               </div>
 
-              <div className="flex items-center gap-2 w-full md:w-auto">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
                 {filterConfig.map(({ label, key, options }) => (
-                  <div key={key} className="w-full sm:w-auto">
-                    <FilterDropdown
-                      label={label}
-                      options={options}
-                      value={filters[key]}
-                      onChange={(value) => updateFilter(key, value)}
-                    />
+                  <div key={key} className="min-w-0 flex-1 sm:flex-initial">
+                    {FilterDropdown && (
+                      <FilterDropdown
+                        label={label}
+                        options={options}
+                        value={filters[key]}
+                        onChange={(value) => updateFilter(key, value)}
+                      />
+                    )}
                   </div>
                 ))}
 
-                {/* View Toggle */}
-                <div className="flex border border-slate-200 rounded-lg overflow-hidden h-11.25">
-                  <button
+                {/* Mobile & Tablet Filter Button (hidden on lg desktop where sidebar is visible) */}
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                  onClick={() => setMobileFilterOpen(true)}
+                  className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-[#0B1E3D] shadow-2xs transition-colors hover:border-[#D97706] hover:bg-amber-50/60 hover:text-[#D97706] lg:hidden"
+                >
+                  <HiOutlineAdjustments size={18} className="text-[#D97706]" />
+                  <span>Filters</span>
+                </motion.button>
+
+                {/* View Toggle — hidden on mobile, visible from md up */}
+                <div className="hidden h-11 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs md:flex">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.94 }}
                     onClick={() => setView('grid')}
-                    className={`px-3 py-2 ${view === 'grid' ? 'bg-slate-100 text-[#D97706]' : 'text-slate-500'}`}
+                    aria-label="Grid view"
+                    className={`cursor-pointer px-3 py-2 transition-colors ${view === 'grid'
+                      ? 'bg-amber-50 text-[#D97706]'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+                      }`}
                   >
                     <HiViewGrid size={20} />
-                  </button>
+                  </motion.button>
 
-                  <button
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.94 }}
                     onClick={() => setView('list')}
-                    className={`px-3 py-2 border-l border-slate-200 ${view === 'list' ? 'bg-slate-100 text-[#D97706]' : 'text-slate-500'}`}
+                    aria-label="List view"
+                    className={`cursor-pointer border-l border-slate-200 px-3 py-2 transition-colors ${view === 'list'
+                      ? 'bg-amber-50 text-[#D97706]'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+                      }`}
                   >
                     <HiViewList size={20} />
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             </div>
 
-            {/* ====== List ====== */}
-            <div className="space-y-4">
+            {/* ====== List / Grid ====== */}
+            <div className="space-y-4 pt-1">
               {liveVehicles.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 px-6 border border-slate-200 rounded-2xl bg-white">
-                  <div className="w-14 h-14 rounded-full bg-amber-50 flex items-center justify-center mb-4">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+                  className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-2xs"
+                >
+                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50">
                     <HiOutlineTruck className="text-[#D97706]" size={28} />
                   </div>
 
@@ -246,232 +391,326 @@ function LiveAuctions() {
                     No Live Auctions Found
                   </h3>
 
-                  <p className="text-sm text-slate-500 text-center mt-1">
+                  <p className="mt-1 text-sm text-slate-500">
                     There are currently no live auctions available.
                   </p>
-                </div>
+                </motion.div>
               ) : (
-                liveVehicles.map((vehicle, index) => {
+                <div
+                  className={
+                    view === 'grid'
+                      ? 'grid grid-cols-1 gap-4 md:grid-cols-2'
+                      : 'space-y-4'
+                  }
+                >
+                  {liveVehicles.map((vehicle, index) => {
+                    const isWatchlisted = !!watchlistIds?.has(vehicle._id);
+                    const isToggling = isPending && pendingId === vehicle._id;
+                    const isGrid = view === 'grid';
 
-                  const isWatchlisted = !!watchlistIds?.has(vehicle._id);
-                  const isToggling = isPending && pendingId === vehicle._id;
+                    return (
+                      <motion.div
+                        key={vehicle._id || index}
+                        initial={{ opacity: 0, y: 14 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 'some' }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 290,
+                          damping: 24,
+                          delay: Math.min(index * 0.04, 0.2),
+                        }}
+                        whileHover={{ y: -3 }}
+                        className={`flex w-full min-w-0 gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-all duration-300 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-200/60 ${isGrid ? 'flex-col md:flex-col' : 'flex-col md:flex-row'
+                          }`}
+                      >
+                        {/* 1. Image Section */}
+                        <div
+                          className={`group relative shrink-0 overflow-hidden rounded-xl bg-slate-100 ${isGrid
+                            ? 'h-48 w-full'
+                            : 'h-52 w-full sm:h-56 md:h-48 md:w-64 lg:h-52 lg:w-72'
+                            }`}
+                        >
+                          <img
+                            src={vehicle.image}
+                            alt={`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
 
-                  return (
-                    <div
-                      key={vehicle._id || index}
-                      className="flex flex-col md:flex-row gap-3 p-4 border border-slate-200 rounded-2xl bg-white w-full transition-all duration-300 hover:shadow-xl hover:shadow-slate-200/50 hover:border-slate-300">
-
-                      {/* 1. Image Section */}
-                      <div className="relative w-full sm:w-72 h-55 rounded-xl overflow-hidden shrink-0 group">
-                        <img
-                          src={vehicle.image}
-                          alt={`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-
-                        {/* Badge */}
-                        <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-[#D97706] backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-1 rounded-full shadow-lg uppercase tracking-wider">
-                          <span className="relative flex h-1.5 w-1.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
-                          </span>
-                          Live
-                        </div>
-
-                        <div className="absolute bottom-3 right-3 bg-black/50 backdrop-blur-md text-white text-[10px] font-medium flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10">
-                          <HiCamera size={14} /> {vehicle.imageCount ?? 0} Photos
-                        </div>
-                      </div>
-
-                      {/* 2. Details Section */}
-                      <div className="flex flex-col justify-between grow min-w-0">
-                        <div>
-                          <div className="flex justify-between items-start">
-                            <span className="text-[#D97706] text-[10px] font-extrabold uppercase tracking-[0.2em]">Live Auction</span>
-                            <span className="text-[11px] font-medium text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">{vehicle.listingId || 'NA'}</span>
+                          {/* Live Badge */}
+                          <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-[#D97706] px-2.5 py-1 text-[10px] font-semibold tracking-wider text-white uppercase shadow-lg backdrop-blur-md">
+                            <span className="relative flex h-1.5 w-1.5">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+                            </span>
+                            Live
                           </div>
 
-                          <h3 className="text-lg font-bold text-[#0F172A] leading-tight">{`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}</h3>
-
-                          {/* Quick Specs - Refined Design */}
-                          <div className="flex items-center gap-3 mt-4 text-[12px] text-slate-600">
-                            {[
-                              { icon: HiOutlineCog, val: formatLabel(vehicle.transmission) },
-                              { icon: HiOutlineTruck, val: formatLabel(vehicle.bodyType) },
-                              { icon: HiOutlineBeaker, val: formatLabel(vehicle.fuelType) },
-                              { icon: HiOutlineViewGrid, val: formatLabel(vehicle.drivetrain) }
-                            ].map((spec, i) => (
-                              <div key={i} className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                                <spec.icon className="text-[#D97706]" size={14} />
-                                {spec.val}
-                              </div>
-                            ))}
+                          {/* Photo Count */}
+                          <div className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md">
+                            <HiCamera size={14} /> {vehicle.imageCount ?? 0} Photos
                           </div>
                         </div>
 
-                        {/* Footer: Metadata + Actions */}
-                        <div className="flex flex-wrap items-center justify-between pt-3 gap-6">
-                          <div className="flex gap-8">
-                            <div>
-                              <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                                {vehicle.priceType === 'fixed_price'
-                                  ? 'Buy Now Price'
-                                  : (vehicle.totalBids ?? 0) > 0
-                                    ? 'Current Bid'
-                                    : 'Starting Bid'}
-                              </p>
+                        {/* 2. Details Section */}
+                        <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
+                          <div className="min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="text-[10px] font-extrabold tracking-[0.2em] text-[#D97706] uppercase">
+                                Live Auction
+                              </span>
+                              <span className="shrink-0 rounded border border-slate-100 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-400">
+                                {vehicle.listingId || 'NA'}
+                              </span>
+                            </div>
 
-                              <p className="font-bold text-[#0F172A] text-md mt-0.5">
-                                {formatPrice(
-                                  vehicle.priceType === 'fixed_price'
-                                    ? vehicle.buyNowPrice
+                            <h3 className="mt-1 truncate text-base font-bold leading-tight text-[#0F172A] sm:text-lg">
+                              {`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
+                            </h3>
+
+                            {/* Quick Specs */}
+                            <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[12px] text-slate-600">
+                              {[
+                                { icon: HiOutlineCog, val: formatLabel(vehicle.transmission) },
+                                { icon: HiOutlineTruck, val: formatLabel(vehicle.bodyType) },
+                                { icon: HiOutlineBeaker, val: formatLabel(vehicle.fuelType) },
+                                { icon: HiOutlineViewGrid, val: formatLabel(vehicle.drivetrain) },
+                              ].map((spec, i) => {
+                                const SpecIcon = spec.icon;
+                                return (
+                                  <div
+                                    key={i}
+                                    className="flex min-w-0 items-center gap-1.5 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5"
+                                  >
+                                    <SpecIcon className="shrink-0 text-[#D97706]" size={14} />
+                                    <span className="truncate">{spec.val}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Footer: Metadata + Actions */}
+                          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-3">
+                            <div className="flex flex-wrap gap-5 sm:gap-7">
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                                  {vehicle.priceType === 'fixed_price'
+                                    ? 'Buy Now Price'
                                     : (vehicle.totalBids ?? 0) > 0
-                                      ? vehicle.currentBid
-                                      : vehicle.startingBidPrice
-                                )}
-                              </p>
+                                      ? 'Current Bid'
+                                      : 'Starting Bid'}
+                                </p>
+
+                                <p className="mt-0.5 truncate text-sm font-bold text-[#0F172A] sm:text-base">
+                                  {formatPrice(
+                                    vehicle.priceType === 'fixed_price'
+                                      ? vehicle.buyNowPrice
+                                      : (vehicle.totalBids ?? 0) > 0
+                                        ? vehicle.currentBid
+                                        : vehicle.startingBidPrice
+                                  )}
+                                </p>
+                              </div>
+
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                                  Location
+                                </p>
+                                <p className="mt-0.5 flex items-center gap-1 truncate text-[13px] font-semibold text-[#0F172A]">
+                                  {formatLabel(vehicle.emirate)}
+                                </p>
+                              </div>
+
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                                  Time Left
+                                </p>
+                                <div className="mt-0.5">
+                                  {AuctionTimeLeft && (
+                                    <AuctionTimeLeft
+                                      auctionEndDateTime={vehicle.auctionEndDateTime}
+                                    />
+                                  )}
+                                </div>
+                              </div>
                             </div>
 
-                            <div>
-                              <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Location</p>
-                              <p className="flex items-center gap-1 text-[13px] font-semibold text-[#0F172A] mt-0.5">
-                                {formatLabel(vehicle.emirate)}
-                              </p>
+                            <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+                              <motion.button
+                                type="button"
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.96 }}
+                                transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                                onClick={() => navigate(`/live-auction-detail/${vehicle._id}`)}
+                                className="flex-1 cursor-pointer rounded-xl bg-[#0B1E3D] px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white shadow-md transition-colors hover:bg-[#1e3a6a] hover:shadow-lg sm:flex-initial"
+                              >
+                                View Details
+                              </motion.button>
+
+                              <motion.button
+                                type="button"
+                                whileHover={{ scale: 1.06 }}
+                                whileTap={{ scale: 0.92 }}
+                                transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                                onClick={(e) => handleWatchlistClick(e, vehicle)}
+                                disabled={isToggling}
+                                aria-label="Toggle watchlist"
+                                className={`cursor-pointer rounded-xl border p-2.5 transition-colors disabled:opacity-50 ${isWatchlisted
+                                  ? 'border-rose-200 bg-rose-50 text-rose-500 hover:bg-rose-100'
+                                  : 'border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:text-rose-500'
+                                  }`}
+                              >
+                                <HiOutlineHeart
+                                  size={18}
+                                  className={isWatchlisted ? 'fill-current' : ''}
+                                />
+                              </motion.button>
                             </div>
-
-                            <div>
-                              <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                                Time Left
-                              </p>
-
-                              <AuctionTimeLeft auctionEndDateTime={vehicle.auctionEndDateTime} />
-                            </div>
-                          </div>
-
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => navigate(`/live-auction-detail/${vehicle._id}`)}
-                              className="bg-[#0B1E3D] text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition-all hover:bg-[#1e3a6a] active:scale-95 shadow-md hover:shadow-lg">
-                              View Details
-                            </button>
-
-                            <button
-                              onClick={(e) => handleWatchlistClick(e, vehicle)}
-                              disabled={isToggling}
-                              className={`p-2 border rounded-xl transition-colors 
-                                ${isWatchlisted
-                                  ? "bg-rose-50 text-rose-500 border-rose-200 hover:bg-rose-100"
-                                  : "border-slate-200 text-slate-400 hover:text-rose-500 hover:border-rose-300"
-                                }`}
-                            >
-                              <HiOutlineHeart
-                                size={18}
-                                className={isWatchlisted ? "fill-current" : ""}
-                              />
-                            </button>
-
                           </div>
                         </div>
-                      </div>
-                    </div>
-                  )
-                })
+                      </motion.div>
+                    );
+                  })}
+                </div>
               )}
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-between gap-4 px-6 py-4 border-t border-slate-200 bg-white">
-
-                  {/* Page Info */}
-                  <p className="hidden sm:block text-xs text-slate-500">
-                    Page <span className="font-semibold text-[#0B1E3D]">{page}</span> of{" "}
-                    <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
-                  </p>
-
-                  {/* Pagination */}
-                  <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-
-                    {/* Previous */}
-                    <button
-                      type="button"
-                      onClick={() => setPage((p) => p - 1)}
-                      disabled={page === 1}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                    >
-                      Previous
-                    </button>
-
-                    {/* Page Numbers */}
-                    {getPaginationRange(page, totalPages).map((num, idx) =>
-                      num === "..." ? (
-                        <span
-                          key={`dot-${idx}`}
-                          className="px-2 py-1.5 text-xs font-medium text-slate-400"
-                        >
-                          ...
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          key={num}
-                          onClick={() => setPage(num)}
-                          className={`min-w-8 h-8 px-2 rounded-lg text-xs font-semibold border transition-all
-                                                ${page === num
-                              ? "bg-[#D97706] text-white border-[#D97706] shadow-sm"
-                              : "bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-[#D97706] hover:border-amber-200"
-                            }`}
-                        >
-                          {num}
-                        </button>
-                      )
-                    )}
-
-                    {/* Next */}
-                    <button
-                      type="button"
-                      onClick={() => setPage((p) => p + 1)}
-                      disabled={page === totalPages}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                    >
-                      Next
-                    </button>
-
-                  </div>
-                </div>
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  setPage={setPage}
+                />
               )}
             </div>
           </div>
 
-          {/* =========================== Right =========================== */}
-          <div className="w-full md:w-[30%] space-y-4">
+          {/* =========================== Right (Desktop Sidebar) =========================== */}
+          <div className="hidden w-full min-w-0 space-y-4 lg:block lg:w-[30%]">
 
-            {/* auction filter */}
-            <AuctionSideFilter variant="live" onApply={setSidebarFilters} />
+            {/* Auction Filter */}
+            {AuctionSideFilter && (
+              <AuctionSideFilter variant="live" onApply={setSidebarFilters} />
+            )}
 
-            {/* live auc faqs */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-              <h3 className="font-bold text-[#0F172A] mb-4">Why Bid in Live Auctions?</h3>
+            {/* Live Auction FAQs */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ type: 'spring', stiffness: 290, damping: 24 }}
+              className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5"
+            >
+              <div className="mb-4 flex items-center gap-2">
+                <h3 className="truncate text-sm font-bold tracking-tight text-[#0F172A] sm:text-base">
+                  Why Bid in Live Auctions?
+                </h3>
+              </div>
+
               <div className="space-y-3">
                 {points.map((point, index) => (
-                  <div
-                    key={index}
-                    className="flex items-start gap-2">
-                    <HiCheckCircle className="text-[#D97706] mt-0.5 shrink-0" size={18} />
-                    <div>
-                      <p className="text-sm font-semibold text-[#0F172A]">{point.title}</p>
-                      <p className="text-[12px] text-slate-500">{point.description}</p>
+                  <motion.div
+                    key={point.title || index}
+                    initial={{ opacity: 0, x: -8 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 310,
+                      damping: 24,
+                      delay: index * 0.06,
+                    }}
+                    whileHover={{ x: 3 }}
+                    whileTap={{ scale: 0.99 }}
+                    className="group flex min-w-0 items-start gap-2.5 rounded-xl border border-transparent p-2 transition-colors duration-200 hover:border-amber-200/70 hover:bg-amber-50/40"
+                  >
+                    <motion.span
+                      whileHover={{ scale: 1.15, rotate: 6 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                      className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-50 text-[#D97706] transition-colors group-hover:bg-amber-100"
+                    >
+                      <HiCheckCircle size={16} />
+                    </motion.span>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[#0F172A] transition-colors group-hover:text-[#0B1E3D]">
+                        {point.title}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                        {point.description}
+                      </p>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           </div>
-
         </div>
       </div>
 
-      {/* ====== auction footer ======= */}
-      <AuctionBottomFeaturesBar />
+      {/* =========================== Mobile / Tablet Filter Drawer =========================== */}
+      <AnimatePresence>
+        {mobileFilterOpen && (
+          <div className="fixed inset-0 z-50 flex justify-end lg:hidden">
+            
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileFilterOpen(false)}
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+            />
+
+            {/* Drawer Panel */}
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 340, damping: 30 }}
+              className="relative z-10 flex h-full w-full max-w-sm flex-col bg-slate-50 shadow-2xl"
+            >
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
+                <div className="flex items-center gap-2">
+                  <HiOutlineAdjustments size={20} className="text-[#D97706]" />
+                  <h2 className="text-base font-bold text-[#0B1E3D]">
+                    Filter Live Auctions
+                  </h2>
+                </div>
+
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => setMobileFilterOpen(false)}
+                  aria-label="Close filters"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                >
+                  <HiX size={18} />
+                </motion.button>
+              </div>
+
+              {/* Drawer Body */}
+              <div className="flex-1 overflow-y-auto p-4">
+                {AuctionSideFilter && (
+                  <AuctionSideFilter
+                    variant="live"
+                    onApply={(appliedFilters) => {
+                      setSidebarFilters(appliedFilters);
+                      setMobileFilterOpen(false);
+                    }}
+                  />
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ====== Auction Footer ======= */}
+      {AuctionBottomFeaturesBar && <AuctionBottomFeaturesBar />}
     </section>
   )
 }

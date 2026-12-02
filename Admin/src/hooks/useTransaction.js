@@ -14,10 +14,11 @@ export const useGetAllTransactions = (filters = {}) => {
         sortBy = 'newest',
         startDate = '',
         endDate = '',
+        sellerId = ''
     } = filters;
 
     return useQuery({
-        queryKey: ['adminTransactions', page, limit, search, status, kind, sortBy, startDate, endDate],
+        queryKey: ['adminTransactions', page, limit, search, status, kind, sortBy, startDate, endDate, sellerId],
         queryFn: async () => {
 
             const params = { page, limit, sortBy };
@@ -27,6 +28,7 @@ export const useGetAllTransactions = (filters = {}) => {
             if (kind) params.saleType = kind;
             if (startDate) params.startDate = startDate;
             if (endDate) params.endDate = endDate;
+            if (sellerId) params.sellerId = sellerId;
 
             const res = await API.get('/admin/get-all-transactions', { params });
             return res.data;

@@ -1,7 +1,6 @@
 
 import React, { useState } from 'react';
 import { Download, BadgeCheck, Gavel } from 'lucide-react';
-import { vehicles } from '../../Data';
 
 import BuyerMyBidsFilter from './BuyerMyBidsFilter';
 import { useGetMyBids } from '../../../hook/useBid';
@@ -27,9 +26,25 @@ export const getAuctionStatusStyle = (status) => {
         case 'canceled':
             return 'text-gray-500';
 
+        case 'pending_payment':
+            return 'text-amber-600';
+
         default:
             return 'text-[#0B1E3D]';
     }
+};
+
+const formatAuctionStatus = (s) =>
+    s === 'reserve-not-met' ? 'Reserve Not Met'
+        : s === 'pending_payment' ? 'Payment Pending'
+            : s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ')
+                : 'N/A';
+
+const PAYMENT_META = {
+    pending_payment: { label: 'Payment Pending', cls: 'bg-amber-100 text-amber-700' },
+    paid: { label: 'Paid', cls: 'bg-green-100 text-green-600' },
+    expired: { label: 'Expired', cls: 'bg-red-100 text-red-600' },
+    canceled: { label: 'Canceled', cls: 'bg-gray-100 text-gray-600' },
 };
 
 function BuyerMyBids({ setCurrentPage, setSelectedBidId, setPreviousPage }) {
@@ -41,6 +56,8 @@ function BuyerMyBids({ setCurrentPage, setSelectedBidId, setPreviousPage }) {
 
     const totalPages = myBids?.pagination?.totalPages || 1;
     const limit = 10;
+
+    const showPayment = activeTab === 'won';
 
     const tabs = [
         { key: 'all', label: 'All', count: myBids?.tabCounts?.all || 0 },
@@ -96,351 +113,329 @@ function BuyerMyBids({ setCurrentPage, setSelectedBidId, setPreviousPage }) {
                 </button>
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+            {/* table */}
+            <div className='w-full'>
+                <p className="text-[12px] md:text-sm text-slate-500 font-medium pb-5">
+                    Showing {(page - 1) * limit + 1} – {Math.min(page * limit, myBids?.pagination?.totalCount || 0)} of {myBids?.pagination?.totalCount || 0} bids
+                </p>
 
-                {/* left */}
-                <div className="lg:col-span-8">
+                <div className="w-full overflow-x-auto bg-white border border-gray-200 rounded-lg">
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="text-xs text-gray-800 uppercase bg-gray-100 border-b border-gray-200">
+                                <th className="px-6 py-4 font-medium min-w-35">Bid ID</th>
+                                <th className="px-6 py-4 font-medium min-w-80">Vehicle Details</th>
+                                <th className="px-6 py-4 font-medium min-w-60">Auction Info</th>
+                                <th className="px-6 py-4 font-medium min-w-40">My Bids</th>
+                                <th className="px-6 py-4 font-medium min-w-50">Status</th>
+                                {showPayment && <th className="px-6 py-4 font-medium min-w-40">Payment</th>}
+                                <th className="px-6 py-4 font-medium min-w-45">Time Left</th>
+                                <th className="px-6 py-4 font-medium  min-w-40">Actions</th>
+                            </tr>
+                        </thead>
 
-                    <div className='w-full'>
+                        <tbody
+                            className={`divide-y divide-gray-100 transition-opacity ${isPlaceholderData
+                                ? 'opacity-50 pointer-events-none'
+                                : ''
+                                }`}
+                        >
+                            {myBids?.bids?.length > 0 ? (
+                                myBids.bids.map((bid, index) => (
+                                    <tr
+                                        key={bid._id || index}
+                                        className="hover:bg-gray-50"
+                                    >
+                                        {/* bid id */}
+                                        <td className="px-6 py-4 text-sm text-gray-600">
+                                            {bid.bidId || '—'}
+                                        </td>
 
-                        <p className="text-[12px] md:text-sm text-slate-500 font-medium pb-5">
-                            Showing {(page - 1) * limit + 1} – {Math.min(page * limit, myBids?.pagination?.totalCount || 0)} of {myBids?.pagination?.totalCount || 0} bids
-                        </p>
+                                        {/* Vehicle Details */}
+                                        <td className="px-6 py-4 flex items-center gap-4">
+                                            <img
+                                                src={bid.vehicleId?.images?.[0]?.url || '/placeholder-car.jpg'}
+                                                alt={bid.vehicleId?.model || 'Vehicle'}
+                                                className="w-20 h-14 object-cover rounded"
+                                            />
 
-                        {/* table */}
-                        <div className="w-full overflow-x-auto bg-white border border-gray-200 rounded-lg">
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="text-xs text-gray-800 uppercase bg-gray-100 border-b border-gray-200">
-                                        <th className="px-6 py-4 font-medium min-w-35">Bid ID</th>
-                                        <th className="px-6 py-4 font-medium min-w-80">Vehicle Details</th>
-                                        <th className="px-6 py-4 font-medium min-w-60">Auction Info</th>
-                                        <th className="px-6 py-4 font-medium min-w-55">My Bids</th>
-                                        <th className="px-6 py-4 font-medium min-w-40">Status</th>
-                                        <th className="px-6 py-4 font-medium min-w-45">Time Left</th>
-                                        <th className="px-6 py-4 font-medium  min-w-40">Actions</th>
-                                    </tr>
-                                </thead>
+                                            <div>
+                                                <h3 className="font-bold text-[#0B1E3D] text-sm">
+                                                    {bid.vehicleId?.year || '—'}{' '}
+                                                    {bid.vehicleId?.make || ''}{' '}
+                                                    {bid.vehicleId?.model || ''}
+                                                </h3>
 
-                                <tbody
-                                    className={`divide-y divide-gray-100 transition-opacity ${isPlaceholderData
-                                        ? 'opacity-50 pointer-events-none'
-                                        : ''
-                                        }`}
-                                >
-                                    {myBids?.bids?.length > 0 ? (
-                                        myBids.bids.map((bid, index) => (
-                                            <tr
-                                                key={bid._id || index}
-                                                className="hover:bg-gray-50"
-                                            >
-                                                {/* bid id */}
-                                                <td className="px-6 py-4 text-sm text-gray-600">
-                                                    {bid.bidId || '—'}
-                                                </td>
+                                                <p className="text-xs text-gray-500">
+                                                    Listing ID: {bid.vehicleId?.listingId || '—'}
+                                                </p>
 
-                                                {/* Vehicle Details */}
-                                                <td className="px-6 py-4 flex items-center gap-4">
-                                                    <img
-                                                        src={bid.vehicleId?.images?.[0]?.url || '/placeholder-car.jpg'}
-                                                        alt={bid.vehicleId?.model || 'Vehicle'}
-                                                        className="w-20 h-14 object-cover rounded"
+                                                <p className="text-xs text-gray-700">
+                                                    {bid.vehicleId?.mileage || '—'} KM •{' '}
+                                                    {bid.vehicleId?.transmission || '—'} •{' '}
+                                                    {bid.vehicleId?.fuelType || '—'}
+                                                </p>
+                                            </div>
+                                        </td>
+
+                                        {/* Auction Info */}
+                                        <td className="px-6 py-4 text-sm text-[#0B1E3D]">
+                                            <p className="font-semibold flex items-center gap-1">
+                                                {bid.vehicleId?.sellerId?.businessName || '—'}
+
+                                                {bid.vehicleId?.sellerId?.businessName && (
+                                                    <BadgeCheck
+                                                        className="text-blue-600"
+                                                        size={16}
+                                                        fill="#2563eb"
+                                                        stroke="white"
                                                     />
+                                                )}
+                                            </p>
 
-                                                    <div>
-                                                        <h3 className="font-bold text-[#0B1E3D] text-sm">
-                                                            {bid.vehicleId?.year || '—'}{' '}
-                                                            {bid.vehicleId?.make || ''}{' '}
-                                                            {bid.vehicleId?.model || ''}
-                                                        </h3>
+                                            <p className="text-xs text-gray-500">
+                                                {bid.vehicleId?.emirate || '—'}{' '}
+                                                {bid.vehicleId?.city || ''}
+                                            </p>
 
-                                                        <p className="text-xs text-gray-500">
-                                                            Listing ID: {bid.vehicleId?.listingId || '—'}
-                                                        </p>
+                                            <p className="text-xs text-gray-500">
+                                                Seller since{' '}
+                                                {bid.vehicleId?.sellerId?.createdAt
+                                                    ? new Date(
+                                                        bid.vehicleId.sellerId.createdAt
+                                                    ).toLocaleDateString('en-US', {
+                                                        month: 'short',
+                                                        year: 'numeric',
+                                                        timeZone: 'Asia/Dubai',
+                                                    })
+                                                    : '—'}
+                                            </p>
+                                        </td>
 
-                                                        <p className="text-xs text-gray-700">
-                                                            {bid.vehicleId?.mileage || '—'} KM •{' '}
-                                                            {bid.vehicleId?.transmission || '—'} •{' '}
-                                                            {bid.vehicleId?.fuelType || '—'}
-                                                        </p>
-                                                    </div>
-                                                </td>
+                                        {/* My Bid */}
+                                        <td className="px-6 py-4 text-sm">
+                                            <p className="text-[12px] text-gray-500 mt-1">
+                                                My Bid
+                                            </p>
 
-                                                {/* Auction Info */}
-                                                <td className="px-6 py-4 text-sm text-[#0B1E3D]">
-                                                    <p className="font-semibold flex items-center gap-1">
-                                                        {bid.vehicleId?.sellerId?.businessName || '—'}
+                                            <p
+                                                className={`text-sm font-bold ${bid.status === 'won'
+                                                    ? 'text-green-600'
+                                                    : 'text-[#0B1E3D]'
+                                                    }`}
+                                            >
+                                                AED {bid.amount?.toLocaleString() || '0'}
+                                            </p>
 
-                                                        {bid.vehicleId?.sellerId?.businessName && (
-                                                            <BadgeCheck
-                                                                className="text-blue-600"
-                                                                size={16}
-                                                                fill="#2563eb"
-                                                                stroke="white"
-                                                            />
-                                                        )}
-                                                    </p>
+                                            {bid.status === 'outbid' && (
+                                                <p className="text-[12px] text-amber-600 font-medium mt-1">
+                                                    Current Highest: AED{' '}
+                                                    {bid.vehicleId?.currentBid?.toLocaleString() || '0'}
+                                                </p>
+                                            )}
+                                        </td>
 
-                                                    <p className="text-xs text-gray-500">
-                                                        {bid.vehicleId?.emirate || '—'}{' '}
-                                                        {bid.vehicleId?.city || ''}
-                                                    </p>
+                                        {/* Status */}
+                                        <td className="px-6 py-4">
+                                            <span
+                                                className={`inline-flex px-2 py-1 rounded-md text-[11px] font-semibold
+                                                            ${bid.status === 'active'
+                                                        ? (bid.vehicleId?.auctionStatus === 'pending_payment' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-600')
+                                                        : bid.status === 'outbid'
+                                                            ? 'bg-red-100 text-red-600'
+                                                            : bid.status === 'won'
+                                                                ? 'bg-green-100 text-green-600'
+                                                                : bid.status === 'withdrawn'
+                                                                    ? 'bg-orange-100 text-orange-700'
+                                                                    : bid.status === 'canceled'
+                                                                        ? 'bg-gray-100 text-gray-600'
+                                                                        : 'bg-gray-100 text-gray-500'
+                                                    }`}
+                                            >
+                                                {bid.status === 'active'
+                                                    ? (bid.vehicleId?.auctionStatus === 'pending_payment' ? 'Won · Payment Pending' : 'Highest Bid')
+                                                    : bid.status === 'outbid'
+                                                        ? 'Outbid'
+                                                        : bid.status === 'won'
+                                                            ? 'Won'
+                                                            : bid.status === 'withdrawn'
+                                                                ? 'Withdrawn'
+                                                                : bid.status === 'canceled'
+                                                                    ? 'Canceled'
+                                                                    : bid.status || 'N/A'}
+                                            </span>
+                                        </td>
 
-                                                    <p className="text-xs text-gray-500">
-                                                        Seller since{' '}
-                                                        {bid.vehicleId?.sellerId?.createdAt
-                                                            ? new Date(
-                                                                bid.vehicleId.sellerId.createdAt
+                                        {/* payment  */}
+                                        {showPayment && (
+                                            <td className="px-6 py-4">
+                                                {bid.order ? (
+                                                    <>
+                                                        <span className={`inline-flex px-2 py-1 rounded-md text-[11px] font-semibold ${PAYMENT_META[bid.order.status]?.cls || 'bg-gray-100 text-gray-500'}`}>
+                                                            {PAYMENT_META[bid.order.status]?.label || bid.order.status}
+                                                        </span>
+                                                        <p className="text-[11px] text-gray-500 mt-1">{bid.order.orderId}</p>
+                                                    </>
+                                                ) : (
+                                                    <span className="text-xs text-gray-400">—</span>
+                                                )}
+                                            </td>
+                                        )}
+
+                                        {/* Time Left */}
+                                        <td className="px-6 py-4">
+                                            <div>
+                                                <p className={`text-xs font-semibold ${getAuctionStatusStyle(bid.vehicleId?.auctionStatus)}`}>
+                                                    {formatAuctionStatus(bid.vehicleId?.auctionStatus)}
+                                                </p>
+
+                                                {bid.vehicleId?.auctionEndDateTime ? (
+                                                    <>
+                                                        <p className="text-[12px] text-gray-700 mt-1">
+                                                            {new Date(
+                                                                bid.vehicleId.auctionEndDateTime
                                                             ).toLocaleDateString('en-US', {
                                                                 month: 'short',
+                                                                day: 'numeric',
                                                                 year: 'numeric',
                                                                 timeZone: 'Asia/Dubai',
-                                                            })
-                                                            : '—'}
-                                                    </p>
-                                                </td>
-
-                                                {/* My Bid */}
-                                                <td className="px-6 py-4 text-sm">
-                                                    <p className="text-[12px] text-gray-500 mt-1">
-                                                        My Bid
-                                                    </p>
-
-                                                    <p
-                                                        className={`text-sm font-bold ${bid.status === 'won'
-                                                            ? 'text-green-600'
-                                                            : 'text-[#0B1E3D]'
-                                                            }`}
-                                                    >
-                                                        AED {bid.amount?.toLocaleString() || '0'}
-                                                    </p>
-
-                                                    <p className="text-[12px] text-gray-500">
-                                                        Reserve: AED{' '}
-                                                        {bid.vehicleId?.reservePrice?.toLocaleString() || '0'}
-                                                    </p>
-
-                                                    {bid.status === 'outbid' && (
-                                                        <p className="text-[12px] text-amber-600 font-medium mt-1">
-                                                            Current Highest: AED{' '}
-                                                            {bid.vehicleId?.currentBid?.toLocaleString() || '0'}
-                                                        </p>
-                                                    )}
-                                                </td>
-
-                                                {/* Status */}
-                                                <td className="px-6 py-4">
-                                                    <span
-                                                        className={`inline-flex px-2 py-1 rounded-md text-[11px] font-semibold
-                            ${bid.status === 'active'
-                                                                ? 'bg-green-100 text-green-600'
-                                                                : bid.status === 'outbid'
-                                                                    ? 'bg-red-100 text-red-600'
-                                                                    : bid.status === 'won'
-                                                                        ? 'bg-green-100 text-green-600'
-                                                                        : bid.status === 'withdrawn'
-                                                                            ? 'bg-orange-100 text-orange-700'
-                                                                            : bid.status === 'canceled'
-                                                                                ? 'bg-gray-100 text-gray-600'
-                                                                                : 'bg-gray-100 text-gray-500'
-                                                            }`}
-                                                    >
-                                                        {bid.status === 'active'
-                                                            ? 'Highest Bid'
-                                                            : bid.status === 'outbid'
-                                                                ? 'Outbid'
-                                                                : bid.status === 'won'
-                                                                    ? 'Won'
-                                                                    : bid.status === 'withdrawn'
-                                                                        ? 'Withdrawn'
-                                                                        : bid.status === 'canceled'
-                                                                            ? 'Canceled'
-                                                                            : bid.status || 'N/A'}
-                                                    </span>
-                                                </td>
-
-                                                {/* Time Left */}
-                                                <td className="px-6 py-4">
-                                                    <div>
-                                                        <p
-                                                            className={`text-xs font-semibold ${getAuctionStatusStyle(
-                                                                bid.vehicleId?.auctionStatus
-                                                            )}`}
-                                                        >
-                                                            {bid.vehicleId?.auctionStatus === 'reserve-not-met'
-                                                                ? 'Reserve Not Met'
-                                                                : bid.vehicleId?.auctionStatus
-                                                                    ? bid.vehicleId.auctionStatus
-                                                                        .charAt(0)
-                                                                        .toUpperCase() +
-                                                                    bid.vehicleId.auctionStatus.slice(1)
-                                                                    : 'N/A'}
+                                                            })}
                                                         </p>
 
-                                                        {bid.vehicleId?.auctionEndDateTime ? (
-                                                            <>
-                                                                <p className="text-[12px] text-gray-700 mt-1">
-                                                                    {new Date(
-                                                                        bid.vehicleId.auctionEndDateTime
-                                                                    ).toLocaleDateString('en-US', {
-                                                                        month: 'short',
-                                                                        day: 'numeric',
-                                                                        year: 'numeric',
-                                                                        timeZone: 'Asia/Dubai',
-                                                                    })}
-                                                                </p>
+                                                        <p className="text-[12px] text-gray-500">
+                                                            {new Date(
+                                                                bid.vehicleId.auctionEndDateTime
+                                                            ).toLocaleTimeString('en-US', {
+                                                                hour: '2-digit',
+                                                                minute: '2-digit',
+                                                                timeZone: 'Asia/Dubai',
+                                                            })}
+                                                        </p>
+                                                    </>
+                                                ) : (
+                                                    <p className="text-[12px] text-gray-400 mt-1">
+                                                        No end time
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </td>
 
-                                                                <p className="text-[12px] text-gray-500">
-                                                                    {new Date(
-                                                                        bid.vehicleId.auctionEndDateTime
-                                                                    ).toLocaleTimeString('en-US', {
-                                                                        hour: '2-digit',
-                                                                        minute: '2-digit',
-                                                                        timeZone: 'Asia/Dubai',
-                                                                    })}
-                                                                </p>
-                                                            </>
-                                                        ) : (
-                                                            <p className="text-[12px] text-gray-400 mt-1">
-                                                                No end time
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </td>
-
-                                                {/* Actions */}
-                                                <td className="px-6 py-2">
-                                                    <button
-                                                        onClick={() => {
-                                                            setSelectedBidId(bid._id);
-                                                            setCurrentPage('bids-detail')
-                                                        }}
-                                                        className="inline-flex items-center justify-center px-3.5 py-2 text-[12px] md:text-[13px] font-semibold text-[#D97706] bg-[#D97706]/5 border border-[#D97706]/30 rounded-lg hover:bg-[#D97706] hover:text-white hover:border-[#D97706] transition-all duration-200 active:scale-95 whitespace-nowrap"
-                                                    >
-                                                        View Auction
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    ) : (
-                                        <tr>
-                                            <td
-                                                colSpan={7}
-                                                className="px-6 py-16 text-center"
+                                        {/* Actions */}
+                                        <td className="px-6 py-2">
+                                            <button
+                                                onClick={() => {
+                                                    setSelectedBidId(bid._id);
+                                                    setCurrentPage('bids-detail')
+                                                }}
+                                                className="inline-flex items-center justify-center px-3.5 py-2 text-[12px] md:text-[13px] font-semibold text-[#D97706] bg-[#D97706]/5 border border-[#D97706]/30 rounded-lg hover:bg-[#D97706] hover:text-white hover:border-[#D97706] transition-all duration-200 active:scale-95 whitespace-nowrap"
                                             >
-                                                <div className="flex flex-col items-center justify-center">
-                                                    <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-3">
-                                                        <Gavel
-                                                            size={22}
-                                                            className="text-slate-400"
-                                                        />
-                                                    </div>
+                                                View Auction
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td
+                                        colSpan={showPayment ? 8 : 7}
+                                        className="px-6 py-16 text-center">
+                                        <div className="flex flex-col items-center justify-center">
+                                            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+                                                <Gavel
+                                                    size={22}
+                                                    className="text-slate-400"
+                                                />
+                                            </div>
+                                            <h3 className="text-sm font-semibold text-[#0B1E3D]">No bids found</h3>
+                                            <p className="text-xs text-slate-500 mt-1">You don't have any bids matching the selected tab filter.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
-                                                    <h3 className="text-sm font-semibold text-[#0B1E3D]">
-                                                        No bids found
-                                                    </h3>
+            {/* Pagination */}
+            {totalPages > 1 && (
+                <div className="flex items-center justify-between gap-4 px-5 py-4 mt-5 ">
+                    <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+                        <span>Page</span>
 
-                                                    <p className="text-xs text-slate-500 mt-1">
-                                                        You don't have any bids matching the selected tab filter.
-                                                    </p>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                        <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-lg bg-slate-50 border border-slate-100 font-bold text-[#0B1E3D]">
+                            {page}
+                        </span>
+
+                        <span>of</span>
+
+                        <span className="font-semibold text-[#0B1E3D]">
+                            {totalPages}
+                        </span>
                     </div>
 
                     {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-between gap-4 px-5 py-4 mt-5 ">
-                            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
-                                <span>Page</span>
+                    <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
+                        <button
+                            type="button"
+                            onClick={() => setPage((p) => p - 1)}
+                            disabled={page === 1}
+                            className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
+                        >
+                            Previous
+                        </button>
 
-                                <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-lg bg-slate-50 border border-slate-100 font-bold text-[#0B1E3D]">
-                                    {page}
-                                </span>
-
-                                <span>of</span>
-
-                                <span className="font-semibold text-[#0B1E3D]">
-                                    {totalPages}
-                                </span>
-                            </div>
-
-                            {/* Pagination */}
-                            <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => p - 1)}
-                                    disabled={page === 1}
-                                    className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                                >
-                                    Previous
-                                </button>
-
-                                <div className="flex items-center gap-1">
-                                    {getPaginationRange(page, totalPages).map((num, idx) =>
-                                        num === "..." ? (
-                                            <span
-                                                key={`dot-${idx}`}
-                                                className=" w-8 h-9 flex items-center justify-center text-xs font-semibold text-slate-400"
-                                            >
-                                                ...
-                                            </span>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                key={num}
-                                                onClick={() => setPage(num)}
-                                                className={` w-9 h-9 flex items-center justify-center rounded-lg text-xs font-bold border transition-all duration-200
+                        <div className="flex items-center gap-1">
+                            {getPaginationRange(page, totalPages).map((num, idx) =>
+                                num === "..." ? (
+                                    <span
+                                        key={`dot-${idx}`}
+                                        className=" w-8 h-9 flex items-center justify-center text-xs font-semibold text-slate-400"
+                                    >
+                                        ...
+                                    </span>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        key={num}
+                                        onClick={() => setPage(num)}
+                                        className={` w-9 h-9 flex items-center justify-center rounded-lg text-xs font-bold border transition-all duration-200
                                                                                                                                     ${page === num
-                                                        ? "bg-[#0B1E3D] text-white border-[#0B1E3D] shadow-md shadow-slate-200 scale-[1.02]"
-                                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-[#0B1E3D] hover:text-[#0B1E3D]"
-                                                    }`}
-                                            >
-                                                {num}
-                                            </button>
-                                        )
-                                    )}
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => p + 1)}
-                                    disabled={page === totalPages}
-                                    className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                                >
-                                    Next
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {/* right */}
-                <div className="lg:col-span-4 flex flex-col gap-6">
-
-                    {/* filter side bar */}
-                    <BuyerMyBidsFilter />
-
-                    {/* about card */}
-                    <div className="bg-white border border-slate-100 rounded-xl p-6 flex items-start gap-4 shadow-sm">
-                        <div className="p-3 bg-amber-50 rounded-lg shrink-0">
-                            <Gavel className="text-[#D97706] w-6 h-6" />
+                                                ? "bg-[#0B1E3D] text-white border-[#0B1E3D] shadow-md shadow-slate-200 scale-[1.02]"
+                                                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-[#0B1E3D] hover:text-[#0B1E3D]"
+                                            }`}
+                                    >
+                                        {num}
+                                    </button>
+                                )
+                            )}
                         </div>
 
-                        <div>
-                            <h2 className="text-lg font-bold text-[#0B1E3D] mb-1">About Bids</h2>
-                            <p className="text-sm text-slate-500 leading-relaxed font-semibold">
-                                Here you can track all your active bids, check if you are the highest bidder,
-                                and manage your participation in auctions.
-                            </p>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setPage((p) => p + 1)}
+                            disabled={page === totalPages}
+                            className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
+                        >
+                            Next
+                        </button>
                     </div>
                 </div>
+            )}
 
+            {/* about card */}
+            <div className="bg-white border border-slate-100 rounded-xl p-6 flex items-start gap-4 shadow-sm">
+                <div className="p-3 bg-amber-50 rounded-lg shrink-0">
+                    <Gavel className="text-[#D97706] w-6 h-6" />
+                </div>
+
+                <div>
+                    <h2 className="text-lg font-bold text-[#0B1E3D] mb-1">About Bids</h2>
+                    <p className="text-sm text-slate-500 leading-relaxed font-semibold">
+                        Here you can track all your active bids, check if you are the highest bidder,
+                        and manage your participation in auctions.
+                    </p>
+                </div>
             </div>
         </div>
     )

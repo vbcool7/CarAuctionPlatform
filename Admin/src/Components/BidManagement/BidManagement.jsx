@@ -5,9 +5,11 @@ import SearchBar from '../SharedComponents/SearchBar';
 import FilterDropdown from '../SharedComponents/FilterDropdown';
 import SummaryDonutCard from '../SharedComponents/SummaryDonutCard';
 import DateRangePicker from '../SharedComponents/DateRangePicker';
+import { motion } from 'framer-motion'
 
 import { useGetAllBids, useGetBidStats, useGetTopBidders } from '../../hooks/useBid';
 import { getPaginationRange } from '../utils/getPaginationRange'
+import Pagination from '../SharedComponents/Pagination';
 
 // tabs
 const tabs = [
@@ -506,72 +508,11 @@ function BidManagement({ setCurrentPage, setSelectedBidId }) {
                     </div>
 
                     {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-between gap-4 px-6 py-4 border-t border-slate-200 bg-white">
-
-                            {/* Page Info */}
-                            <p className="hidden sm:block text-xs text-slate-500">
-                                Page <span className="font-semibold text-[#0B1E3D]">{page}</span> of{" "}
-                                <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
-                            </p>
-
-                            {/* Pagination */}
-                            <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-
-                                {/* Previous */}
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => p - 1)}
-                                    disabled={page === 1}
-                                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600
-                                    hover:bg-slate-50 hover:border-slate-300
-                                    disabled:opacity-40 disabled:cursor-not-allowed
-                                    transition-all"
-                                >
-                                    Previous
-                                </button>
-
-                                {/* Page Numbers */}
-                                {getPaginationRange(page, totalPages).map((num, idx) =>
-                                    num === "..." ? (
-                                        <span
-                                            key={`dot-${idx}`}
-                                            className="px-2 py-1.5 text-xs font-medium text-slate-400"
-                                        >
-                                            ...
-                                        </span>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            key={num}
-                                            onClick={() => setPage(num)}
-                                            className={`min-w-8 h-8 px-2 rounded-lg text-xs font-semibold border transition-all
-                                                ${page === num
-                                                    ? "bg-[#D97706] text-white border-[#D97706] shadow-sm"
-                                                    : "bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-[#D97706] hover:border-amber-200"
-                                                }`}
-                                        >
-                                            {num}
-                                        </button>
-                                    )
-                                )}
-
-                                {/* Next */}
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => p + 1)}
-                                    disabled={page === totalPages}
-                                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600
-                                    hover:bg-slate-50 hover:border-slate-300
-                                    disabled:opacity-40 disabled:cursor-not-allowed
-                                    transition-all"
-                                >
-                                    Next
-                                </button>
-
-                            </div>
-                        </div>
-                    )}
+                    <Pagination
+                        page={page}
+                        totalPages={totalPages}
+                        setPage={setPage}
+                    />
                 </div>
 
                 {/* right side - section */}

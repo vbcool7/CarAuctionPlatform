@@ -85,7 +85,7 @@ const FormInputFields = ({ label, name, value, onChange, type = "text", placehol
                         {options.map((item) => (
                             <option
                                 key={item.value || item}
-                                value={item.value || item}
+                                value={item.value ?? item}
                                 className="text-[#0B1E3D]"
                             >
                                 {item.label || item}

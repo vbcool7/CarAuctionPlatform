@@ -1,10 +1,13 @@
 
-import React, { createContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useEffect, useState } from "react";
 import { ArrowLeft, Upload, X, FileText, Image as ImageIcon } from "lucide-react";
 import { toast } from "react-toastify";
 
 import FormInputFields from '../../SellerRegistration/FormInputFields';
+import { makeLabel } from '../../../utils/makeLabels';
+import { MOTORCYCLE_SKIP, CAR_MAKES, BIKE_MAKES } from "../../../utils/vehicleConstants";
 import { canSellerEdit, sellerEditBlockedMessage } from "../../../utils/vehicleRules";
+
 import { useSellerEditVehicle, useVehicleDetail } from "../../../hook/useVehicle";
 
 // formatter
@@ -21,7 +24,10 @@ const FieldContext = createContext(null);
 
 const Field = ({ name, label, type = "text", options, required = false, disabled = false, placeholder, format = false }) => {
 
-    const { formData, handleChange, canEdit } = React.useContext(FieldContext);
+    const { formData, handleChange, canEdit, isBike } = React.useContext(FieldContext);
+
+    if (isBike && (name === "bodyType" || MOTORCYCLE_SKIP.includes(name))) return null;
+
     const value = formData[name] ?? "";
 
     const opts =
@@ -126,6 +132,16 @@ const colorOptions = [
     { label: "Orange", value: "orange" },
     { label: "Yellow", value: "yellow" },
     { label: "Purple", value: "purple" },
+    { label: "Charcoal", value: "charcoal" },
+    { label: "Navy", value: "navy" },
+    { label: "Maroon", value: "maroon" },
+    { label: "Burgundy", value: "burgundy" },
+    { label: "Bronze", value: "bronze" },
+    { label: "Champagne", value: "champagne" },
+    { label: "Cream", value: "cream" },
+    { label: "Pearl White", value: "pearl_white" },
+    { label: "Metallic Grey", value: "metallic_grey" },
+    { label: "Matte Black", value: "matte_black" },
     { label: "Other", value: "other" },
 ];
 
@@ -138,6 +154,12 @@ const interiorColorOptions = [
     { label: "Tan", value: "tan" },
     { label: "Red", value: "red" },
     { label: "Blue", value: "blue" },
+    { label: "Cream", value: "cream" },
+    { label: "Burgundy", value: "burgundy" },
+    { label: "Camel", value: "camel" },
+    { label: "Ivory", value: "ivory" },
+    { label: "Charcoal", value: "charcoal" },
+    { label: "Two Tone", value: "two_tone" },
     { label: "Other", value: "other" },
 ];
 
@@ -222,56 +244,12 @@ const navigationOptions = [
 
 const getInitialFormData = (vehicle) => {
     const fields = [
-        "vin",
-        "vehicleType",
-        "make",
-        "model",
-        "year",
-        "trim",
-        "bodyType",
-        "mileage",
-        "transmission",
-        "fuelType",
-        "drivetrain",
-        "exteriorColor",
-        "interiorColor",
-        "vehicleDescription",
-        "country",
-        "emirate",
-        "city",
-        "zipCode",
-        "titleStatus",
-        "accidentHistory",
-        "overallCondition",
-        "mechanicalCondition",
-        "interiorCondition",
-        "exteriorCondition",
-        "doors",
-        "seats",
-        "engineSize",
-        "cylinders",
-        "keyType",
-        "additionalFeatures",
-        "numberOfKeys",
-        "repainted",
-        "smokeOdor",
-        "petFriendly",
-        "paintType",
-        "glassCondition",
-        "tiresCondition",
-        "tireBrand",
-        "tireSize",
-        "seatMaterial",
-        "sunroof",
-        "acHeater",
-        "audioSystem",
-        "navigation",
-        "powerWindows",
-        "powerLocks",
-        "additionalNotes",
-        "buyNowPrice",
-        "startingBidPrice",
-        "reservePrice",
+        "vin", "vehicleType", "make", "model", "year", "trim", "bodyType", "mileage", "transmission", "fuelType",
+        "drivetrain", "exteriorColor", "interiorColor", "vehicleDescription", "country", "emirate", "city", "zipCode", "titleStatus",
+        "accidentHistory", "overallCondition", "mechanicalCondition", "interiorCondition", "exteriorCondition", "doors",
+        "seats", "engineSize", "cylinders", "keyType", "additionalFeatures", "numberOfKeys", "repainted", "smokeOdor", "petFriendly",
+        "paintType", "glassCondition", "tiresCondition", "tireBrand", "tireSize", "seatMaterial", "sunroof", "acHeater", "audioSystem",
+        "navigation", "powerWindows", "powerLocks", "additionalNotes", "buyNowPrice", "startingBidPrice", "reservePrice"
     ];
 
     const data = {};
@@ -289,6 +267,13 @@ function EditVehicle({ vehicleId, setCurrentPage }) {
     const { mutate: sellerEditVehicle, isPending: isEditing } = useSellerEditVehicle();
 
     const vehicle = data?.data;
+    const isBike = vehicle?.vehicleType === "motorcycle";
+    const makeOptions = isBike ? BIKE_MAKES : CAR_MAKES;
+
+    // bike <-> car type change not allowed 
+    const typeOptions = vehicleTypeOptions.filter((o) =>
+        isBike ? o.value === "motorcycle" : o.value !== "motorcycle"
+    );
 
     const [activeTab, setActiveTab] = useState("vehicle");
     const [formData, setFormData] = useState({});
@@ -437,6 +422,7 @@ function EditVehicle({ vehicleId, setCurrentPage }) {
 
         Object.entries(formData).forEach(([key, value]) => {
             if (key === "vin" && !canEditVin) return;
+            if (isBike && (key === "bodyType" || MOTORCYCLE_SKIP.includes(key))) return;
             if (value !== undefined && value !== null) form.append(key, value);
         });
 
@@ -505,7 +491,7 @@ function EditVehicle({ vehicleId, setCurrentPage }) {
     }
 
     return (
-        <FieldContext.Provider value={{ formData, handleChange, canEdit, }}>
+        <FieldContext.Provider value={{ formData, handleChange, canEdit, isBike }}>
             <div className="pb-6">
 
                 {/* Header */}
@@ -521,10 +507,9 @@ function EditVehicle({ vehicleId, setCurrentPage }) {
 
                     <div>
                         <h2 className="text-base md:text-lg font-semibold text-[#0B1E3D]"> Edit Vehicle</h2>
-
                         <p className="text-[12px] text-gray-500 mt-0.5">
                             {vehicle.listingId || "---"} ·{" "}
-                            {formatLabel(vehicle.make)} {formatLabel(vehicle.model)}
+                            {makeLabel(vehicle.make)} {formatLabel(vehicle.model)}
                         </p>
                     </div>
                 </div>
@@ -624,11 +609,9 @@ function EditVehicle({ vehicleId, setCurrentPage }) {
                         {/* ----------------------- VEHICLE INFO ----------------------- */}
                         {activeTab === "vehicle" && (
                             <div className="p-4 md:p-6">
-
                                 <h3 className="text-sm font-semibold text-[#0B1E3D] mb-4">Vehicle Information </h3>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-
                                     <Field
                                         name="vin"
                                         label="VIN"
@@ -641,15 +624,19 @@ function EditVehicle({ vehicleId, setCurrentPage }) {
                                         name="vehicleType"
                                         label="Vehicle Type"
                                         type="select"
-                                        options={vehicleTypeOptions}
+                                        options={typeOptions}
+                                        disabled={isBike}
                                         required
                                     />
 
                                     <Field
                                         name="make"
                                         label="Make"
+                                        type="select"
+                                        options={makeOptions}
                                         required
                                     />
+
 
                                     <Field
                                         name="model"
@@ -689,7 +676,7 @@ function EditVehicle({ vehicleId, setCurrentPage }) {
 
                                     <Field
                                         name="mileage"
-                                        label="Mileage"
+                                        label="Mileage (km)"
                                         type="number"
                                         required
                                     />

@@ -3,11 +3,11 @@ import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle2, ChevronRight, FileText, XCircle, Circle, Pencil } from 'lucide-react';
 import NotesSection from '../SharedComponents/NotesSection';
 import DocumentPreviewModal from "./DocumentPreviewModal";
-import AddNoteModal from './AddNoteModal';
-import { useGetVehicleById, useReviewVehicle } from '../../hooks/useVehicle';
 import toast from 'react-hot-toast';
+import { makeLabel } from '../utils/makeLabels';
 import { formatLabel, formatDateTime } from '../utils/formatter';
 
+import { useGetVehicleById, useReviewVehicle } from '../../hooks/useVehicle';
 
 function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle }) {
 
@@ -19,29 +19,29 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
     const [pendingId, setPendingId] = useState(null);
 
     const vehicle = vehicleData?.data;
+    const isBike = vehicle?.vehicleType === 'motorcycle';
 
     const [activeTab, setActiveTab] = useState('overview');
     const [previewDoc, setPreviewDoc] = useState(null);
-    const [showAddNote, setShowAddNote] = useState(false);
 
     const vehicleStatus = vehicle?.adminStatus?.toLowerCase() || "pending";
 
     const overviewData = [
-        { label: "Make", value: vehicle?.make || "---" },
+        { label: "Make", value: makeLabel(vehicle?.make) || "---" },
         { label: "Model", value: vehicle?.model || "---" },
         { label: "Year", value: vehicle?.year || "---" },
         { label: "Trim", value: vehicle?.trim || "---" },
         { label: "Vehicle Type", value: vehicle?.vehicleType || "---" },
-        { label: "Body Type", value: vehicle?.bodyType || "---" },
+        { label: "Body Type", value: vehicle?.bodyType || "---", bikeHide: true },
         { label: "Exterior Color", value: vehicle?.exteriorColor || "---" },
-        { label: "Interior Color", value: vehicle?.interiorColor || "---" },
+        { label: "Interior Color", value: vehicle?.interiorColor || "---", bikeHide: true },
         { label: "Engine", value: vehicle?.engineSize || "---" },
         { label: "Transmission", value: vehicle?.transmission || "---" },
-        { label: "Mileage", value: vehicle?.mileage ? `${vehicle.mileage} km` : "---" },
+        { label: "Mileage", value: vehicle?.mileage ? `${Number(vehicle.mileage).toLocaleString()} km` : "---" },
         { label: "Fuel Type", value: vehicle?.fuelType || "---" },
-        { label: "Drive Type", value: vehicle?.drivetrain || "---" },
-        { label: "Doors", value: vehicle?.doors || "---" },
-        { label: "Seats", value: vehicle?.seats || "---" },
+        { label: "Drive Type", value: vehicle?.drivetrain || "---", bikeHide: true },
+        { label: "Doors", value: vehicle?.doors || "---", bikeHide: true },
+        { label: "Seats", value: vehicle?.seats || "---", bikeHide: true },
         { label: "Country", value: vehicle?.country || "---" },
         { label: "Emirate", value: vehicle?.emirate || "---" },
         { label: "City", value: vehicle?.city || "---" },
@@ -142,10 +142,12 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
             {
                 onSettled: () => setPendingId(null),
                 onSuccess: () => {
-                    setRejectModal({ open: false, vehicleId: null });
+                    setRejectModal({ open: false, vehicle: null });
                     toast.success("Vehicle rejected successfully!");
                 },
-                onError: (err) => console.error(err),
+                onError: (err) => {
+                    toast.error(err?.response?.data?.message || "Failed to reject vehicle")
+                }
             }
         );
     };
@@ -225,7 +227,7 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
                                 </p>
 
                                 <h2 className="text-lg md:text-xl font-bold text-[#0B1E3D]">
-                                    {vehicle?.year} {formatLabel(vehicle?.make)} {formatLabel(vehicle?.model)}
+                                    {vehicle?.year} {makeLabel(vehicle?.make)} {formatLabel(vehicle?.model)}
                                 </h2>
 
                                 <p className="mt-2 text-sm text-slate-500">
@@ -369,17 +371,19 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
                             <h3 className="text-[13px] font-semibold text-[#0B1E3D] my-4"> Vehicle Information </h3>
 
                             <div className="grid grid-cols-3 lg:grid-cols-5 gap-x-10 gap-y-3 md:gap-y-4">
-                                {overviewData.map((item, index) => (
-                                    <div key={index}>
-                                        <p className="text-[11px] text-gray-500">
-                                            {item.label}
-                                        </p>
+                                {overviewData
+                                    .filter((item) => !(isBike && item.bikeHide))
+                                    .map((item, index) => (
+                                        <div key={index}>
+                                            <p className="text-[11px] text-gray-500">
+                                                {item.label}
+                                            </p>
 
-                                        <p className="text-[12px] md:text-[13px] font-semibold text-[#0B1E3D] leading-5">
-                                            {formatLabel(item.value)}
-                                        </p>
-                                    </div>
-                                ))}
+                                            <p className="text-[12px] md:text-[13px] font-semibold text-[#0B1E3D] leading-5">
+                                                {formatLabel(item.value)}
+                                            </p>
+                                        </div>
+                                    ))}
                             </div>
                         </div>
                     )}
@@ -834,11 +838,10 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
             </div>
 
             {/* Action Buttons */}
-            {/* {vehicleStatus === "pending" && (
+            {vehicleStatus === "pending" && (
                 <div className="mt-6 bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
 
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-
                         <div>
                             <p className="text-sm font-semibold text-[#0B1E3D]">
                                 Review Vehicle Approval
@@ -850,9 +853,8 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
                         </div>
 
                         <div className="flex gap-3">
-
                             <button
-                                onClick={() => openRejectModal(item)}
+                                onClick={() => openRejectModal(vehicle)}
                                 className="px-5 py-2.5 border border-rose-200 bg-rose-50 text-rose-600 rounded-xl text-sm font-medium hover:bg-rose-100 transition-colors">
                                 Reject
                             </button>
@@ -862,11 +864,10 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
                                 className="px-5 py-2.5 bg-[#D97706] text-white rounded-xl text-sm font-medium hover:bg-[#B45309] transition-colors shadow-sm">
                                 Approve
                             </button>
-
                         </div>
                     </div>
                 </div>
-            )} */}
+            )}
 
             {/* reject modal - show only on pending status */}
             {rejectModal.open && (
@@ -878,7 +879,7 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
                             </h3>
 
                             <p className="text-sm font-semibold text-gray-800 leading-5">
-                                {rejectModal.vehicle?.year} {rejectModal.vehicle?.make}{" "}
+                                {rejectModal.vehicle?.year} {makeLabel(rejectModal.vehicle?.make)}{" "}
                                 {rejectModal.vehicle?.model}
                             </p>
 

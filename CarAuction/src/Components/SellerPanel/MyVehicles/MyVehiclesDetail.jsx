@@ -45,7 +45,7 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
 
     const bidValue = hasCurrentBid
         ? vehicle.currentBid
-        : vehicle.startingBid;
+        : vehicle.startingBidPrice;
 
     return (
         <div className='pb-6 space-y-6'>
@@ -191,12 +191,19 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
                                         <p className='text-sm font-medium text-[#0B1E3D]'>{vehicle.doors || '---'}</p>
                                     </div>
                                     <div>
-                                        <p className='text-xs text-gray-400'>Title Status</p>
-                                        <p className='text-sm font-medium text-[#0B1E3D]'>{formatLabel(vehicle.titleStatus?.replace("_", " ") || "---")}</p>
-                                    </div>
-                                    <div>
                                         <p className='text-xs text-gray-400'>Location</p>
                                         <p className='text-sm font-medium text-[#0B1E3D]'>{formatLabel(vehicle.city)}, {formatLabel(vehicle.emirate?.replaceAll("_", " "))}</p>
+                                    </div>
+                                    <div>
+                                        <p className='text-xs text-gray-400 mb-1'>Price Type</p>
+                                        <span
+                                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${vehicle.priceType === 'fixed_price'
+                                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                                }`}
+                                        >
+                                            {formatLabel(vehicle.priceType?.replaceAll('_', ' ') || '----')}
+                                        </span>
                                     </div>
                                 </div>
                                 <div>
@@ -230,77 +237,186 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
                         <div className='p-5'>
                             {activeTab === 'overview' && (
                                 <div className='space-y-6'>
+
+                                    {/* Vehicle Description */}
                                     <div>
                                         <h3 className='text-sm font-semibold text-[#0B1E3D] mb-2'>
                                             Vehicle Description
                                         </h3>
-
                                         <p className='text-sm text-gray-600'>
                                             {vehicle.vehicleDescription || '----'}
                                         </p>
                                     </div>
 
-                                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4'>
+                                    {/* Basic Vehicle Details */}
+                                    <div>
+                                        <h3 className='text-sm font-semibold text-[#0B1E3D] mb-4'>
+                                            Vehicle Details
+                                        </h3>
 
-                                        <div>
-                                            <p className='text-xs text-gray-400'>Title Status</p>
-                                            <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
-                                                {formatLabel(vehicle.titleStatus || '----')}
-                                            </p>
+                                        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-4 gap-x-2'>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>VIN</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D] uppercase'>
+                                                    {vehicle.vin || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Make</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {formatLabel(vehicle.make) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Model</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {formatLabel(vehicle.model) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Year</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {vehicle.year || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Trim</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {formatLabel(vehicle.trim) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Vehicle Type</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
+                                                    {formatLabel(vehicle.vehicleType) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Body Type</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
+                                                    {formatLabel(vehicle.bodyType) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Mileage</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {vehicle.mileage != null
+                                                        ? `${Number(vehicle.mileage).toLocaleString()} km`
+                                                        : '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Transmission</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
+                                                    {formatLabel(vehicle.transmission) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Fuel Type</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
+                                                    {formatLabel(vehicle.fuelType) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Drive Type</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D] uppercase'>
+                                                    {formatLabel(vehicle.drivetrain) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Engine Size</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {vehicle.engineSize || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Cylinders</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {vehicle.cylinders ?? '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Seating Capacity</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {vehicle.seats || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Doors</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {vehicle.doors || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Title Status</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
+                                                    {formatLabel(vehicle.titleStatus) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Accident History</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
+                                                    {formatLabel(vehicle.accidentHistory) || '----'}
+                                                </p>
+                                            </div>
+
                                         </div>
+                                    </div>
 
-                                        <div>
-                                            <p className='text-xs text-gray-400'>Drive Type</p>
-                                            <p className='text-sm font-medium text-[#0B1E3D] uppercase'>
-                                                {formatLabel(vehicle.drivetrain || '----')}
-                                            </p>
+                                    {/* Location Details */}
+                                    <div>
+                                        <h3 className='text-sm font-semibold text-[#0B1E3D] mb-4'>
+                                            Location Details
+                                        </h3>
+
+                                        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-4 gap-x-2'>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Country</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {formatLabel(vehicle.country) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Emirate</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {formatLabel(vehicle.emirate) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>City</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {formatLabel(vehicle.city) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Zip Code</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {vehicle.zipCode || '----'}
+                                                </p>
+                                            </div>
+
                                         </div>
-
-                                        <div>
-                                            <p className='text-xs text-gray-400'>Accident History</p>
-                                            <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
-                                                {vehicle.accidentHistory?.replaceAll('_', ' ') || '----'}
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p className='text-xs text-gray-400'>Engine</p>
-                                            <p className='text-sm font-medium text-[#0B1E3D]'>
-                                                {vehicle.engineSize || '----'}
-                                                {vehicle.cylinders && ` • ${vehicle.cylinders}-Cylinder`}
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p className='text-xs text-gray-400'>Seating Capacity</p>
-                                            <p className='text-sm font-medium text-[#0B1E3D]'>
-                                                {vehicle.seats || '----'}
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p className='text-xs text-gray-400'>Doors</p>
-                                            <p className='text-sm font-medium text-[#0B1E3D]'>
-                                                {vehicle.doors || '----'}
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p className='text-xs text-gray-400'>Location</p>
-                                            <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
-                                                {formatLabel(vehicle.city) || '----'}
-                                                {vehicle.emirate && `, ${formatLabel(vehicle.emirate)}`}
-
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p className='text-xs text-gray-400'>Vehicle Type</p>
-                                            <p className='text-sm font-medium text-[#0B1E3D] capitalize'>
-                                                {formatLabel(vehicle.vehicleType)}
-                                            </p>
-                                        </div>
-
                                     </div>
                                 </div>
                             )}
@@ -357,6 +473,13 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
 
                                         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-4 gap-x-2'>
                                             <div>
+                                                <p className='text-xs text-gray-400'>Exterior Color</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {formatLabel(vehicle.exteriorColor) || '----'}
+                                                </p>
+                                            </div>
+
+                                            <div>
                                                 <p className='text-xs text-gray-400'>Paint Type</p>
                                                 <p className='text-sm font-medium text-[#0B1E3D]'>
                                                     {formatLabel(vehicle.paintType) || '----'}
@@ -404,26 +527,22 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
                                     <div>
                                         <div className='flex items-center gap-3 mb-5'>
                                             <div className='w-1 h-5 bg-[#D97706] rounded-full'></div>
-
-                                            <h3 className='text-sm font-semibold text-[#0B1E3D]'>
-                                                Interior Details
-                                            </h3>
-
+                                            <h3 className='text-sm font-semibold text-[#0B1E3D]'>Interior Details</h3>
                                             <div className='flex-1 h-px bg-gray-200'></div>
                                         </div>
 
                                         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-4 gap-x-2'>
                                             <div>
-                                                <p className='text-xs text-gray-400'>Seat Material</p>
+                                                <p className='text-xs text-gray-400'>Interior Color</p>
                                                 <p className='text-sm font-medium text-[#0B1E3D]'>
-                                                    {formatLabel(vehicle.seatMaterial) || '----'}
+                                                    {formatLabel(vehicle.interiorColor) || '----'}
                                                 </p>
                                             </div>
 
                                             <div>
-                                                <p className='text-xs text-gray-400'>Interior Color</p>
+                                                <p className='text-xs text-gray-400'>Seat Material</p>
                                                 <p className='text-sm font-medium text-[#0B1E3D]'>
-                                                    {formatLabel(vehicle.interiorColor) || '----'}
+                                                    {formatLabel(vehicle.seatMaterial) || '----'}
                                                 </p>
                                             </div>
 
@@ -496,7 +615,7 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
                                     {vehicle.additionalNotes && (
                                         <div>
                                             <h3 className='text-sm font-semibold text-[#0B1E3D] mb-2'>Additional Notes</h3>
-                                            <p className='text-sm text-gray-600'>{vehicle.additionalNotes}</p>
+                                            <p className='text-sm text-gray-600'>{formatLabel(vehicle.additionalNotes)}</p>
                                         </div>
                                     )}
                                 </div>
@@ -507,35 +626,43 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
 
                                     {/* Pricing Details */}
                                     <div>
-                                        <h3 className='text-sm font-semibold text-[#0B1E3D] mb-4'>
-                                            Pricing Details
-                                        </h3>
-
+                                        <h3 className='text-sm font-semibold text-[#0B1E3D] mb-4'> Pricing Details</h3>
                                         <div className='grid grid-cols-1 sm:grid-cols-3 gap-y-4 gap-x-2'>
                                             <div>
-                                                <p className='text-xs text-gray-400'>Starting Bid Price</p>
+                                                <p className='text-xs text-gray-400'>Price Type</p>
                                                 <p className='text-sm font-medium text-[#0B1E3D]'>
-                                                    {formatPrice(vehicle.startingBidPrice)}
+                                                    {formatLabel(vehicle.priceType)}
                                                 </p>
                                             </div>
 
-                                            <div>
-                                                <p className='text-xs text-gray-400'>Buy Now Price</p>
-                                                <p className='text-sm font-medium text-[#0B1E3D]'>
-                                                    {vehicle.priceType === 'fixed_price'
-                                                        ? formatPrice(vehicle.buyNowPrice)
-                                                        : '----'}
-                                                </p>
-                                            </div>
+                                            {/* Fixed Price */}
+                                            {vehicle.priceType === 'fixed_price' && (
+                                                <div>
+                                                    <p className='text-xs text-gray-400'>Buy Now Price</p>
+                                                    <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                        {formatPrice(vehicle.buyNowPrice)}
+                                                    </p>
+                                                </div>
+                                            )}
 
-                                            <div>
-                                                <p className='text-xs text-gray-400'>Reserve Price</p>
-                                                <p className='text-sm font-medium text-[#0B1E3D]'>
-                                                    {vehicle.priceType === 'reserve_price'
-                                                        ? formatPrice(vehicle.reservePrice)
-                                                        : '----'}
-                                                </p>
-                                            </div>
+                                            {/* Reserve Price */}
+                                            {vehicle.priceType === 'reserve_price' && (
+                                                <>
+                                                    <div>
+                                                        <p className='text-xs text-gray-400'>Starting Bid Price</p>
+                                                        <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                            {formatPrice(vehicle.startingBidPrice)}
+                                                        </p>
+                                                    </div>
+
+                                                    <div>
+                                                        <p className='text-xs text-gray-400'>Reserve Price</p>
+                                                        <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                            {formatPrice(vehicle.reservePrice)}
+                                                        </p>
+                                                    </div>
+                                                </>
+                                            )}
                                         </div>
                                     </div>
 
@@ -554,16 +681,6 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
                                             </div>
 
                                             <div>
-                                                <p className='text-xs text-gray-400'>Auction Starts</p>
-                                                <p className='text-sm font-medium text-[#0B1E3D]'>
-                                                    {formatDateTime(
-                                                        vehicle.auctionStartDate,
-                                                        vehicle.auctionStartTime
-                                                    )}
-                                                </p>
-                                            </div>
-
-                                            <div>
                                                 <p className='text-xs text-gray-400'>Auction Duration</p>
                                                 <p className='text-sm font-medium text-[#0B1E3D]'>
                                                     {formatLabel(vehicle.auctionDuration)}
@@ -576,17 +693,37 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
                                                     {vehicle.antiSnipingExtension ?? '----'}
                                                 </p>
                                             </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Auction Starts</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {formatDateTime(
+                                                        vehicle.auctionStartDate,
+                                                        vehicle.auctionStartTime
+                                                    )}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className='text-xs text-gray-400'>Auction End Date & Time</p>
+                                                <p className='text-sm font-medium text-[#0B1E3D]'>
+                                                    {formatDateTime(vehicle.auctionEndDateTime)}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
 
                                     {/* Current / Starting Bid */}
-                                    <div className='rounded-xl border border-amber-200 bg-amber-50 p-4'>
+                                    {vehicle.priceType === 'reserve_price' && (
+                                        <div className='rounded-xl border border-amber-200 bg-amber-50 p-4'>
                                         <p className='text-xs text-gray-500'>{bidLabel}</p>
 
                                         <p className='text-lg font-bold text-[#0B1E3D]'>
-                                            {bidValue ?? "----"}
+                                            {formatPrice(bidValue) ?? "----"}
                                         </p>
                                     </div>
+                                    )}
+                                    
                                 </div>
                             )}
 
@@ -673,7 +810,6 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
 
                         </div>
                     </div>
-
                 </div>
 
                 {/* right column */}
@@ -714,39 +850,47 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
                                 </span>
                             </div>
 
-                            <div className='flex justify-between text-sm'>
-                                <span className='text-gray-500'>Starting Bid Price</span>
-                                <span className='font-medium text-[#0B1E3D]'>
-                                    {formatPrice(vehicle.startingBidPrice)}
-                                </span>
-                            </div>
+                            {/* Reserve Price Type */}
+                            {vehicle.priceType === 'reserve_price' && (
+                                <>
+                                    <div className='flex justify-between text-sm'>
+                                        <span className='text-gray-500'>Starting Bid Price</span>
+                                        <span className='font-medium text-[#0B1E3D]'>
+                                            {formatPrice(vehicle.startingBidPrice)}
+                                        </span>
+                                    </div>
 
-                            <div className='flex justify-between text-sm'>
-                                <span className='text-gray-500'>Current Bid</span>
-                                <span className='font-medium text-[#0B1E3D]'>
-                                    {vehicle.currentBid !== null && vehicle.currentBid !== undefined
-                                        ? formatPrice(vehicle.currentBid)
-                                        : '----'}
-                                </span>
-                            </div>
+                                    <div className='flex justify-between text-sm'>
+                                        <span className='text-gray-500'>Current Bid</span>
+                                        <span className='font-medium text-[#0B1E3D]'>
+                                            {vehicle.currentBid !== null && vehicle.currentBid !== undefined
+                                                ? formatPrice(vehicle.currentBid)
+                                                : '----'}
+                                        </span>
+                                    </div>
 
-                            <div className='flex justify-between text-sm'>
-                                <span className='text-gray-500'>Buy Now Price</span>
-                                <span className='font-medium text-[#0B1E3D]'>
-                                    {vehicle.buyNowPrice !== null && vehicle.buyNowPrice !== undefined
-                                        ? formatPrice(vehicle.buyNowPrice)
-                                        : '----'}
-                                </span>
-                            </div>
+                                    <div className='flex justify-between text-sm'>
+                                        <span className='text-gray-500'>Reserve Price</span>
+                                        <span className='font-medium text-[#0B1E3D]'>
+                                            {vehicle.reservePrice !== null && vehicle.reservePrice !== undefined
+                                                ? formatPrice(vehicle.reservePrice)
+                                                : '----'}
+                                        </span>
+                                    </div>
+                                </>
+                            )}
 
-                            <div className='flex justify-between text-sm'>
-                                <span className='text-gray-500'>Reserve Price</span>
-                                <span className='font-medium text-[#0B1E3D]'>
-                                    {vehicle.reservePrice !== null && vehicle.reservePrice !== undefined
-                                        ? formatPrice(vehicle.reservePrice)
-                                        : '----'}
-                                </span>
-                            </div>
+                            {/* Fixed Price Type */}
+                            {vehicle.priceType === 'fixed_price' && (
+                                <div className='flex justify-between text-sm'>
+                                    <span className='text-gray-500'>Buy Now Price</span>
+                                    <span className='font-medium text-[#0B1E3D]'>
+                                        {vehicle.buyNowPrice !== null && vehicle.buyNowPrice !== undefined
+                                            ? formatPrice(vehicle.buyNowPrice)
+                                            : '----'}
+                                    </span>
+                                </div>
+                            )}
 
                             <div className='flex justify-between text-sm'>
                                 <span className='text-gray-500'>Views</span>
@@ -758,14 +902,12 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
                             {vehicle.auctionEndDateTime && (
                                 <div className='flex justify-between text-sm'>
                                     <span className='text-gray-500'>Ends</span>
-
                                     <span className='font-medium text-[#0B1E3D]'>
-                                        {formatDateTime(
-                                            vehicle.auctionEndDateTime
-                                        )}
+                                        {formatDateTime(vehicle.auctionEndDateTime)}
                                     </span>
                                 </div>
                             )}
+
                         </div>
                     </div>
 

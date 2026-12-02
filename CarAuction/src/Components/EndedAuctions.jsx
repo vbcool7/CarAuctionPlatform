@@ -1,57 +1,246 @@
 
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HiOutlineTruck, HiViewGrid, HiViewList, HiOutlineUser, HiOutlineUserGroup, HiCamera } from 'react-icons/hi';
-import { Gavel, Truck, Users, CircleDollarSign, ChevronRight, Settings, Fuel, GitBranch, Gauge } from "lucide-react";
-import { MdOutlineMonetizationOn } from 'react-icons/md';
+import {
+    HiOutlineTruck, HiViewGrid, HiViewList, HiCamera, HiOutlineAdjustments, HiX,
+} from 'react-icons/hi';
+import { IoCarSportOutline, IoCashOutline, IoHammerOutline, IoPeopleOutline } from 'react-icons/io5';
+import { ChevronRight, Settings, Fuel, GitBranch, Gauge } from "lucide-react";
 import { PiCarFill } from 'react-icons/pi';
-import { formatDateTime, formatLabel, formatPrice } from '../utils/formatters';
-import { getPaginationRange } from './utils/getPaginationRange';
+import { HiOutlineXCircle, HiOutlineExclamationCircle, HiOutlineChartBar } from 'react-icons/hi';
+
 import AuctionBottomFeaturesBar from './SharedComponents/AuctionBottomFeaturesBar';
 import SearchBar from './SharedComponents/SearchBar';
 import FilterDropdown from './SharedComponents/FilterDropdown';
-
-import { useGetPublicAuctions } from '../hook/useAuction';
 import AuctionSideFilter from './SharedComponents/AuctionSideFilter';
+import Pagination from './Pagination';
+import { motion, AnimatePresence } from 'framer-motion';
 
-const stats = [
-    { label: "Total Ended Auctions", value: "1,842", icon: <Gavel className="text-blue-600" />, bgColor: 'bg-blue-50' },
-    { label: "Sold Vehicles", value: "1,256", icon: <Truck className="text-emerald-600" />, bgColor: 'bg-emerald-50' },
-    { label: "Happy Bidders", value: "12,845", icon: <Users className="text-purple-600" />, bgColor: 'bg-purple-50' },
-    { label: "Total Sales Value", value: "AED 220M+", icon: <CircleDollarSign className="text-orange-600" />, bgColor: 'bg-orange-50' },
-];
+import { formatDateTime, formatLabel, formatPrice } from '../utils/formatters';
+import { useGetPublicAuctions, useGetPublicAuctionStats } from '../hook/useAuction';
 
-const statisticsStats = [
-    {
-        icon: <PiCarFill className="text-green-500" size={18} />,
-        label: 'Sold Vehicles',
-        value: '1,256',
-    },
-    {
-        icon: <HiOutlineUser className="text-green-500" size={18} />,
-        label: 'Not Sold',
-        value: '486',
-    },
-    {
-        icon: <HiOutlineUserGroup className="text-green-500" size={18} />,
-        label: 'Reserve Not Met',
-        value: '100',
-    },
-    {
-        icon: <MdOutlineMonetizationOn className="text-green-500" size={18} />,
-        label: 'Total Sales Value',
-        value: 'AED 220M+',
-        highlight: true,
-    },
-];
+const MAKE_LABELS = {
+    toyota: 'Toyota', nissan: 'Nissan', honda: 'Honda', mercedes: 'Mercedes-Benz', bmw: 'BMW',
+    land_rover: 'Land Rover', lexus: 'Lexus', mitsubishi: 'Mitsubishi', hyundai: 'Hyundai', kia: 'Kia',
+    audi: 'Audi', ford: 'Ford', chevrolet: 'Chevrolet', porsche: 'Porsche', volkswagen: 'Volkswagen',
+    gmc: 'GMC', jeep: 'Jeep', mazda: 'Mazda', tesla: 'Tesla', ferrari: 'Ferrari',
+    lamborghini: 'Lamborghini', bentley: 'Bentley', other: 'Other',
+};
 
-const topMakes = [
-    { rank: 1, name: 'BMW', count: 245 },
-    { rank: 2, name: 'Mercedes-Benz', count: 210 },
-    { rank: 3, name: 'Toyota', count: 165 },
-    { rank: 4, name: 'Audi', count: 150 },
-    { rank: 5, name: 'Land Rover', count: 120 },
-];
+const makeLabel = (v) =>
+    MAKE_LABELS[v] || String(v || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+const AnimatedStatisticsCard = ({ title, stats }) => {
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 14, scale: 0.985 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ type: 'spring', stiffness: 290, damping: 24 }}
+            whileHover={{ y: -2 }}
+            className="group min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-colors duration-200 hover:border-slate-300 hover:shadow-md sm:p-5"
+        >
+            <div className="mb-4 flex items-center gap-2">
+                <h3 className="truncate text-sm font-bold tracking-tight text-[#0F172A] sm:text-base">
+                    {title}
+                </h3>
+            </div>
+
+            <div className="space-y-2.5">
+                {stats.map((stat, idx) => (
+                    <motion.div
+                        key={stat.label || idx}
+                        initial={{ opacity: 0, x: -8 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true, amount: 'some' }}
+                        transition={{
+                            type: 'spring',
+                            stiffness: 310,
+                            damping: 24,
+                            delay: idx * 0.05,
+                        }}
+                        whileHover={{ x: 3 }}
+                        whileTap={{ scale: 0.985 }}
+                        className="flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-transparent bg-slate-50/60 px-2.5 py-2 transition-colors duration-200 hover:border-amber-200/70 hover:bg-amber-50/40"
+                    >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                            <motion.span
+                                whileHover={{ scale: 1.15, rotate: 6 }}
+                                transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-slate-600 shadow-2xs ring-1 ring-slate-200/70"
+                            >
+                                {stat.icon}
+                            </motion.span>
+
+                            <span className="truncate text-xs font-medium text-slate-600 transition-colors group-hover:text-slate-700 sm:text-sm">
+                                {stat.label}
+                            </span>
+                        </div>
+
+                        <motion.span
+                            initial={{ opacity: 0, scale: 0.92 }}
+                            whileInView={{ opacity: 1, scale: 1 }}
+                            viewport={{ once: true, amount: 'some' }}
+                            transition={{
+                                type: 'spring',
+                                stiffness: 340,
+                                damping: 22,
+                                delay: idx * 0.05 + 0.06,
+                            }}
+                            className={`shrink-0 text-xs font-bold sm:text-sm ${stat.highlight
+                                ? 'text-[#D97706]'
+                                : 'text-[#0B1E3D]'
+                                }`}
+                        >
+                            {stat.value}
+                        </motion.span>
+                    </motion.div>
+                ))}
+            </div>
+        </motion.div>
+    );
+};
+
+const RankedListCard = ({
+  title,
+  items = [],
+  labelKey = 'make',
+  countKey = 'count',
+  titleCase,
+}) => {
+  const maxCount = Math.max(
+    1,
+    ...(items?.map((item) => Number(item?.[countKey]) || 0) ?? [1])
+  );
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16, scale: 0.985 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{ type: 'spring', stiffness: 290, damping: 24, delay: 0.06 }}
+      whileHover={{ y: -2 }}
+      className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition-shadow duration-200 hover:shadow-md"
+    >
+      <div className="p-4 sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h3 className="truncate text-sm font-bold tracking-tight text-[#0B1E3D] sm:text-base">
+            {title}
+          </h3>
+          {items?.length > 0 && (
+            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-600 uppercase">
+              Top {items.length}
+            </span>
+          )}
+        </div>
+
+        <div className="space-y-2.5">
+          {items?.length > 0 ? (
+            items.map((item, i) => {
+              const rawLabel = item?.[labelKey] ?? '';
+              const formattedLabel = titleCase ? titleCase(rawLabel) : rawLabel;
+              const initial =
+                String(formattedLabel || rawLabel || '?')
+                  .trim()
+                  .slice(0, 1)
+                  .toUpperCase() || '?';
+              const numericCount = Number(item?.[countKey]) || 0;
+              const widthPercent = Math.max(
+                10,
+                Math.min(100, Math.round((numericCount / maxCount) * 100))
+              );
+              const isTopOne = i === 0;
+              const isTopThree = i < 3;
+
+              return (
+                <motion.div
+                  key={rawLabel || i}
+                  initial={{ opacity: 0, x: -8 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 320,
+                    damping: 24,
+                    delay: i * 0.05,
+                  }}
+                  whileHover={{ x: 2 }}
+                  className="group min-w-0 rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 transition-colors duration-200 hover:border-amber-200/80 hover:bg-amber-50/40"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {/* Rank Badge */}
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold ${
+                        isTopOne
+                          ? 'bg-[#D97706] text-white shadow-2xs'
+                          : isTopThree
+                            ? 'bg-[#0B1E3D] text-amber-300'
+                            : 'bg-slate-200/80 text-slate-600'
+                      }`}
+                    >
+                      {i + 1}
+                    </span>
+
+                    {/* Avatar Initial */}
+                    <motion.div
+                      whileHover={{ scale: 1.08, rotate: 4 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ${
+                        isTopOne
+                          ? 'bg-amber-100 text-[#B45309] ring-1 ring-amber-300/70'
+                          : 'bg-white text-[#0B1E3D] ring-1 ring-slate-200'
+                      }`}
+                    >
+                      {initial}
+                    </motion.div>
+
+                    {/* Label */}
+                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-[#0B1E3D] sm:text-sm">
+                      {formattedLabel}
+                    </span>
+
+                    {/* Count Pill */}
+                    <span
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${
+                        isTopOne
+                          ? 'bg-amber-100/80 text-[#B45309]'
+                          : 'bg-white text-[#0B1E3D] ring-1 ring-slate-200/80'
+                      }`}
+                    >
+                      {item?.[countKey]}
+                    </span>
+                  </div>
+
+                  {/* Proportional Volume Bar */}
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      whileInView={{ scaleX: widthPercent / 100 }}
+                      viewport={{ once: true, amount: 'some' }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 240,
+                        damping: 26,
+                        delay: i * 0.06 + 0.1,
+                      }}
+                      className={`h-full origin-left rounded-full ${
+                        isTopOne
+                          ? 'bg-linear-to-r from-[#D97706] to-amber-400'
+                          : 'bg-[#0B1E3D]/75 group-hover:bg-[#D97706]'
+                      }`}
+                    />
+                  </div>
+                </motion.div>
+              );
+            })
+          ) : (
+            <p className="py-2 text-xs text-slate-400">No data available.</p>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+};
 
 const tabs = [
     { key: 'all', label: 'All Ended', status: 'ended' },
@@ -110,17 +299,26 @@ const dayRange = (dateStr) => {
     return { from: from.toISOString(), to: to.toISOString() };
 };
 
+const fmt = (v) => (v == null ? '--' : Number(v).toLocaleString());
+const compact = (n) => {
+    if (n == null) return '--';
+    if (n >= 1e6) return `AED ${(n / 1e6).toFixed(1)}M`;
+    if (n >= 1e3) return `AED ${(n / 1e3).toFixed(1)}K`;
+    return `AED ${n}`;
+};
+
 function EndedAuctions() {
 
     const navigate = useNavigate();
 
     const [sidebarFilters, setSidebarFilters] = useState({});
-    const [view, setView] = useState('list');
+    const [view, setView] = useState('grid');
     const [activeTab, setActiveTab] = useState('all');
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filters, setFilters] = useState({ sortBy: 'recently_ended' });
+    const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
     const status = tabs.find((t) => t.key === activeTab).status;
     const endRange = dayRange(sidebarFilters.endDate);
@@ -136,11 +334,11 @@ function EndedAuctions() {
         endFrom: endRange.from,
         endTo: endRange.to,
     });
+    const { data: s } = useGetPublicAuctionStats('ended');
 
     const endedVehicles = data?.data ?? [];
     const totalPages = data?.pagination?.totalPages || 1;
 
-    // debounce search
     useEffect(() => {
         const timer = setTimeout(() => setDebouncedSearch(search), 400);
         return () => clearTimeout(timer);
@@ -157,52 +355,169 @@ function EndedAuctions() {
     if (isLoading) return <p className="p-10 text-center">Loading ended auctions....</p>;
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load ended auctions</p>;
 
+    const stats = [
+        { label: 'Total Ended Auctions', value: fmt(s?.auctions), icon: <IoHammerOutline className="text-blue-600" />, bgColor: 'bg-blue-50' },
+        { label: 'Sold Vehicles', value: fmt(s?.sold), icon: <IoCarSportOutline className="text-emerald-600" />, bgColor: 'bg-emerald-50' },
+        { label: 'Total Bids', value: fmt(s?.totalBids), icon: <IoPeopleOutline className="text-purple-600" />, bgColor: 'bg-purple-50' },
+        { label: 'Total Sales Value', value: compact(s?.salesValue), icon: <IoCashOutline className="text-orange-600" />, bgColor: 'bg-orange-50' },
+    ];
+
+    const finished = (s?.sold || 0) + (s?.unsold || 0) + (s?.reserveNotMet || 0);
+
+    const statisticsStats = [
+        { icon: <PiCarFill className="text-green-500" size={18} />, label: 'Sold Vehicles', value: fmt(s?.sold) },
+        { icon: <HiOutlineXCircle className="text-green-500" size={18} />, label: 'Not Sold', value: fmt(s?.unsold) },
+        { icon: <HiOutlineExclamationCircle className="text-green-500" size={18} />, label: 'Reserve Not Met', value: fmt(s?.reserveNotMet) },
+        {
+            icon: <HiOutlineChartBar className="text-green-500" size={18} />,
+            label: 'Sell-through Rate',
+            value: finished ? `${Math.round(((s?.sold || 0) / finished) * 100)}%` : '--',
+            highlight: true,
+        },
+    ];
+
+    const topMakes = s?.topMakes ?? [];
+    const titleCase = (v) => String(v || '').replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
     return (
-        <section className='w-full'>
-            <div className='max-w-6xl mx-auto px-4 md:px-5 lg:px-6 py-8'>
+        <section className="w-full overflow-x-clip bg-slate-50/40">
+            <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-5 lg:px-6">
 
                 {/* Heading */}
-                <div className="mb-8">
-                    <h1 className="text-2xl font-bold text-slate-900">Ended Auctions</h1>
-                    <p className='text-sm text-slate-500'>Browse vehicles from completed auctions.</p>
-                </div>
+                <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: 'spring', stiffness: 290, damping: 24 }}
+                    className="mb-6 w-full min-w-0 sm:mb-8"
+                >
+                    <motion.div
+                        initial={{ opacity: 0, x: -8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ type: 'spring', stiffness: 320, damping: 24, delay: 0.05 }}
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-100/90 px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-700 uppercase shadow-2xs sm:gap-2 sm:px-3 sm:text-[11px]"
+                    >
+                        <motion.span
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.12 }}
+                            className="h-2 w-2 shrink-0 rounded-full bg-slate-600"
+                        />
+                        <span className="truncate">Auction Archive</span>
+                    </motion.div>
+
+                    <div className="mt-2 flex items-center gap-2.5 sm:mt-2.5 sm:gap-3">
+                        <motion.span
+                            initial={{ scaleY: 0 }}
+                            animate={{ scaleY: 1 }}
+                            transition={{ type: 'spring', stiffness: 360, damping: 22, delay: 0.08 }}
+                            className="h-6 w-1 shrink-0 origin-top rounded-full bg-[#D97706] sm:h-8"
+                        />
+
+                        <motion.h1
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.1 }}
+                            className="min-w-0 truncate text-xl font-extrabold tracking-tight text-[#0B1E3D] sm:text-3xl"
+                        >
+                            Ended Auctions
+                        </motion.h1>
+                    </div>
+
+                    <motion.p
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: 'spring', stiffness: 280, damping: 26, delay: 0.15 }}
+                        className="mt-1 pl-3.5 text-xs leading-relaxed text-slate-500 sm:mt-1.5 sm:pl-4 sm:text-sm md:text-[15px]"
+                    >
+                        Browse vehicles from completed auctions.
+                    </motion.p>
+                </motion.div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 gap-3.5 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
                     {stats.map((stat, index) => (
-                        <div
-                            key={index}
-                            className="group bg-white border-2 border-slate-200 p-5 rounded-2xl flex items-center gap-4 shadow-md hover:shadow-xl hover:border-slate-300 transition-all duration-300"
+                        <motion.div
+                            key={stat.label}
+                            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                            viewport={{ once: true, amount: 'some' }}
+                            transition={{
+                                type: 'spring',
+                                stiffness: 300,
+                                damping: 24,
+                                delay: index * 0.06,
+                            }}
+                            whileHover={{ y: -4 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-linear-to-b from-white to-slate-50/70 p-4 shadow-2xs transition-all duration-200 hover:border-[#D97706]/40 hover:from-white hover:to-white hover:shadow-lg hover:shadow-slate-200/60 sm:p-5"
                         >
-                            <div className={`p-3.5 ${stat.bgColor} rounded-xl text-xl transition-transform duration-300 group-hover:scale-110`}>
-                                {stat.icon}
+                            {/* Top Accent Bar on Hover */}
+                            <motion.span
+                                initial={{ scaleX: 0 }}
+                                whileHover={{ scaleX: 1 }}
+                                transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                                className="pointer-events-none absolute inset-x-0 top-0 h-0.5 origin-left bg-linear-to-r from-[#0B1E3D] via-[#D97706] to-amber-400 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                            />
+
+                            <div className="flex items-start justify-between gap-2.5">
+                                <div className="min-w-0">
+                                    <p className="truncate text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                                        {stat.label}
+                                    </p>
+                                    <motion.p
+                                        initial={{ opacity: 0, y: 8 }}
+                                        whileInView={{ opacity: 1, y: 0 }}
+                                        viewport={{ once: true, amount: 'some' }}
+                                        transition={{
+                                            type: 'spring',
+                                            stiffness: 320,
+                                            damping: 22,
+                                            delay: index * 0.06 + 0.08,
+                                        }}
+                                        className="mt-2 truncate text-2xl font-extrabold tracking-tight text-[#0B1E3D] sm:text-3xl"
+                                    >
+                                        {stat.value}
+                                    </motion.p>
+                                </div>
+
+                                <motion.div
+                                    whileHover={{ rotate: 6, scale: 1.08 }}
+                                    transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl ring-4 ring-white shadow-2xs ${stat.bgColor}`}
+                                >
+                                    {stat.icon}
+                                </motion.div>
                             </div>
-                            <div>
-                                <p className="text-2xl font-black text-slate-900 tracking-tight">
-                                    {stat.value}
-                                </p>
-                                <p className="text-[11px] uppercase tracking-wider text-slate-600 font-bold mt-0.5">
-                                    {stat.label}
-                                </p>
+
+                            <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-slate-400">
+                                <span className="truncate">Auction Summary</span>
+                                <motion.span
+                                    whileHover={{ x: 2 }}
+                                    transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                                    className="shrink-0 font-semibold text-slate-600 transition-colors group-hover:text-[#D97706]"
+                                >
+                                    Live Data
+                                </motion.span>
                             </div>
-                        </div>
+                        </motion.div>
                     ))}
                 </div>
 
                 {/* Two-column layout */}
-                <div className="flex flex-col md:flex-row gap-6 mt-15">
+                <div className="mt-10 flex flex-col gap-6 md:mt-14 lg:flex-row lg:items-start">
 
                     {/* =========================== Left =========================== */}
-                    <div className="w-full md:w-[70%] space-y-4">
+                    <div className="w-full min-w-0 space-y-4 lg:w-[70%]">
 
                         {/* Tabs */}
-                        <div className="border-b border-slate-200">
-                            <div className="flex gap-6">
+                        <div className="overflow-x-auto border-b border-slate-200">
+                            <div className="flex min-w-max gap-6">
                                 {tabs.map((tab) => (
                                     <button
                                         key={tab.key}
+                                        type="button"
                                         onClick={() => setActiveTab(tab.key)}
-                                        className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === tab.key
+                                        className={`cursor-pointer border-b-2 pb-3 text-sm font-semibold whitespace-nowrap transition-colors ${activeTab === tab.key
                                             ? 'border-[#D97706] text-[#D97706]'
                                             : 'border-transparent text-slate-500 hover:text-slate-700'
                                             }`}
@@ -213,53 +528,86 @@ function EndedAuctions() {
                             </div>
                         </div>
 
-                        {/* Search + Sort + View */}
-                        <div className="flex flex-col md:flex-row gap-4 justify-between items-center mt-4">
-
-                            <div className="relative w-full md:grow">
-                                <SearchBar
-                                    placeholder="Search by make, model, year or listing ID..."
-                                    value={search}
-                                    onChange={(value) => setSearch(value)}
-                                />
+                        {/* Search + Filters + Mobile Filter Btn + Desktop View Toggle */}
+                        <div className="mt-4 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                            <div className="relative w-full min-w-0 sm:flex-1">
+                                {SearchBar && (
+                                    <SearchBar
+                                        placeholder="Search by make, model, year or listing ID..."
+                                        value={search}
+                                        onChange={(value) => setSearch(value)}
+                                    />
+                                )}
                             </div>
 
-                            <div className="flex items-center gap-2 w-full md:w-auto">
-
+                            <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
                                 {filterConfig.map(({ label, key, options }) => (
-                                    <div key={key} className="w-full sm:w-auto">
-                                        <FilterDropdown
-                                            label={label}
-                                            options={options}
-                                            value={filters[key]}
-                                            onChange={(value) => updateFilter(key, value)}
-                                        />
+                                    <div key={key} className="min-w-0 flex-1 sm:flex-initial">
+                                        {FilterDropdown && (
+                                            <FilterDropdown
+                                                label={label}
+                                                options={options}
+                                                value={filters[key]}
+                                                onChange={(value) => updateFilter(key, value)}
+                                            />
+                                        )}
                                     </div>
                                 ))}
 
-                                <div className="flex border border-slate-200 rounded-lg overflow-hidden">
-                                    <button
+                                {/* Mobile & Tablet Filter Button */}
+                                <motion.button
+                                    type="button"
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.96 }}
+                                    transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                                    onClick={() => setMobileFilterOpen(true)}
+                                    className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-[#0B1E3D] shadow-2xs transition-colors hover:border-[#D97706] hover:bg-amber-50/60 hover:text-[#D97706] lg:hidden"
+                                >
+                                    <HiOutlineAdjustments size={18} className="text-[#D97706]" />
+                                    <span>Filters</span>
+                                </motion.button>
+
+                                {/* View Toggle — hidden on mobile, visible from md up */}
+                                <div className="hidden h-11 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs md:flex">
+                                    <motion.button
+                                        type="button"
+                                        whileTap={{ scale: 0.94 }}
                                         onClick={() => setView('grid')}
-                                        className={`px-3 py-2.5 ${view === 'grid' ? 'bg-slate-100 text-[#D97706]' : 'text-slate-500'}`}
+                                        aria-label="Grid view"
+                                        className={`cursor-pointer px-3 py-2 transition-colors ${view === 'grid'
+                                            ? 'bg-amber-50 text-[#D97706]'
+                                            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+                                            }`}
                                     >
                                         <HiViewGrid size={20} />
-                                    </button>
+                                    </motion.button>
 
-                                    <button
+                                    <motion.button
+                                        type="button"
+                                        whileTap={{ scale: 0.94 }}
                                         onClick={() => setView('list')}
-                                        className={`px-3 py-2.5 border-l border-slate-200 ${view === 'list' ? 'bg-slate-100 text-[#D97706]' : 'text-slate-500'}`}
+                                        aria-label="List view"
+                                        className={`cursor-pointer border-l border-slate-200 px-3 py-2 transition-colors ${view === 'list'
+                                            ? 'bg-amber-50 text-[#D97706]'
+                                            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+                                            }`}
                                     >
                                         <HiViewList size={20} />
-                                    </button>
+                                    </motion.button>
                                 </div>
                             </div>
                         </div>
 
-                        {/* list */}
-                        <div className="space-y-4 mt-2">
+                        {/* List / Grid */}
+                        <div className="mt-2 space-y-4">
                             {endedVehicles.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-16 px-6 border border-slate-200 rounded-2xl bg-white">
-                                    <div className="w-14 h-14 rounded-full bg-amber-50 flex items-center justify-center mb-4">
+                                <motion.div
+                                    initial={{ opacity: 0, y: 12 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+                                    className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-2xs"
+                                >
+                                    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50">
                                         <HiOutlineTruck className="text-[#D97706]" size={28} />
                                     </div>
 
@@ -267,259 +615,286 @@ function EndedAuctions() {
                                         No Ended Auctions Found
                                     </h3>
 
-                                    <p className="text-sm text-slate-500 text-center mt-1">
+                                    <p className="mt-1 text-sm text-slate-500">
                                         There are currently no ended auctions available.
                                     </p>
-                                </div>
+                                </motion.div>
                             ) : (
-                                endedVehicles.map((vehicle, index) => {
+                                <div
+                                    className={
+                                        view === 'grid'
+                                            ? 'grid grid-cols-1 gap-4 md:grid-cols-2'
+                                            : 'space-y-4'
+                                    }
+                                >
+                                    {endedVehicles.map((vehicle, index) => {
+                                        const statusInfo = getStatusBadge?.(vehicle.auctionStatus) || {
+                                            bg: 'bg-slate-600',
+                                            text: vehicle.auctionStatus || 'Ended',
+                                        };
+                                        const isSold = vehicle.auctionStatus === 'sold';
+                                        const isGrid = view === 'grid';
 
-                                    const statusInfo = getStatusBadge(vehicle.auctionStatus);
-                                    const isSold = vehicle.auctionStatus === 'sold';
-
-                                    return (
-                                        <div
-                                            key={vehicle._id || index}
-                                            className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row gap-6 transition-all hover:shadow-lg hover:border-slate-300">
-
-                                            {/* Left: Image Section */}
-                                            <div className="relative w-full sm:w-72 h-55 rounded-xl overflow-hidden shrink-0 group">
-                                                <img
-                                                    src={vehicle.image}
-                                                    alt={`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
-                                                    className="w-full h-full object-cover"
-                                                />
-
-                                                {/* Status Badge */}
+                                        return (
+                                            <motion.div
+                                                key={vehicle._id || index}
+                                                initial={{ opacity: 0, y: 14 }}
+                                                whileInView={{ opacity: 1, y: 0 }}
+                                                viewport={{ once: true, amount: 'some' }}
+                                                transition={{
+                                                    type: 'spring',
+                                                    stiffness: 290,
+                                                    damping: 24,
+                                                    delay: Math.min(index * 0.04, 0.2),
+                                                }}
+                                                whileHover={{ y: -3 }}
+                                                className={`flex w-full min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-all duration-300 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-200/60 ${isGrid ? 'flex-col' : 'flex-col md:flex-row'
+                                                    }`}
+                                            >
+                                                {/* Left: Image Section */}
                                                 <div
-                                                    className={`absolute top-3 left-3 ${statusInfo.bg} text-white text-[10px] font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider flex items-center gap-1.5`}>
-                                                    <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
-                                                    {statusInfo.text}
-                                                </div>
+                                                    className={`group relative shrink-0 overflow-hidden rounded-xl bg-slate-100 ${isGrid
+                                                        ? 'h-48 w-full'
+                                                        : 'h-52 w-full sm:h-56 md:h-48 md:w-64 lg:h-52 lg:w-72'
+                                                        }`}
+                                                >
+                                                    <img
+                                                        src={vehicle.image}
+                                                        alt={`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
+                                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                                    />
 
-                                                {/* Photo Count */}
-                                                <div className="absolute bottom-3 right-3 bg-black/50 backdrop-blur-md text-white text-[10px] font-medium flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10">
-                                                    <HiCamera size={14} /> {vehicle.imageCount ?? 0} Photos
-                                                </div>
-                                            </div>
-
-                                            {/* Right: Content Section */}
-                                            <div className="flex flex-1 flex-col justify-between">
-                                                <div>
-                                                    <div className="flex justify-between items-start">
-                                                        <h3 className="text-xl font-bold text-[#0F172A]">
-                                                            {`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
-                                                        </h3>
-                                                        <span className="text-[11px] font-medium text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100">
-                                                            {vehicle.listingId || 'NA'}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* Quick Specs */}
-                                                    <div className="flex gap-2 text-[11px] text-slate-600 flex-wrap mb-6 mt-2">
-                                                        <div className="flex items-center gap-1 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                                                            <Settings size={12} className="text-[#D97706]" /> {formatLabel(vehicle.transmission)}
-                                                        </div>
-                                                        <div className="flex items-center gap-1 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                                                            <Gauge size={12} className="text-[#D97706]" /> {formatLabel(vehicle.bodyType)}
-                                                        </div>
-                                                        <div className="flex items-center gap-1 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                                                            <Fuel size={12} className="text-[#D97706]" /> {formatLabel(vehicle.fuelType)}
-                                                        </div>
-                                                        <div className="flex items-center gap-1 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                                                            <GitBranch size={12} className="text-[#D97706]" /> {formatLabel(vehicle.drivetrain)}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Meta Info Row */}
-                                                    <div className="grid grid-cols-4 gap-4 mb-4">
-                                                        <div>
-                                                            <p className="text-[9px] uppercase text-slate-400 font-bold tracking-wider">End Date</p>
-                                                            <p className="text-xs font-bold text-[#0F172A]">{formatDateTime(vehicle.soldOn || vehicle.auctionEndDateTime)}</p>
-                                                            {/* <p className="text-xs font-bold text-gray-500 pt-0.5">{vehicle.endedTime}</p> */}
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[9px] uppercase text-slate-400 font-bold tracking-wider">Location</p>
-                                                            <p className="text-xs font-bold text-[#0F172A] flex items-center gap-1">
-                                                                {formatLabel(vehicle.emirate)}
-                                                            </p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[9px] uppercase text-slate-400 font-bold tracking-wider">Bidders</p>
-                                                            <p className="text-xs font-bold text-[#0F172A] flex items-center gap-1">
-                                                                {vehicle.totalBids ?? 0}
-                                                            </p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[9px] uppercase text-slate-400 font-bold tracking-wider">Views</p>
-                                                            <p className="text-xs font-bold text-[#0F172A] flex items-center gap-1">
-                                                                {vehicle.views ?? 0}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                {/* Footer */}
-                                                <div className="flex items-center gap-4 mt-2">
-                                                    <div className="flex items-center border border-slate-100 rounded-xl bg-slate-50/50 flex-1">
-                                                        <div className="p-3 flex-1">
-                                                            <p className="text-[9px] uppercase text-slate-400 font-bold tracking-widest">
-                                                                {isSold ? 'Sold Price' : 'Highest Bid'}
-                                                            </p>
-                                                            <p className={`text-sm font-bold ${isSold ? 'text-emerald-600' : 'text-red-600'}`}>
-                                                                {isSold
-                                                                    ? formatPrice(vehicle.soldPrice)
-                                                                    : vehicle.currentBid != null
-                                                                        ? formatPrice(vehicle.currentBid)
-                                                                        : 'No bids'}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-
-                                                    <button
-                                                        onClick={() => navigate(`/ended-auction-detail/${vehicle._id}`)}
-                                                        className="bg-[#0B1E3D] text-white px-6 py-3 rounded-xl text-sm font-bold flex items-center gap-1 hover:bg-[#1e3a6a] transition-all"
+                                                    {/* Status Badge */}
+                                                    <div
+                                                        className={`absolute top-3 left-3 flex items-center gap-1.5 rounded-full ${statusInfo.bg} px-2.5 py-1 text-[10px] font-semibold tracking-wider text-white uppercase shadow-md`}
                                                     >
-                                                        View Details <ChevronRight size={16} />
-                                                    </button>
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                                                        {statusInfo.text}
+                                                    </div>
+
+                                                    {/* Photo Count */}
+                                                    <div className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md">
+                                                        <HiCamera size={14} /> {vehicle.imageCount ?? 0} Photos
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    )
-                                })
+
+                                                {/* Right: Content Section */}
+                                                <div className="flex min-w-0 flex-1 flex-col justify-between">
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <h3 className="truncate text-lg font-bold text-[#0F172A] sm:text-xl">
+                                                                {`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
+                                                            </h3>
+                                                            <span className="shrink-0 rounded border border-slate-100 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-400">
+                                                                {vehicle.listingId || 'NA'}
+                                                            </span>
+                                                        </div>
+
+                                                        {/* Quick Specs */}
+                                                        <div className="mt-2.5 mb-4 flex flex-wrap gap-2 text-[11px] text-slate-600">
+                                                            <div className="flex min-w-0 items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5">
+                                                                <Settings size={12} className="shrink-0 text-[#D97706]" />
+                                                                <span className="truncate">{formatLabel(vehicle.transmission)}</span>
+                                                            </div>
+                                                            <div className="flex min-w-0 items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5">
+                                                                <Gauge size={12} className="shrink-0 text-[#D97706]" />
+                                                                <span className="truncate">{formatLabel(vehicle.bodyType)}</span>
+                                                            </div>
+                                                            <div className="flex min-w-0 items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5">
+                                                                <Fuel size={12} className="shrink-0 text-[#D97706]" />
+                                                                <span className="truncate">{formatLabel(vehicle.fuelType)}</span>
+                                                            </div>
+                                                            <div className="flex min-w-0 items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5">
+                                                                <GitBranch size={12} className="shrink-0 text-[#D97706]" />
+                                                                <span className="truncate">{formatLabel(vehicle.drivetrain)}</span>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Meta Info Row */}
+                                                        <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                                                            <div className="min-w-0">
+                                                                <p className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                    End Date
+                                                                </p>
+                                                                <p className="mt-0.5 truncate text-xs font-bold text-[#0F172A]">
+                                                                    {formatDateTime?.(
+                                                                        vehicle.soldOn || vehicle.auctionEndDateTime
+                                                                    )}
+                                                                </p>
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <p className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                    Location
+                                                                </p>
+                                                                <p className="mt-0.5 truncate text-xs font-bold text-[#0F172A]">
+                                                                    {formatLabel(vehicle.emirate)}
+                                                                </p>
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <p className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                    Bidders
+                                                                </p>
+                                                                <p className="mt-0.5 truncate text-xs font-bold text-[#0F172A]">
+                                                                    {vehicle.totalBids ?? 0}
+                                                                </p>
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <p className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                    Views
+                                                                </p>
+                                                                <p className="mt-0.5 truncate text-xs font-bold text-[#0F172A]">
+                                                                    {vehicle.views ?? 0}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Footer */}
+                                                    <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                                                        <div className="flex min-w-0 flex-1 items-center rounded-xl border border-slate-100 bg-slate-50/70">
+                                                            <div className="min-w-0 flex-1 p-3">
+                                                                <p className="text-[9px] font-bold tracking-widest text-slate-400 uppercase">
+                                                                    {isSold ? 'Sold Price' : 'Highest Bid'}
+                                                                </p>
+                                                                <p
+                                                                    className={`truncate text-sm font-bold ${isSold ? 'text-emerald-600' : 'text-rose-600'
+                                                                        }`}
+                                                                >
+                                                                    {isSold
+                                                                        ? formatPrice(vehicle.soldPrice)
+                                                                        : vehicle.currentBid != null
+                                                                            ? formatPrice(vehicle.currentBid)
+                                                                            : 'No bids'}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+
+                                                        <motion.button
+                                                            type="button"
+                                                            whileHover={{ scale: 1.02 }}
+                                                            whileTap={{ scale: 0.96 }}
+                                                            transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                                                            onClick={() => navigate(`/ended-auction-detail/${vehicle._id}`)}
+                                                            className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#0B1E3D] px-5 py-3 text-sm font-bold whitespace-nowrap text-white shadow-md transition-all hover:bg-[#1e3a6a] hover:shadow-lg sm:w-auto"
+                                                        >
+                                                            <span>View Details</span>
+                                                            <ChevronRight size={16} />
+                                                        </motion.button>
+                                                    </div>
+                                                </div>
+                                            </motion.div>
+                                        );
+                                    })}
+                                </div>
                             )}
 
                             {/* Pagination */}
                             {totalPages > 1 && (
-                                <div className="flex items-center justify-between gap-4 px-6 py-4 border-t border-slate-200 bg-white">
-
-                                    {/* Page Info */}
-                                    <p className="hidden sm:block text-xs text-slate-500">
-                                        Page <span className="font-semibold text-[#0B1E3D]">{page}</span> of{" "}
-                                        <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
-                                    </p>
-
-                                    {/* Pagination */}
-                                    <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-
-                                        {/* Previous */}
-                                        <button
-                                            type="button"
-                                            onClick={() => setPage((p) => p - 1)}
-                                            disabled={page === 1}
-                                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                                        >
-                                            Previous
-                                        </button>
-
-                                        {/* Page Numbers */}
-                                        {getPaginationRange(page, totalPages).map((num, idx) =>
-                                            num === "..." ? (
-                                                <span
-                                                    key={`dot-${idx}`}
-                                                    className="px-2 py-1.5 text-xs font-medium text-slate-400"
-                                                >
-                                                    ...
-                                                </span>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    key={num}
-                                                    onClick={() => setPage(num)}
-                                                    className={`min-w-8 h-8 px-2 rounded-lg text-xs font-semibold border transition-all
-                                                                                          ${page === num
-                                                            ? "bg-[#D97706] text-white border-[#D97706] shadow-sm"
-                                                            : "bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-[#D97706] hover:border-amber-200"
-                                                        }`}
-                                                >
-                                                    {num}
-                                                </button>
-                                            )
-                                        )}
-
-                                        {/* Next */}
-                                        <button
-                                            type="button"
-                                            onClick={() => setPage((p) => p + 1)}
-                                            disabled={page === totalPages}
-                                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                                        >
-                                            Next
-                                        </button>
-
-                                    </div>
-                                </div>
+                                <Pagination
+                                    page={page}
+                                    totalPages={totalPages}
+                                    setPage={setPage}
+                                />
                             )}
                         </div>
                     </div>
 
-                    {/* =========================== Right =========================== */}
-                    <div className="w-full md:w-[30%] space-y-4">
+                    {/* =========================== Mobile / Tablet Statistics + Top Makes =========================== */}
+                    <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:hidden">
 
-                        {/* auction filter */}
-                        <AuctionSideFilter variant="ended" onApply={setSidebarFilters} />
+                        {/* Auction Statistics */}
+                        <AnimatedStatisticsCard
+                            title="Auction Statistics"
+                            stats={statisticsStats}
+                        />
 
-                        {/* statis card */}
-                        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                            <h3 className="font-bold text-[#0F172A] mb-4">Auction Statistics</h3>
+                        {/* Top Selling Makes */}
+                        <RankedListCard
+                            title="Top Selling Makes"
+                            items={topMakes}
+                            titleCase={makeLabel}
+                        />
+                    </div>
 
-                            <div className="space-y-3">
-                                {statisticsStats.map((stat, idx) => (
-                                    <div key={idx} className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            {stat.icon}
-                                            <span className="text-sm text-slate-600">{stat.label}</span>
-                                        </div>
-                                        <span className={`text-sm font-semibold ${stat.highlight ? 'text-[#D97706]' : 'text-[#0F172A]'}`}>
-                                            {stat.value}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
+                    {/* =========================== Right (Desktop Sidebar) =========================== */}
+                    <div className="hidden w-full min-w-0 space-y-4 lg:block lg:w-[30%]">
+                        {AuctionSideFilter && (
+                            <AuctionSideFilter variant="ended" onApply={setSidebarFilters} />
+                        )}
 
-                            <button className="mt-5 w-full border border-[#D97706] text-[#D97706] py-2.5 rounded-lg text-sm font-semibold hover:bg-[#D97706]/5 transition cursor-pointer">
-                                View Full Report
-                            </button>
-                        </div>
+                        {/* Auction Statistics */}
+                        <AnimatedStatisticsCard
+                            title="Auction Statistics"
+                            stats={statisticsStats}
+                        />
 
-                        {/* top selling */}
-                        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                            <h3 className="font-bold text-[#0F172A] mb-4">Top Selling Makes</h3>
-
-                            <div className="space-y-3">
-                                {topMakes.map((make) => (
-                                    <div key={make.rank} className="flex items-center gap-3">
-                                        {/* Rank */}
-                                        <span className="text-sm text-slate-400 w-4 shrink-0">{make.rank}</span>
-
-                                        {/* Logo placeholder */}
-                                        <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                                            <span className="text-[10px] font-bold text-slate-400">
-                                                {make.name.slice(0, 1)}
-                                            </span>
-                                        </div>
-
-                                        {/* Name */}
-                                        <span className="text-sm text-slate-700 flex-1">{make.name}</span>
-
-                                        {/* Count */}
-                                        <span className="text-sm font-semibold text-[#0F172A]">{make.count}</span>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <button className="mt-5 w-full border border-[#D97706] text-[#D97706] py-2.5 rounded-lg text-sm font-semibold hover:bg-[#D97706]/5 transition cursor-pointer">
-                                View All Makes
-                            </button>
-                        </div>
+                        <RankedListCard
+                            title="Top Selling Makes"
+                            items={topMakes}
+                            titleCase={makeLabel}
+                        />
                     </div>
                 </div>
-
             </div>
 
-            <AuctionBottomFeaturesBar />
+            {/* =========================== Mobile / Tablet Filter Drawer =========================== */}
+            <AnimatePresence>
+                {mobileFilterOpen && (
+                    <div className="fixed inset-0 z-50 flex justify-end lg:hidden">
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            onClick={() => setMobileFilterOpen(false)}
+                            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+                        />
+
+                        <motion.div
+                            initial={{ x: '100%' }}
+                            animate={{ x: 0 }}
+                            exit={{ x: '100%' }}
+                            transition={{ type: 'spring', stiffness: 340, damping: 30 }}
+                            className="relative z-10 flex h-full w-full max-w-sm flex-col bg-slate-50 shadow-2xl"
+                        >
+                            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
+                                <div className="flex items-center gap-2">
+                                    <HiOutlineAdjustments size={20} className="text-[#D97706]" />
+                                    <h2 className="text-base font-bold text-[#0B1E3D]">
+                                        Filter Ended Auctions
+                                    </h2>
+                                </div>
+
+                                <motion.button
+                                    type="button"
+                                    whileTap={{ scale: 0.92 }}
+                                    onClick={() => setMobileFilterOpen(false)}
+                                    aria-label="Close filters"
+                                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                                >
+                                    <HiX size={18} />
+                                </motion.button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto p-4">
+                                {AuctionSideFilter && (
+                                    <AuctionSideFilter
+                                        variant="ended"
+                                        onApply={(appliedFilters) => {
+                                            setSidebarFilters(appliedFilters);
+                                            setMobileFilterOpen(false);
+                                        }}
+                                    />
+                                )}
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {AuctionBottomFeaturesBar && <AuctionBottomFeaturesBar />}
         </section>
-    )
+    );
 }
 
 export default EndedAuctions;

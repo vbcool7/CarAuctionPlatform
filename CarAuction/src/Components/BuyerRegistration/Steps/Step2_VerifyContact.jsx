@@ -6,6 +6,7 @@ import { useSendOtp, useVerifyOtp } from '../../../hook/useOtp';
 import useBuyerRegFormStore from '../../../store/useBuyerRegFormStore';
 
 import { toast } from "react-toastify";
+import { motion } from 'framer-motion';
 
 function Step2_VerifyContact({ onBack, onNext }) {
 
@@ -89,111 +90,160 @@ function Step2_VerifyContact({ onBack, onNext }) {
   };
 
   return (
-    <section className='w-full py-10'>
-      <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm">
-        <div className="text-center flex flex-col items-center">
-          <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Mail size={32} />
-          </div>
-          <h3 className="font-bold text-[#0B1E3D] text-lg">Verify Email Address</h3>
-          <p className="text-sm text-gray-500 mt-2">
-            We'll send a 6-digit verification code to <br />
-            <span className="font-semibold text-[#D97706]">{formData.email}</span>
-          </p>
+    <section className="w-full py-6 sm:py-10">
+    <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+        className="bg-white p-5 sm:p-8 lg:p-10 rounded-2xl sm:rounded-3xl shadow-[0_14px_38px_-12px_rgba(11,30,61,0.12)]"
+    >
+        <div className="text-center flex flex-col items-center max-w-md mx-auto">
+            {/* Mail Icon Badge */}
+            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-amber-50 text-[#D97706] rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-2xs">
+                <Mail size={28} strokeWidth={2} />
+            </div>
 
-          {isVerified ? (
-            <>
-              <div className="flex gap-2 justify-center my-6">
-                {otpDigits.map((digit, i) => (
-                  <input
-                    key={i}
-                    type="text"
-                    maxLength={1}
-                    value={digit}
-                    disabled
-                    className="w-12 h-12 text-center text-xl font-bold border border-gray-200 rounded-lg outline-none disabled:bg-gray-100"
-                  />
-                ))}
-              </div>
-              <p className="text-emerald-600 font-semibold flex items-center gap-2">
-                <ShieldCheck size={20} /> Email Verified
-              </p>
-            </>
-          ) : resendTimer === 0 && sendOtpMutation.data === undefined ? (
-            <button
-              onClick={handleSendOtp}
-              disabled={sendOtpMutation.isPending}
-              className="mt-4 bg-[#0B1E3D] text-white py-3 px-8 rounded-lg font-bold hover:bg-[#1e3a8a] transition disabled:opacity-50"
-            >
-              {sendOtpMutation.isPending ? 'Sending...' : 'Send Code'}
-            </button>
-          ) : (
-            <>
-              <div className="flex gap-2 justify-center my-6">
-                {otpDigits.map((digit, i) => (
-                  <input
-                    key={i}
-                    ref={(el) => (inputRefs.current[i] = el)}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={1}
-                    value={digit}
-                    onChange={(e) => handleDigitChange(i, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(i, e)}
-                    className="w-12 h-12 text-center text-xl font-bold border border-gray-200 rounded-lg focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] outline-none transition"
-                  />
-                ))}
-              </div>
-              <p className="text-xs text-gray-500 mb-4">
-                Didn't receive the code?{' '}
-                <button
-                  onClick={handleSendOtp}
-                  disabled={resendTimer > 0}
-                  className="text-[#D97706] font-semibold underline disabled:text-gray-400 disabled:no-underline"
-                >
-                  Resend Code {resendTimer > 0 ? `(00:${String(resendTimer).padStart(2, '0')})` : ''}
-                </button>
-              </p>
-              <button
-                onClick={handleVerify}
-                disabled={verifyOtpMutation.isPending}
-                className="bg-[#0B1E3D] text-white py-3 px-8 rounded-lg font-bold hover:bg-[#1e3a8a] transition disabled:opacity-50"
-              >
-                {verifyOtpMutation.isPending ? 'Verifying...' : 'Verify Email →'}
-              </button>
-            </>
-          )}
-        </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#0B1E3D] mb-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+                <span>Verification</span>
+            </span>
 
-        <div className="mt-8 p-4 bg-gray-50 rounded-xl border border-gray-100 flex items-center gap-4">
-          <ShieldCheck className="text-[#D97706]" size={28} />
-          <div>
-            <p className="text-sm font-bold text-[#0B1E3D]">Your security is our priority</p>
-            <p className="text-xs text-gray-500">
-              We use industry-standard encryption to protect your personal information.
+            <h3 className="font-extrabold text-[#0B1E3D] text-lg sm:text-xl tracking-tight">
+                Verify Email <span className="text-[#D97706]">Address</span>
+            </h3>
+
+            <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
+                We&apos;ll send a 6-digit verification code to{" "}
+                <span className="font-bold text-[#0B1E3D] break-all">
+                    {formData.email}
+                </span>
             </p>
-          </div>
+
+            {isVerified ? (
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.3 }}
+                    className="w-full flex flex-col items-center"
+                >
+                    <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 my-6">
+                        {otpDigits.map((digit, i) => (
+                            <input
+                                key={i}
+                                type="text"
+                                maxLength={1}
+                                value={digit}
+                                disabled
+                                className="w-10 h-12 sm:w-12 sm:h-13 text-center text-base sm:text-lg font-extrabold rounded-xl bg-emerald-50/70 text-[#0B1E3D] shadow-2xs outline-none cursor-default"
+                            />
+                        ))}
+                    </div>
+
+                    <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-1.5 text-xs sm:text-sm font-bold text-emerald-700">
+                        <ShieldCheck size={17} className="text-emerald-600 shrink-0" />
+                        <span>Email Verified</span>
+                    </div>
+                </motion.div>
+            ) : resendTimer === 0 && sendOtpMutation.data === undefined ? (
+                <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.02, y: -1 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={handleSendOtp}
+                    disabled={sendOtpMutation.isPending}
+                    className="mt-6 bg-[#0B1E3D] hover:bg-[#D97706] text-white py-3 px-7 rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all duration-200 disabled:opacity-50 cursor-pointer shadow-lg shadow-[#0B1E3D]/15"
+                >
+                    {sendOtpMutation.isPending ? "Sending..." : "Send Code"}
+                </motion.button>
+            ) : (
+                <div className="w-full flex flex-col items-center">
+                    {/* 6-Digit OTP Inputs */}
+                    <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 my-6">
+                        {otpDigits.map((digit, i) => (
+                            <input
+                                key={i}
+                                ref={(el) => (inputRefs.current[i] = el)}
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={1}
+                                value={digit}
+                                onChange={(e) => handleDigitChange(i, e.target.value)}
+                                onKeyDown={(e) => handleKeyDown(i, e)}
+                                className="w-10 h-12 sm:w-12 sm:h-13 text-center text-base sm:text-lg font-extrabold rounded-xl bg-slate-50/90 text-[#0B1E3D] focus:bg-white focus:ring-4 focus:ring-amber-500/20 shadow-2xs outline-none transition-all duration-200"
+                            />
+                        ))}
+                    </div>
+
+                    {/* Resend Timer */}
+                    <p className="text-xs text-slate-500 mb-5">
+                        Didn&apos;t receive the code?{" "}
+                        <button
+                            type="button"
+                            onClick={handleSendOtp}
+                            disabled={resendTimer > 0}
+                            className="text-[#D97706] hover:text-[#B45309] font-bold underline underline-offset-2 disabled:text-slate-400 disabled:no-underline transition-colors cursor-pointer disabled:cursor-not-allowed"
+                        >
+                            Resend Code{" "}
+                            {resendTimer > 0
+                                ? `(00:${String(resendTimer).padStart(2, "0")})`
+                                : ""}
+                        </button>
+                    </p>
+
+                    {/* Verify CTA */}
+                    <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.02, y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={handleVerify}
+                        disabled={verifyOtpMutation.isPending}
+                        className="bg-[#0B1E3D] hover:bg-[#D97706] text-white py-3 px-7 rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all duration-200 disabled:opacity-50 cursor-pointer shadow-lg shadow-[#0B1E3D]/15"
+                    >
+                        {verifyOtpMutation.isPending ? "Verifying..." : "Verify Email →"}
+                    </motion.button>
+                </div>
+            )}
         </div>
-      </div>
 
-      <div className="mt-8 flex items-center justify-between">
+        {/* Security Note Box */}
+        <div className="mt-8 p-4 bg-slate-50/85 rounded-2xl flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-[#D97706] shrink-0">
+                <ShieldCheck size={20} />
+            </div>
+            <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-bold text-[#0B1E3D]">
+                    Your security is our priority
+                </p>
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                    We use industry-standard encryption to protect your personal information.
+                </p>
+            </div>
+        </div>
+    </motion.div>
+
+    {/* Step Navigation Bar */}
+    <div className="mt-6 sm:mt-8 flex items-center justify-between gap-4">
         <button
-          onClick={onBack}
-          className="flex items-center gap-2 hover:text-[#D97706] font-semibold py-2.5 rounded-lg text-gray-500 active:scale-95 transition-all duration-200 ease-in-out"
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-2 rounded-xl bg-white hover:bg-slate-50 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-600 hover:text-[#0B1E3D] shadow-2xs active:scale-95 transition-all duration-200 cursor-pointer"
         >
-          <ArrowLeft size={18} />
-          Back
+            <ArrowLeft size={16} />
+            <span>Back</span>
         </button>
 
-        <button
-          onClick={handleContinue}
-          className="flex items-center gap-2 text-[#D97706] font-semibold border border-[#D97706] py-2.5 px-8 rounded-lg hover:bg-[#D97706] hover:text-white active:scale-95 transition-all duration-200 ease-in-out cursor-pointer"
+        <motion.button
+            type="button"
+            whileHover={{ scale: 1.02, y: -1 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={handleContinue}
+            className="flex items-center gap-2 bg-linear-to-r from-[#D97706] to-[#B45309] hover:from-[#c26805] hover:to-[#9a4407] text-white font-bold py-2.5 px-6 sm:px-7 rounded-xl text-xs sm:text-sm tracking-wide shadow-lg shadow-[#D97706]/20 transition-all duration-200 cursor-pointer"
         >
-          Continue
-          <ArrowRight size={18} />
-        </button>
-      </div>
-    </section>
+            <span>Continue</span>
+            <ArrowRight size={16} />
+        </motion.button>
+    </div>
+</section>
   );
 }
 

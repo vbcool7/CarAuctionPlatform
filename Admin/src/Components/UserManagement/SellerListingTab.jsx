@@ -1,9 +1,10 @@
 
-import React from "react";
-import { Eye, Pencil, MoreVertical, Plus, Filter, } from "lucide-react";
+import React, { useState } from "react";
+import { Eye } from "lucide-react";
+import { motion } from "framer-motion";
+
 import { useGetVehiclesBySeller } from "../../hooks/useVehicle";
 import { getPaginationRange } from "../utils/getPaginationRange";
-import { useState } from "react";
 
 function SellerListingTab({ sellerId, setSelectedVehicleId, setCurrentPage }) {
 
@@ -24,66 +25,78 @@ function SellerListingTab({ sellerId, setSelectedVehicleId, setCurrentPage }) {
       .replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
+  const aed = (n) => (n || n === 0 ? `AED ${Number(n).toLocaleString()}` : "--");
+
+  const AUCTION_META = {
+    draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-600' },
+    upcoming: { label: 'Upcoming', cls: 'bg-blue-100 text-blue-700' },
+    live: { label: 'Live', cls: 'bg-green-100 text-green-700' },
+    sold: { label: 'Sold', cls: 'bg-purple-100 text-purple-700' },
+    unsold: { label: 'Unsold', cls: 'bg-orange-100 text-orange-700' },
+    'reserve-not-met': { label: 'Reserve Not Met', cls: 'bg-orange-100 text-orange-700' },
+    canceled: { label: 'Canceled', cls: 'bg-red-100 text-red-700' },
+  };
+
   return (
     <div className="space-y-6">
-
       {/* Header */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 mb-6">
-
-        {/* Top Row: Title and Add Button */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-bold text-[#0B1E3D]">All Listings</h2>
-            <p className="text-sm text-slate-500 mt-0.5">
-              Here are all vehicles listed by this seller.
-            </p>
-          </div>
-
-          <button className="flex items-center gap-2 bg-[#D97706] hover:bg-[#C66A05] text-white text-sm font-medium px-4 h-9 rounded-xl transition shrink-0">
-            <Plus size={16} />
-            Add New Listing
-          </button>
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 280, damping: 24 }}
+        className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5"
+      >
+        <div className="min-w-0">
+          <h2 className="text-base font-bold text-[#0B1E3D] sm:text-lg">
+            All Listings
+          </h2>
+          <p className="mt-0.5 wrap-break-word text-xs text-slate-500 sm:text-sm">
+            Here are all vehicles listed by this seller.
+          </p>
         </div>
-
-        {/* Divider */}
-        <div className="border-t border-slate-200 my-4"></div>
-
-        {/* Bottom Row Filters */}
-        <div className="flex items-center gap-4">
-          <select className="h-9 px-3 rounded-xl border border-slate-200 text-sm bg-white text-slate-700 outline-none">
-            <option>All Status</option>
-            <option>Active</option>
-            <option>Pending</option>
-            <option>Sold</option>
-          </select>
-
-          <button className="h-9 px-3 rounded-xl border border-slate-200 flex items-center gap-1.5 text-sm text-slate-700 hover:bg-slate-50 transition">
-            <Filter size={14} />
-            Filter
-          </button>
-        </div>
-
-      </div>
+      </motion.div>
 
       {/* Table */}
-      <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-
-        <div className="overflow-x-auto">
-
-          <table className="w-full">
-
-            <thead className="bg-slate-50 border-b border-slate-200">
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 280, damping: 24, delay: 0.04 }}
+        className="w-full min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
+      >
+        <div className="w-full min-w-0 overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead className="border-b border-slate-200 bg-slate-50">
               <tr className="text-xs uppercase tracking-wide text-slate-500">
-
-                <th className="px-5 py-4 text-left min-w-70">Vehicle</th>
-                <th className="px-4 py-4 text-left min-w-30">Listing ID</th>
-                <th className="px-4 py-4 text-left min-w-30">Category</th>
-                <th className="px-4 py-4 text-left min-w-40">Price</th>
-                <th className="px-4 py-4 text-left min-w-30">Status</th>
-                <th className="px-4 py-4 text-left min-w-40">Listed</th>
-                <th className="px-4 py-4 text-center min-w-20">Views</th>
-                <th className="px-4 py-4 text-center min-w-40">Actions</th>
-
+                <th className="min-w-35 whitespace-nowrap px-4 py-3.5 text-left sm:py-4">
+                  Listing ID
+                </th>
+                <th className="min-w-72 whitespace-nowrap px-5 py-3.5 text-left sm:min-w-80 sm:py-4">
+                  Vehicle
+                </th>
+                <th className="min-w-35 whitespace-nowrap px-4 py-3.5 text-left sm:py-4">
+                  Category
+                </th>
+                <th className="min-w-40 whitespace-nowrap px-4 py-3.5 text-left sm:py-4">
+                  Price Type
+                </th>
+                <th className="min-w-45 whitespace-nowrap px-4 py-3.5 text-left sm:py-4">
+                  Price
+                </th>
+                <th className="min-w-35 whitespace-nowrap px-4 py-3.5 text-left sm:py-4">
+                  Approval
+                </th>
+                <th className="min-w-38 whitespace-nowrap px-4 py-3.5 text-left sm:py-4">
+                  Auction
+                </th>
+                <th className="min-w-40 whitespace-nowrap px-4 py-3.5 text-left sm:py-4">
+                  Listed Date
+                </th>
+                <th className="min-w-20 whitespace-nowrap px-4 py-3.5 text-center sm:py-4">
+                  Views
+                </th>
+                <th className="min-w-28 whitespace-nowrap px-4 py-3.5 text-center sm:py-4">
+                  Actions
+                </th>
               </tr>
             </thead>
 
@@ -92,68 +105,81 @@ function SellerListingTab({ sellerId, setSelectedVehicleId, setCurrentPage }) {
                 vehicles.map((vehicle) => (
                   <tr
                     key={vehicle._id}
-                    className="border-b border-slate-100 hover:bg-slate-50 transition"
+                    className="border-b border-slate-100 transition-colors hover:bg-slate-50"
                   >
-                    {/* Vehicle */}
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-
-                        <img
-                          src={vehicle.images?.[0]?.url || "/placeholder-car.jpg"}
-                          alt={`${vehicle.make || ""} ${vehicle.model || ""}`}
-                          className="w-14 h-14 rounded-xl object-cover border"
-                        />
-
-                        <div>
-                          <h4 className="font-semibold text-sm text-[#0B1E3D]">
-                            {`${formatEnumValue(vehicle.make)} ${formatEnumValue(vehicle.model)}`}
-                          </h4>
-
-                          <p className="text-xs text-slate-500 mt-1">
-                            VIN: {vehicle.vin || "--"}
-                          </p>
-                        </div>
-
-                      </div>
-                    </td>
-
-                    <td className="px-4 py-4 text-sm font-medium text-slate-700">
+                    {/* listing id */}
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs font-medium text-slate-700 sm:py-4 sm:text-[13px]">
                       {vehicle.listingId || "--"}
                     </td>
 
-                    <td className="px-4 py-4 text-sm text-slate-600">
-                      {formatEnumValue(vehicle.bodyType)}
+                    {/* Vehicle details */}
+                    <td className="px-5 py-3.5 sm:py-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <img
+                          src={vehicle.images?.[0]?.url || "/placeholder-car.jpg"}
+                          alt={`${vehicle.make || ""} ${vehicle.model || ""}`}
+                          className="h-12 w-16 shrink-0 rounded-xl border border-slate-200 bg-slate-100 object-cover sm:h-14 sm:w-18"
+                        />
+
+                        <div className="min-w-0">
+                          <h4 className="truncate text-xs font-semibold text-[#0B1E3D] sm:text-sm">
+                            {`${formatEnumValue(vehicle.make)} ${formatEnumValue(vehicle.model)}`.trim() ||
+                              "--"}
+                          </h4>
+
+                          <p className="mt-0.5 truncate text-[11px] text-slate-500 sm:mt-1 sm:text-xs">
+                            VIN: {vehicle.vin || "--"}
+                          </p>
+                        </div>
+                      </div>
                     </td>
 
-                    <td className="px-4 py-4">
-                      <div className="flex flex-col gap-1">
-                        <span className="text-sm font-semibold text-[#0B1E3D]">
-                          Bid Price:{" "} {vehicle.startingBidPrice ? `$${vehicle.startingBidPrice}` : "--"}
-                        </span>
+                    {/* cat */}
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-600 sm:py-4 sm:text-sm">
+                      {formatEnumValue(vehicle.bodyType) || "--"}
+                    </td>
 
-                        {vehicle.priceType === "fixed_price" && (
-                          <span className="text-xs text-slate-500">
-                            Buy Now:{" "}
-                            <span className="font-medium text-slate-700">
-                              {vehicle.buyNowPrice ? `$${vehicle.buyNowPrice}` : "--"}
-                            </span>
-                          </span>
-                        )}
+                    {/* price type */}
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs sm:py-4 sm:text-sm">
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${vehicle.priceType === "fixed_price"
+                          ? "bg-blue-50 text-blue-700"
+                          : vehicle.priceType === "reserve_price"
+                            ? "bg-amber-50 text-amber-700"
+                            : "bg-slate-100 text-slate-600"
+                          }`}
+                      >
+                        {formatEnumValue(vehicle.priceType) || "--"}
+                      </span>
+                    </td>
 
-                        {vehicle.priceType === "reserve_price" && (
-                          <span className="text-xs text-slate-500">
-                            Reserve:{" "}
-                            <span className="font-medium text-slate-700">
-                              {vehicle.reservePrice ? `$${vehicle.reservePrice}` : "--"}
-                            </span>
+                    {/* price */}
+                    <td className="whitespace-nowrap px-4 py-3.5 sm:py-4">
+                      <div className="flex flex-col gap-0.5 sm:gap-1">
+                        {vehicle.priceType === "fixed_price" ? (
+                          <span className="text-xs font-semibold text-[#0B1E3D] sm:text-sm">
+                            Buy Now: {aed(vehicle.buyNowPrice)}
                           </span>
+                        ) : (
+                          <>
+                            <span className="text-xs font-semibold text-[#0B1E3D] sm:text-sm">
+                              Start: {aed(vehicle.startingBidPrice)}
+                            </span>
+                            <span className="text-[11px] text-slate-500 sm:text-xs">
+                              Reserve:{" "}
+                              <span className="font-medium text-slate-700">
+                                {aed(vehicle.reservePrice)}
+                              </span>
+                            </span>
+                          </>
                         )}
                       </div>
                     </td>
 
-                    <td className="px-4 py-4">
+                    {/* approval */}
+                    <td className="whitespace-nowrap px-4 py-3.5 sm:py-4">
                       <span
-                        className={`px-2.5 py-1 rounded-full text-xs font-semibold ${vehicle.adminStatus === "approved"
+                        className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${vehicle.adminStatus === "approved"
                           ? "bg-green-100 text-green-700"
                           : vehicle.adminStatus === "rejected"
                             ? "bg-red-100 text-red-700"
@@ -169,36 +195,58 @@ function SellerListingTab({ sellerId, setSelectedVehicleId, setCurrentPage }) {
                       </span>
                     </td>
 
-                    <td className="px-4 py-4 text-sm text-slate-600">
+                    {/* auction */}
+                    <td className="whitespace-nowrap px-4 py-3.5 sm:py-4">
+                      {(() => {
+                        const m = AUCTION_META[vehicle.auctionStatus];
+                        return m ? (
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${m.cls}`}
+                          >
+                            {m.label}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">--</span>
+                        );
+                      })()}
+                    </td>
+
+                    {/* created date */}
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-600 sm:py-4 sm:text-sm">
                       {vehicle.createdAt
                         ? new Date(vehicle.createdAt).toLocaleDateString("en-GB", {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: true,
                         })
                         : "--"}
                     </td>
 
-                    <td className="px-4 py-4 text-center font-medium">
-                      --
+                    {/* views */}
+                    <td className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-medium text-slate-700 sm:py-4 sm:text-sm">
+                      {vehicle.views ?? 0}
                     </td>
 
-                    <td className="px-4 py-4">
+                    {/* actions */}
+                    <td className="whitespace-nowrap px-4 py-3.5 sm:py-4">
                       <div className="flex justify-center gap-2">
-
-                        <button
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -1.5, scale: 1.05 }}
+                          whileTap={{ scale: 0.94 }}
+                          transition={{ type: "spring", stiffness: 400, damping: 20 }}
                           onClick={() => {
                             setSelectedVehicleId(vehicle._id);
                             setCurrentPage("seller-vehicle-detail");
                           }}
-                          className="w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center hover:text-amber-600 hover:border-amber-600">
+                          aria-label="View listing details"
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-amber-600 hover:bg-amber-50 hover:text-amber-600 sm:h-9 sm:w-9"
+                        >
                           <Eye size={16} />
-                        </button>
-
-                        <button className="w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center hover:text-green-600 hover:border-green-600">
-                          <MoreVertical size={16} />
-                        </button>
-
+                        </motion.button>
                       </div>
                     </td>
                   </tr>
@@ -206,14 +254,13 @@ function SellerListingTab({ sellerId, setSelectedVehicleId, setCurrentPage }) {
               ) : (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={10}
                     className="px-5 py-10 text-center text-slate-500"
                   >
                     <div className="flex flex-col items-center justify-center">
                       <p className="text-sm font-semibold text-slate-600">
                         No Data Found
                       </p>
-
                       <p className="mt-1 text-xs text-slate-400">
                         No vehicles available to display.
                       </p>
@@ -222,81 +269,115 @@ function SellerListingTab({ sellerId, setSelectedVehicleId, setCurrentPage }) {
                 </tr>
               )}
             </tbody>
-
           </table>
-
         </div>
-
-      </div>
+      </motion.div>
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-t border-slate-200 bg-white">
-
-          {/* Page Info */}
-          <p className="hidden sm:block text-xs text-slate-500">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 280, damping: 24 }}
+          className="flex w-full min-w-0 items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-3 shadow-2xs sm:px-6 sm:py-4"
+        >
+          {/* Desktop/Tablet Page Info */}
+          <p className="hidden shrink-0 text-xs text-slate-500 sm:block">
             Page <span className="font-semibold text-[#0B1E3D]">{page}</span> of{" "}
             <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
           </p>
 
-          {/* Pagination */}
-          <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-
-            {/* Previous */}
-            <button
+          {/* Mobile Compact Bar (< 640px) */}
+          <div className="flex w-full items-center justify-between gap-2 sm:hidden">
+            <motion.button
               type="button"
+              whileTap={page === 1 ? undefined : { scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 400, damping: 20 }}
               onClick={() => setPage((p) => p - 1)}
               disabled={page === 1}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600
-                      hover:bg-slate-50 hover:border-slate-300
-                      disabled:opacity-40 disabled:cursor-not-allowed
-                      transition-all"
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Previous
-            </button>
+            </motion.button>
 
-            {/* Page Numbers */}
+            <span className="text-xs text-slate-500">
+              Page <span className="font-semibold text-[#0B1E3D]">{page}</span> /{" "}
+              <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
+            </span>
+
+            <motion.button
+              type="button"
+              whileTap={page === totalPages ? undefined : { scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 400, damping: 20 }}
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page === totalPages}
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next
+            </motion.button>
+          </div>
+
+          {/* Desktop/Tablet Full Pagination Controls (>= 640px) */}
+          <div className="ml-auto hidden items-center gap-1.5 sm:flex">
+            <motion.button
+              type="button"
+              whileHover={page === 1 ? undefined : { y: -1.5 }}
+              whileTap={page === 1 ? undefined : { scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 400, damping: 20 }}
+              onClick={() => setPage((p) => p - 1)}
+              disabled={page === 1}
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Previous
+            </motion.button>
+
             {getPaginationRange(page, totalPages).map((num, idx) =>
               num === "..." ? (
                 <span
                   key={`dot-${idx}`}
-                  className="px-2 py-1.5 text-xs font-medium text-slate-400"
+                  className="px-1.5 py-1.5 text-xs font-medium text-slate-400 select-none"
                 >
                   ...
                 </span>
               ) : (
-                <button
+                <motion.button
                   type="button"
                   key={num}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 22 }}
                   onClick={() => setPage(num)}
-                  className={`min-w-8 h-8 px-2 rounded-lg text-xs font-semibold border transition-all
-                                  ${page === num
-                      ? "bg-[#D97706] text-white border-[#D97706] shadow-sm"
-                      : "bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-[#D97706] hover:border-amber-200"
+                  className={`relative h-8 min-w-8 cursor-pointer rounded-lg border px-2 text-xs font-semibold transition-colors ${page === num
+                    ? "border-[#0B1E3D] text-white shadow-2xs"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-[#0B1E3D]"
                     }`}
                 >
-                  {num}
-                </button>
+                  {page === num && (
+                    <motion.span
+                      layoutId="sellerListingsPaginationPill"
+                      transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                      className="absolute inset-0 -z-0 rounded-lg bg-[#0B1E3D]"
+                    />
+                  )}
+                  <span className="relative z-10">{num}</span>
+                </motion.button>
               )
             )}
 
-            {/* Next */}
-            <button
+            <motion.button
               type="button"
+              whileHover={page === totalPages ? undefined : { y: -1.5 }}
+              whileTap={page === totalPages ? undefined : { scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 400, damping: 20 }}
               onClick={() => setPage((p) => p + 1)}
               disabled={page === totalPages}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600
-                      hover:bg-slate-50 hover:border-slate-300
-                      disabled:opacity-40 disabled:cursor-not-allowed
-                      transition-all"
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Next
-            </button>
-
+            </motion.button>
           </div>
-        </div>
+        </motion.div>
       )}
-
     </div>
   );
 }

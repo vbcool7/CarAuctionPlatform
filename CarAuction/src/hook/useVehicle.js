@@ -95,7 +95,7 @@ export const useVehicleDetail = (id) => {
     });
 };
 
-// =========================== USER SIDE
+// =========================== PUBLIC
 
 // get categories
 export const useGetCategoryCounts = () => {
@@ -122,11 +122,13 @@ export const useGetPublicVehicles = (params) => {
 };
 
 // get filter options 
-export const useGetFilterOptions = () => {
+export const useGetFilterOptions = (category = '') => {
     return useQuery({
-        queryKey: ['vehicleFilterOptions'],
+        queryKey: ['vehicleFilterOptions', category],
         queryFn: async () => {
-            const res = await API.get('/vehicle/get-filter-options');
+            const res = await API.get('/vehicle/get-filter-options', {
+                params: category ? { category } : {},
+            });
             return res.data;
         },
         staleTime: 10 * 60 * 1000,

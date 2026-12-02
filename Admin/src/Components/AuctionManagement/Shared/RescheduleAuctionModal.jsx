@@ -10,6 +10,8 @@ const DURATION_OPTIONS = [
     { value: "5_days", label: "5 Days" },
     { value: "7_days", label: "7 Days" },
     { value: "14_days", label: "14 Days" },
+    { value: "21_days", label: "21 Days" },
+    { value: "30_days", label: "30 Days" },
 ];
 
 const UAE_UTC_OFFSET_HOURS = 4;

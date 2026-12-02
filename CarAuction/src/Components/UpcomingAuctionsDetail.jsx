@@ -1,8 +1,10 @@
 
 import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-
-import { Share2, Heart, MapPin, Hash, Cog, Flag, Fuel, User, ShieldCheck, Gavel, Award, Briefcase, Gauge } from 'lucide-react';
+import {
+    Share2, Heart, MapPin, Hash, Cog, Flag, Fuel, User, ShieldCheck, Gavel, Award, Briefcase, Gauge,
+    ArrowRight
+} from 'lucide-react';
 import { HiCalendar, HiOutlineTag, HiOutlineCurrencyDollar, HiLocationMarker, HiOutlineClock } from "react-icons/hi";
 import { XAxis, YAxis, CartesianGrid, ResponsiveContainer, Area, AreaChart } from 'recharts';
 import Breadcrumbs from './Breadcrumbs';
@@ -16,8 +18,10 @@ import DocumentsTab from './DocumentsTab';
 import AuctionDetailsTab from './AuctionDetailsTab';
 import LocationTab from './LocationTab';
 import SellerInfo from './SellerInfo';
-import { UseCountdown } from './SharedComponents/UseCountdown';
 import Loader from './Loader';
+import { UseCountdown } from './SharedComponents/UseCountdown';
+import { motion } from 'framer-motion';
+import { makeLabel } from '../utils/makeLabels';
 
 import { toast } from 'react-toastify';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -26,11 +30,11 @@ import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 
+import useAuthStore from '../store/useAuthStore';
 import { formatDateTime, formatLabel, formatPrice } from '../utils/formatters';
 import { useStatusRedirect } from '../hook/useStatusRedirect';
 import { useGetLatestUpcomingAuctions, usePublicAuctionDetail } from '../hook/useAuction';
 import { useGetWatchlistIds, useToggleWatchlist } from '../hook/useWatchlist';
-import useAuthStore from '../store/useAuthStore';
 
 const chartData = [
     { month: 'Dec', price: 150 }, { month: '', price: 154 }, { month: 'Jan', price: 156 },
@@ -105,6 +109,7 @@ function UpcomingAuctionsDetail() {
 
     const isWatchlisted = !!watchlistIds?.has(vehicle._id);
     const isToggling = isPending && pendingId === vehicle._id;
+    const isBike = vehicle.vehicleType === 'motorcycle';
 
     // watchlist handler
     const handleWatchlistClick = (e, vehicle) => {
@@ -133,7 +138,7 @@ function UpcomingAuctionsDetail() {
         { label: 'Upcoming Auctions', path: '/upcoming-auctions' },
         {
             label: vehicle
-                ? `${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`
+                ? `${vehicle.year} ${makeLabel(vehicle.make)} ${formatLabel(vehicle.model)}`
                 : 'Vehicle Detail'
         }
     ];
@@ -143,7 +148,7 @@ function UpcomingAuctionsDetail() {
         { icon: <Hash size={16} />, label: vehicle.listingId },
         { icon: <Cog size={16} />, label: `${formatLabel(vehicle.engineSize)}` },
         { icon: <Gauge size={16} />, label: `${vehicle.mileage?.toLocaleString()} km` },
-        { icon: <Flag size={16} />, label: formatLabel(vehicle.drivetrain) },
+        { icon: <Flag size={16} />, label: isBike ? formatLabel(vehicle.transmission) : formatLabel(vehicle.drivetrain) },
         { icon: <Fuel size={16} />, label: formatLabel(vehicle.fuelType) }
     ];
 
@@ -260,7 +265,7 @@ function UpcomingAuctionsDetail() {
                 .replace(/[-:]/g, '')
                 .replace(/\.\d{3}Z$/, 'Z');
 
-        const title = `${vehicle.year} ${vehicle.make} ${vehicle.model} Auction`;
+        const title = `${vehicle.year} ${makeLabel(vehicle.make)} ${vehicle.model} Auction`;
 
         const params = new URLSearchParams({
             action: 'TEMPLATE',
@@ -271,8 +276,7 @@ function UpcomingAuctionsDetail() {
             ctz: 'Asia/Dubai',
         });
 
-        window.open(
-            `https://calendar.google.com/calendar/render?${params.toString()}`,
+        window.open(`https://calendar.google.com/calendar/render?${params.toString()}`,
             '_blank'
         );
     };
@@ -281,66 +285,128 @@ function UpcomingAuctionsDetail() {
         <section className='w-full'>
 
             {/* ========= breadcrumb ========= */}
-            <div className='max-w-6xl mx-auto px-4 sm:px-5 lg:px-6'>
+            <div className='max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 pt-4'>
                 <Breadcrumbs items={breadcrumbItems} />
             </div>
 
             <div className='max-w-6xl mx-auto px-4 sm:px-5 lg:px-6'>
 
                 {/* ========= header ========= */}
-                <div className=" border-b border-slate-100">
-
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                        <div className='flex gap-3 items-center'>
-                            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-                                {`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
-                            </h1>
-
-                            <div className="flex gap-2 mt-3">
-                                <span className="bg-orange-50 text-orange-600 border border-orange-200 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
-                                    Upcoming Auction
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 26 }}
+                    className="w-full min-w-0 rounded-2xl border border-slate-200/75 bg-white p-4 sm:p-6"
+                >
+                    {/* Title & Right Actions (Tablet & Desktop) */}
+                    <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center md:gap-6">
+                        <div className="min-w-0 flex-1">
+                            {/* Soft Status Pills */}
+                            <motion.div
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.04 }}
+                                className="mb-2 flex flex-wrap items-center gap-2"
+                            >
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309]">
+                                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
+                                    <span>Upcoming Auction</span>
                                 </span>
+
                                 {vehicle.featuredListing && (
-                                    <span className="bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
+                                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#0B1E3D]">
                                         Featured
                                     </span>
                                 )}
-                            </div>
+                            </motion.div>
+
+                            {/* Soft Heading */}
+                            <motion.h1
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.08 }}
+                                className="min-w-0 text-xl leading-snug font-bold tracking-tight break-words text-[#0B1E3D] sm:text-2xl lg:text-3xl"
+                            >
+                                {`${vehicle.year} ${makeLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
+                            </motion.h1>
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="flex gap-3">
-                            <button className="flex items-center gap-2 px-5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all">
-                                <Share2 size={18} /> Share
-                            </button>
+                        <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.1 }}
+                            className="flex w-full items-center gap-2.5 md:w-auto md:shrink-0"
+                        >
+                            <motion.button
+                                type="button"
+                                whileHover={{ y: -1 }}
+                                whileTap={{ scale: 0.97 }}
+                                transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                                className="group flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 text-xs font-medium text-slate-600 shadow-2xs transition-all duration-200 hover:border-slate-300 hover:bg-slate-50/90 hover:text-[#0B1E3D] focus-visible:ring-2 focus-visible:ring-slate-300/60 focus-visible:outline-none sm:h-10.5 sm:px-4 sm:text-sm"
+                            >
+                                <Share2
+                                    size={15}
+                                    className="shrink-0 text-slate-400 transition-colors duration-200 group-hover:text-[#0B1E3D]"
+                                />
+                                <span>Share</span>
+                            </motion.button>
 
-                            <button
+                            <motion.button
+                                type="button"
+                                whileHover={{ y: -1 }}
+                                whileTap={{ scale: 0.97 }}
+                                transition={{ type: 'spring', stiffness: 400, damping: 24 }}
                                 onClick={(e) => handleWatchlistClick(e, vehicle)}
                                 disabled={isToggling}
-                                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${isWatchlisted
-                                    ? "bg-orange-50 text-[#D97706] border border-orange-200 hover:bg-orange-100"
-                                    : "border border-slate-200 text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+                                className={`group flex h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold shadow-2xs transition-all duration-200 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:h-10.5 sm:px-5 sm:text-sm md:flex-initial ${isWatchlisted
+                                    ? 'border border-amber-200 bg-amber-50/80 text-[#B45309] hover:border-amber-300/90 hover:bg-amber-100/70 focus-visible:ring-amber-300/50'
+                                    : 'border border-slate-200/90 bg-slate-50/70 text-[#0B1E3D] hover:border-amber-200/90 hover:bg-amber-50/50 hover:text-[#B45309] focus-visible:ring-amber-300/50'
                                     }`}
                             >
-                                <Heart
-                                    size={18}
-                                    className={isWatchlisted ? "fill-current" : ""}
-                                />
-                                {isWatchlisted ? "Added to Watchlist" : "Add to Watchlist"}
-                            </button>
-                        </div>
+                                <motion.span
+                                    key={isWatchlisted ? 'saved' : 'unsaved'}
+                                    initial={{ scale: 0.75 }}
+                                    animate={{ scale: 1 }}
+                                    transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors duration-200 ${isWatchlisted
+                                        ? 'bg-amber-100/90 text-[#D97706]'
+                                        : 'bg-white text-slate-400 ring-1 ring-slate-200/70 group-hover:bg-amber-100/70 group-hover:text-[#D97706] group-hover:ring-amber-200/80'
+                                        }`}
+                                >
+                                    <Heart
+                                        size={13}
+                                        className={isWatchlisted ? 'fill-current' : ''}
+                                    />
+                                </motion.span>
+                                <span className="truncate">
+                                    {isWatchlisted ? 'Added to Watchlist' : 'Add to Watchlist'}
+                                </span>
+                            </motion.button>
+                        </motion.div>
                     </div>
 
-                    {/* Metadata Row - Premium Simplified */}
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mt-6 text-slate-600 text-sm font-medium">
+                    {/* Soft Metadata Row */}
+                    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-3.5 text-xs text-slate-500 sm:mt-5 sm:pt-4 sm:text-sm">
                         {metaItems.map((item, idx) => (
-                            <div key={idx} className="flex items-center gap-2">
-                                <span className="opacity-70">{item.icon}</span>
-                                <span>{item.label}</span>
-                            </div>
+                            <motion.div
+                                key={item.label || idx}
+                                initial={{ opacity: 0, y: 5 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{
+                                    type: 'spring',
+                                    stiffness: 300,
+                                    damping: 25,
+                                    delay: 0.12 + idx * 0.04,
+                                }}
+                                className="flex min-w-0 items-center gap-1.5 sm:gap-2"
+                            >
+                                <span className="shrink-0 text-slate-400">{item.icon}</span>
+                                <span className="truncate">{item.label}</span>
+                            </motion.div>
                         ))}
                     </div>
-                </div>
+                </motion.div>
 
                 {/* ======== top-content grid ======== */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-6">
@@ -361,10 +427,23 @@ function UpcomingAuctionsDetail() {
                             />
 
                             {/* Details Grid - Optimized spacing */}
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-4 border-y border-slate-100 py-5 my-4">
+                            <motion.div
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+                                className="grid grid-cols-2 gap-x-4 gap-y-4 border-y border-slate-100 py-5 my-4"
+                            >
                                 {bidDetails.map((item, i) => (
-                                    <div
-                                        key={i}
+                                    <motion.div
+                                        key={item.label || i}
+                                        initial={{ opacity: 0, y: 6 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{
+                                            type: 'spring',
+                                            stiffness: 340,
+                                            damping: 26,
+                                            delay: Math.min(i * 0.04, 0.2),
+                                        }}
                                         className={`${i % 2 !== 0 ? 'pl-3 border-l border-slate-100' : ''}`}
                                     >
                                         <p className="text-[8px] text-slate-400 uppercase font-bold tracking-widest">
@@ -386,28 +465,47 @@ function UpcomingAuctionsDetail() {
                                                 </span>
                                             )}
                                         </div>
-                                    </div>
+                                    </motion.div>
                                 ))}
-                            </div>
+                            </motion.div>
 
                             {/* Action Buttons */}
-                            <div className="flex flex-col gap-2">
+                            <motion.div
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+                                className="flex flex-col gap-2"
+                            >
                                 {vehicle.priceType === 'fixed_price' ? (
-                                    <button className="w-full bg-[#0B1E3D] hover:bg-[#1a3a6e] text-white py-3.5 rounded-xl text-sm font-bold transition-all shadow-md active:scale-[0.98]">
+                                    <motion.button
+                                        whileHover={{ y: -1.5 }}
+                                        whileTap={{ scale: 0.98 }}
+                                        transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                                        className="w-full bg-[#0B1E3D] hover:bg-[#1a3a6e] text-white py-3.5 rounded-xl text-sm font-bold transition-all shadow-md active:scale-[0.98]"
+                                    >
                                         Set Reminder
-                                    </button>
+                                    </motion.button>
                                 ) : (
-                                    <button className="w-full bg-[#0B1E3D] hover:bg-[#1a3a6e] text-white py-3.5 rounded-xl text-sm font-bold transition-all shadow-md active:scale-[0.98]">
+                                    <motion.button
+                                        whileHover={{ y: -1.5 }}
+                                        whileTap={{ scale: 0.98 }}
+                                        transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                                        className="w-full bg-[#0B1E3D] hover:bg-[#1a3a6e] text-white py-3.5 rounded-xl text-sm font-bold transition-all shadow-md active:scale-[0.98]"
+                                    >
                                         Register to Bid
-                                    </button>
+                                    </motion.button>
                                 )}
 
-                                <button
+                                <motion.button
+                                    whileHover={{ y: -1.5 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    transition={{ type: 'spring', stiffness: 400, damping: 24 }}
                                     onClick={handleAddToCalendar}
-                                    className="w-full border border-slate-200 text-slate-600 py-3.5 rounded-xl text-sm font-semibold hover:border-[#D97706] hover:text-[#D97706] transition-all flex items-center justify-center gap-2">
+                                    className="w-full border border-slate-200 text-slate-600 py-3.5 rounded-xl text-sm font-semibold hover:border-[#D97706] hover:text-[#D97706] transition-all flex items-center justify-center gap-2"
+                                >
                                     <HiCalendar size={15} /> Add to Calendar
-                                </button>
-                            </div>
+                                </motion.button>
+                            </motion.div>
                         </div>
                     </div>
 
@@ -479,61 +577,121 @@ function UpcomingAuctionsDetail() {
                 </div>
 
                 {/* ======== auction process ======== */}
-                <div className='mt-6'>
-                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
-                        <h3 className="text-lg font-bold text-[#0F172A] mb-8">
-                            Auction Process
-                        </h3>
+                <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{ type: 'spring', stiffness: 290, damping: 25 }}
+                    className="mt-6 min-w-0 sm:mt-8"
+                >
+                    <div className="min-w-0 rounded-2xl border border-slate-200/75 bg-white p-4 shadow-2xs sm:rounded-3xl sm:p-6">
+                        {/* Header */}
+                        <div className="mb-10 flex min-w-0 flex-col gap-2.5 border-b border-slate-100 pb-3 xs:flex-row xs:items-center xs:justify-between sm:mb-12 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pb-3.5">
+                            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+                                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-lg border border-amber-200/80 bg-amber-50/80 sm:h-6 sm:w-6">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[#D97706] sm:h-2 sm:w-2" />
+                                </span>
 
-                        <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mt-12">
+                                <h3 className="min-w-0 truncate text-sm font-extrabold tracking-tight text-[#0B1E3D] sm:text-base md:text-lg">
+                                    Auction Process
+                                </h3>
+                            </div>
+
+                            <span className="hidden w-fit shrink-0 rounded-full border border-amber-200/75 bg-amber-50/70 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#B45309] uppercase sm:inline-flex">
+                                {steps?.length || 0} Simple Steps
+                            </span>
+                        </div>
+
+                        {/* Steps Grid */}
+                        <div className="grid grid-cols-1 gap-x-4 gap-y-10 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:gap-x-5">
                             {steps.map((step, i) => (
-                                <div
-                                    key={i}
-                                    className="relative flex flex-col items-center text-center border border-slate-200 rounded-2xl p-6 bg-white pt-12"
+                                <motion.div
+                                    key={step.title || i}
+                                    initial={{ opacity: 0, y: 14, scale: 0.98 }}
+                                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                                    viewport={{ once: true, amount: 'some' }}
+                                    transition={{
+                                        type: 'spring',
+                                        stiffness: 320,
+                                        damping: 25,
+                                        delay: Math.min(i * 0.05, 0.25),
+                                    }}
+                                    whileHover={{ y: -3 }}
+                                    className="group relative flex min-w-0 flex-col items-center rounded-2xl border border-slate-200/75 bg-slate-50/55 px-4 pt-11 pb-5 text-center shadow-2xs transition-colors duration-200 hover:border-amber-300/90 hover:bg-white hover:shadow-md"
                                 >
-                                    {/* Absolute Icon Container that touches/overlaps the border */}
-                                    <div className="absolute -top-8 w-16 h-16 rounded-full bg-amber-50 border border-amber-100 shadow-md flex items-center justify-center">
-                                        <step.icon className="text-[#D97706]" size={24} strokeWidth={1.5} />
-                                    </div>
+                                    {/* Floating Overlapping Icon Badge */}
+                                    <motion.div
+                                        whileHover={{ scale: 1.08, rotate: 4 }}
+                                        transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                                        className="absolute -top-7 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200/80 bg-amber-50/90 text-[#D97706] shadow-xs ring-4 ring-white transition-colors group-hover:bg-amber-100/80"
+                                    >
+                                        <step.icon className="text-[#D97706]" size={22} strokeWidth={1.75} />
+
+                                        {/* Step Number Pill */}
+                                        <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0B1E3D] text-[10px] font-extrabold text-white shadow-2xs">
+                                            {i + 1}
+                                        </span>
+                                    </motion.div>
 
                                     {/* Text Content */}
-                                    <h4 className="font-bold text-[#0F172A] text-sm mb-2 mt-2">
+                                    <h4 className="mt-1 line-clamp-1 text-xs font-extrabold tracking-tight text-[#0B1E3D] transition-colors group-hover:text-[#D97706] sm:text-sm">
                                         {step.title}
                                     </h4>
-                                    <p className="text-slate-500 text-xs leading-relaxed max-w-35">
+                                    <p className="mt-1.5 max-w-44 text-xs leading-relaxed text-slate-500">
                                         {step.desc}
                                     </p>
-                                </div>
+                                </motion.div>
                             ))}
                         </div>
                     </div>
-                </div>
+                </motion.div>
 
                 {/* ======== similar auctions ======== */}
                 <div className='my-14'>
                     {(isSimilarUpcomingLoading || similarUpcomingVehicles.length > 0) && (
-                        <section className="mx-auto mt-10 max-w-6xl">
-                            <div className="mb-6 border-l-4 border-[#D97706] pl-3.5">
-                                <h2 className="text-xl font-bold text-[#0B1E3D] sm:text-2xl tracking-tight">
-                                    Latest Upcoming Auctions
-                                </h2>
-                                <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
-                                    Preview upcoming vehicles and get ready to place your bids soon
-                                </p>
+                        <motion.section
+                            initial={{ opacity: 0, y: 12 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: 'some' }}
+                            transition={{ type: 'spring', stiffness: 290, damping: 25 }}
+                            className="mx-auto my-10 w-full max-w-6xl min-w-0 "
+                        >
+                            <div className="mb-6 flex min-w-0 flex-col gap-2.5 border-b border-slate-200/80 pb-3.5 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
+                                <div className="min-w-0">
+                                    <div className="flex min-w-0 items-center gap-2.5">
+                                        <span className="h-5 w-1 shrink-0 rounded-full bg-[#D97706]" />
+                                        <h2 className="truncate text-lg font-extrabold tracking-tight text-[#0B1E3D] sm:text-2xl">
+                                            Latest Upcoming Auctions
+                                        </h2>
+                                    </div>
+                                    <p className="mt-1 pl-3.5 text-xs font-medium text-slate-500 sm:text-sm">
+                                        Preview upcoming vehicles and get ready to place your bids soon
+                                    </p>
+                                </div>
+
+                                {!isSimilarUpcomingLoading && similarUpcomingVehicles.length > 0 && (
+                                    <span className="hidden w-fit shrink-0 items-center rounded-md border border-amber-200/80 bg-amber-50/60 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#B45309] uppercase sm:inline-flex">
+                                        {similarUpcomingVehicles.length}{' '}
+                                        {similarUpcomingVehicles.length === 1 ? 'Upcoming Lot' : 'Upcoming Lots'}
+                                    </span>
+                                )}
                             </div>
 
                             {isSimilarUpcomingLoading ? (
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                    {[1, 2, 3, 4].map((item) => (
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+                                    {[1, 2, 3, 4].map((skeleton) => (
                                         <div
-                                            key={item}
-                                            className="animate-pulse overflow-hidden rounded-xl border border-slate-200 bg-white"
+                                            key={skeleton}
+                                            className="animate-pulse overflow-hidden rounded-2xl border border-slate-200/75 bg-white"
                                         >
-                                            <div className="h-44 bg-slate-200" />
+                                            <div className="h-44 w-full bg-slate-200/70" />
                                             <div className="space-y-3 p-4">
-                                                <div className="h-4 w-3/4 rounded bg-slate-200" />
-                                                <div className="h-3 w-1/2 rounded bg-slate-200" />
-                                                <div className="h-5 w-2/3 rounded bg-slate-200" />
+                                                <div className="h-4 w-3/4 rounded bg-slate-200/70" />
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <div className="h-7 rounded-lg bg-slate-200/60" />
+                                                    <div className="h-7 rounded-lg bg-slate-200/60" />
+                                                </div>
+                                                <div className="h-16 w-full rounded-xl bg-amber-50/70" />
                                             </div>
                                         </div>
                                     ))}
@@ -542,137 +700,165 @@ function UpcomingAuctionsDetail() {
                                 <Swiper
                                     modules={[Autoplay]}
                                     autoplay={{
-                                        delay: 2500,
+                                        delay: 2600,
                                         disableOnInteraction: false,
                                         pauseOnMouseEnter: true,
                                     }}
                                     loop={similarUpcomingVehicles.length > 4}
                                     speed={700}
-                                    spaceBetween={20}
+                                    spaceBetween={16}
                                     slidesPerView={1}
                                     breakpoints={{
-                                        640: { slidesPerView: 2 },
-                                        768: { slidesPerView: 3 },
-                                        1024: { slidesPerView: 4 },
+                                        540: { slidesPerView: 2, spaceBetween: 16 },
+                                        768: { slidesPerView: 3, spaceBetween: 18 },
+                                        1024: { slidesPerView: 4, spaceBetween: 20 },
                                     }}
-                                    className="similar-auctions-swiper !py-4"
+                                    className="similar-auctions-swiper py-2! sm:py-3!"
                                 >
-                                    {similarUpcomingVehicles.map((item) => {
+                                    {similarUpcomingVehicles.map((item, idx) => {
                                         const isFixedPrice = item.priceType === 'fixed_price';
                                         const displayPrice = isFixedPrice
                                             ? item.buyNowPrice
                                             : (item.currentBid ?? item.startingBidPrice);
 
                                         return (
-                                            <SwiperSlide key={item._id} className="!h-auto">
-                                                <button
+                                            <SwiperSlide key={item._id} className="h-auto! min-w-0">
+                                                <motion.button
                                                     type="button"
+                                                    initial={{ opacity: 0, y: 10 }}
+                                                    whileInView={{ opacity: 1, y: 0 }}
+                                                    viewport={{ once: true, amount: 'some' }}
+                                                    transition={{
+                                                        type: 'spring',
+                                                        stiffness: 320,
+                                                        damping: 25,
+                                                        delay: Math.min(idx * 0.04, 0.2),
+                                                    }}
+                                                    whileHover={{ y: -3 }}
+                                                    whileTap={{ scale: 0.99 }}
                                                     onClick={() => navigate(`/upcoming-auction-detail/${item._id}`)}
-                                                    className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-400/80 hover:shadow-xl hover:shadow-slate-200/50"
+                                                    className="group relative flex h-full w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white text-left shadow-2xs transition-all duration-200 hover:border-amber-300/90 hover:shadow-md"
                                                 >
                                                     {/* Top Image Container */}
-                                                    <div className="relative h-48 w-full overflow-hidden bg-slate-900">
+                                                    <div className="relative h-44 w-full shrink-0 overflow-hidden bg-slate-100 sm:h-48">
                                                         {item.image ? (
                                                             <img
                                                                 src={item.image}
                                                                 alt={`${item.year || ''} ${item.make || ''} ${item.model || ''}`}
-                                                                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+                                                                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                                                             />
                                                         ) : (
-                                                            <div className="flex h-full items-center justify-center text-xs font-semibold text-slate-500 bg-slate-100">
+                                                            <div className="flex h-full items-center justify-center bg-slate-50/80 text-xs font-semibold text-slate-400">
                                                                 Image not available
                                                             </div>
                                                         )}
-                                                        <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-black/20 opacity-80" />
 
-                                                        <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-slate-900/85 backdrop-blur-md px-2.5 py-1 border border-white/10 shadow-sm">
-                                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                                                            <span className="text-[10px] font-bold text-white tracking-wide uppercase">
-                                                                Upcoming
-                                                            </span>
-                                                        </div>
+                                                        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#0B1E3D]/40 via-transparent to-transparent" />
 
-                                                        {/* Right Price Type Badge */}
-                                                        <span className="absolute right-3 top-3 rounded-full bg-white/90 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-bold text-[#0B1E3D] shadow-sm">
+                                                        {/* Top-Left Status Badge */}
+                                                        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-[#0B1E3D]/90 px-2.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase shadow-2xs backdrop-blur-xs">
+                                                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
+                                                            <span>Upcoming</span>
+                                                        </span>
+
+                                                        {/* Top-Right Listing Type Badge */}
+                                                        <span className="absolute top-3 right-3 rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#0B1E3D] shadow-2xs backdrop-blur-xs">
                                                             {isFixedPrice ? 'Fixed Price' : 'Reserve Price'}
                                                         </span>
                                                     </div>
 
-                                                    {/* Card Content Section */}
-                                                    <div className="flex flex-1 flex-col p-4">
-                                                        <h3 className="line-clamp-1 text-base font-extrabold text-[#0B1E3D] group-hover:text-[#D97706] transition-colors">
-                                                            {[item.year, formatLabel(item.make), formatLabel(item.model)].filter(Boolean).join(' ')}
-                                                        </h3>
-
-                                                        {/* Feature Badges / Specs Grid */}
-                                                        <div className="mt-3.5 grid grid-cols-2 gap-2 text-[11px] text-slate-600">
-                                                            {item.mileage != null && (
-                                                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                                                    <span className="text-slate-400 font-medium">KM:</span>
-                                                                    <span className="font-semibold text-slate-800 truncate">
-                                                                        {Number(item.mileage).toLocaleString()}
+                                                    {/* Card Body */}
+                                                    <div className="flex min-w-0 flex-1 flex-col p-4">
+                                                        {/* Title & Emirate Meta */}
+                                                        <div className="min-w-0">
+                                                            <h3 className="truncate text-base font-extrabold tracking-tight text-[#0B1E3D] transition-colors group-hover:text-[#D97706]">
+                                                                {[item.year, makeLabel(item.make), formatLabel(item.model)]
+                                                                    .filter(Boolean)
+                                                                    .join(' ')}
+                                                            </h3>
+                                                            <div className="mt-1 flex min-w-0 items-center justify-between gap-2 text-[11px] font-medium text-slate-400">
+                                                                <span className="truncate">
+                                                                    {item.emirate ? `${formatLabel(item.emirate)}, UAE` : 'UAE Listing'}
+                                                                </span>
+                                                                {item.lotNumber && (
+                                                                    <span className="shrink-0 font-semibold text-slate-500">
+                                                                        Lot #{item.lotNumber}
                                                                     </span>
-                                                                </div>
-                                                            )}
-                                                            {item.transmission && (
-                                                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                                                    <span className="text-slate-400 font-medium">Gear:</span>
-                                                                    <span className="font-semibold text-slate-800 truncate">
-                                                                        {formatLabel(item.transmission)}
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                            {item.fuelType && (
-                                                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                                                    <span className="text-slate-400 font-medium">Fuel:</span>
-                                                                    <span className="font-semibold text-slate-800 truncate">
-                                                                        {formatLabel(item.fuelType)}
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                            {item.emirate && (
-                                                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                                                    <span className="text-slate-400 font-medium">Loc:</span>
-                                                                    <span className="font-semibold text-slate-800 truncate">
-                                                                        {formatLabel(item.emirate)}
-                                                                    </span>
-                                                                </div>
-                                                            )}
+                                                                )}
+                                                            </div>
                                                         </div>
 
-                                                        {/* Price Section Box */}
-                                                        <div className="mt-4 rounded-xl bg-slate-50/80 p-3 border border-slate-100">
-                                                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                                                {isFixedPrice ? 'Buy Now Price' : 'Starting Bid'}
-                                                            </p>
-                                                            <p className="mt-0.5 text-lg font-black text-[#0B1E3D] tracking-tight">
-                                                                {displayPrice != null
-                                                                    ? formatPrice(displayPrice)
-                                                                    : 'Price TBA'}
-                                                            </p>
+                                                        {/* Compact 2-Column Spec Strip */}
+                                                        <div className="mt-3.5 grid grid-cols-3 divide-x divide-slate-200/70 rounded-xl border border-slate-200/75 bg-slate-50/60 py-2 text-center">
+                                                            <div className="min-w-0 px-1.5">
+                                                                <p className="truncate text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                    Mileage
+                                                                </p>
+                                                                <p className="mt-0.5 truncate text-[11px] font-bold text-[#0B1E3D]">
+                                                                    {item.mileage != null ? `${Number(item.mileage).toLocaleString()} km` : '—'}
+                                                                </p>
+                                                            </div>
+
+                                                            <div className="min-w-0 px-1.5">
+                                                                <p className="truncate text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                    Gearbox
+                                                                </p>
+                                                                <p className="mt-0.5 truncate text-[11px] font-bold text-[#0B1E3D]">
+                                                                    {item.transmission ? formatLabel(item.transmission) : '—'}
+                                                                </p>
+                                                            </div>
+
+                                                            <div className="min-w-0 px-1.5">
+                                                                <p className="truncate text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                    Fuel
+                                                                </p>
+                                                                <p className="mt-0.5 truncate text-[11px] font-bold text-[#0B1E3D]">
+                                                                    {item.fuelType ? formatLabel(item.fuelType) : '—'}
+                                                                </p>
+                                                            </div>
                                                         </div>
 
-                                                        {/* Footer Action Bar */}
-                                                        <div className="mt-auto pt-3.5 flex items-center justify-between border-t border-slate-100/80">
-                                                            <span className="text-xs font-semibold text-indigo-700 flex items-center gap-1.5">
-                                                                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block" />
-                                                                Opening Shortly
-                                                            </span>
-                                                            <span className="text-xs font-bold text-[#D97706] group-hover:translate-x-1 transition-transform flex items-center gap-0.5">
-                                                                Preview Vehicle <span className="text-sm">→</span>
-                                                            </span>
+                                                        {/* Valuation & Action Footer */}
+                                                        <div className="mt-auto pt-3.5">
+                                                            <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200/75 bg-white px-3 py-2.5 shadow-2xs transition-colors duration-200 group-hover:border-amber-200/90 group-hover:bg-amber-50/35">
+                                                                <div className="min-w-0">
+                                                                    <p className="truncate text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                        {isFixedPrice ? 'Buy Now Price' : 'Starting Bid'}
+                                                                    </p>
+                                                                    <p className="mt-0.5 truncate text-base font-black tracking-tight text-[#0B1E3D] sm:text-[17px]">
+                                                                        {displayPrice != null ? formatPrice(displayPrice) : 'Price TBA'}
+                                                                    </p>
+                                                                </div>
+
+                                                                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0B1E3D] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors duration-200 group-hover:bg-[#D97706]">
+                                                                    <span>Inspect</span>
+                                                                    <ArrowRight
+                                                                        size={12}
+                                                                        className="transition-transform duration-200 group-hover:translate-x-0.5"
+                                                                    />
+                                                                </span>
+                                                            </div>
+
+                                                            <div className="mt-2.5 flex items-center justify-between gap-2 px-0.5 text-[11px]">
+                                                                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-semibold text-[#B45309]">
+                                                                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
+                                                                    <span className="truncate">Opening Shortly</span>
+                                                                </span>
+                                                                <span className="shrink-0 font-medium text-slate-400">
+                                                                    Pre-auction view
+                                                                </span>
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                </button>
+                                                </motion.button>
                                             </SwiperSlide>
                                         );
                                     })}
                                 </Swiper>
                             )}
-                        </section>
+                        </motion.section>
                     )}
                 </div>
-
             </div>
         </section>
     )

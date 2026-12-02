@@ -1,12 +1,16 @@
 
 import React, { useState, useEffect } from 'react';
-import { ArrowDown, ArrowUp, Download, Plus, ShieldCheck, UserCheck, Users, UserX } from 'lucide-react';
-import { useGetAllManagers, useToggleManagerStatus } from '../../hooks/useManager';
-import { getPaginationRange } from '../utils/getPaginationRange';
-
+import { ShieldCheck, UserCheck, Users, UserX } from 'lucide-react';
 import FilterDropdown from '../SharedComponents/FilterDropdown';
 import SearchBar from '../SharedComponents/SearchBar';
+import UserManagementHeader from './UserManagementHeader';
+import StatsCards from './Shared/StatsCards';
 import toast from 'react-hot-toast';
+import { motion } from 'framer-motion';
+
+import { useGetAllManagers, useToggleManagerStatus } from '../../hooks/useManager';
+import { getPaginationRange } from '../utils/getPaginationRange';
+import Pagination from '../SharedComponents/Pagination';
 
 const filterConfig = [
   {
@@ -22,6 +26,30 @@ const mapFiltersToParams = (filters, search) => {
   if (search.trim()) params.search = search.trim();
 
   return params;
+};
+
+const tableBodyVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      delayChildren: 0.04,
+      staggerChildren: 0.045,
+    },
+  },
+};
+
+const tableRowVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: "spring",
+      stiffness: 300,
+      damping: 24,
+    },
+  },
 };
 
 function Manager({ setCurrentPage, setSelectedManagerId }) {
@@ -43,7 +71,6 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
     setPage(1);
   }, [filters, search]);
 
-  // debounce search
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
@@ -51,7 +78,6 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // filter drop-down updater
   const updateFilter = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
@@ -117,86 +143,21 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load manager list</p>;
 
   return (
-    <div>
+    <div className='pb-6'>
 
       {/* Header */}
-      <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between pb-6">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold text-[#0B1E3D]">User Management</h1>
-          <div className="mt-2 flex items-center text-[11px] md:text-[13px]">
-            <span
-              onClick={() => setCurrentPage("dashboard")}
-              className="cursor-pointer text-slate-500 hover:text-[#D97706] transition-colors"
-            >
-              Dashboard
-            </span>
-            <span className="mx-2 text-slate-300">/</span>
-            <span className="text-slate-500">
-              User Management
-            </span>
-            <span className="mx-2 text-slate-300">/</span>
-            <span className="font-medium text-[#D97706]">
-              Manager
-            </span>
-          </div>
-        </div>
-
-        {/* Right */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <button
-            onClick={() => setCurrentPage('add-new-manager')}
-            className="flex justify-center items-center gap-2 rounded-xl bg-[#D97706] px-5 py-2 md:py-2.5 font-medium text-white shadow-lg shadow-amber-500/20 transition-all duration-300 hover:shadow-xl hover:scale-[1.02]"
-          >
-            <Plus size={18} />
-            Add New Manager
-          </button>
-
-          <button
-            className="flex justify-center items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2 md:py-2.5 font-medium text-[#0B1E3D] shadow-sm transition-all duration-300 hover:border-[#D97706] hover:bg-amber-50"
-          >
-            <Download size={18} />
-            Export
-          </button>
-        </div>
-      </div>
+      <UserManagementHeader
+        onAddNew={() => setCurrentPage('add-new-manager')}
+        activeTab="manager"
+        setCurrentPage={setCurrentPage} />
 
       {/* stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {managerStats.map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={index}
-              className="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-md flex items-start gap-4">
-
-              <div className={`p-3 rounded-full ${stat.theme}`}>
-                <Icon className="w-5 h-5 md:w-6 md:h-6" />
-              </div>
-
-              {/* Content */}
-              <div>
-                <p className="text-[13px] md:text-sm text-slate-500 font-medium">{stat.title}</p>
-                <h3 className="text-xl md:text-2xl font-bold text-slate-900 mt-1">{stat.value}</h3>
-                <div className={`flex items-center text-[12px] md:text-xs font-medium mt-1 ${stat.subTextColor}`}>
-                  {stat.isPositive
-                    ? <ArrowUp size={14} className="mr-1" />
-                    : <ArrowDown size={14} className="mr-1" />}
-                  {stat.subTitle}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <StatsCards stats={managerStats} />
 
       {/* Search / Filter */}
-      <div className="my-8 bg-white border border-slate-200 rounded-xl p-4 space-y-4">
-
-        {/* Row 1 */}
-        <div className="flex flex-wrap md:flex-nowrap items-center gap-3">
-
-          {/* Search */}
-          <div className="flex-1 sm:w-75">
+      <div className="my-8 w-full min-w-0 rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <SearchBar
               placeholder="Search by name, email..."
               value={search}
@@ -207,7 +168,7 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
           {filterConfig.map(({ label, key, options }) => (
             <div
               key={key}
-              className="w-full sm:w-45"
+              className="w-full min-w-0 sm:w-44 md:shrink-0"
             >
               <FilterDropdown
                 label={label}
@@ -221,16 +182,25 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
             </div>
           ))}
 
-          {/* clear btn */}
-          <button
+          <motion.button
             type="button"
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -6 }}
+            whileHover={{
+              y: -1,
+              transition: { type: "spring", stiffness: 380, damping: 20 },
+            }}
+            whileTap={{ scale: 0.94 }}
+            transition={{ type: "spring", stiffness: 300, damping: 22 }}
             onClick={() => {
               setSearch('');
               setFilters({ status: '' });
             }}
-            className="flex items-center gap-1.5 h-9 px-1.5 text-xs font-semibold text-amber-600 underline underline-offset-4 decoration-amber-300 hover:text-amber-700 hover:decoration-amber-600 transition-all">
+            className="ml-auto flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-1.5 text-xs font-semibold text-amber-600 underline decoration-amber-300 underline-offset-4 transition-colors hover:text-amber-700 hover:decoration-amber-600 md:ml-0"
+          >
             Clear Filters
-          </button>
+          </motion.button>
         </div>
       </div>
 
@@ -249,11 +219,17 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-gray-100">
+          <motion.tbody
+            variants={tableBodyVariants}
+            initial="hidden"
+            animate="visible"
+            className="divide-y divide-gray-100"
+          >
             {managers?.length > 0 ? (
               managers.map((manager, index) => (
-                <tr
+                <motion.tr
                   key={manager._id || index}
+                  variants={tableRowVariants}
                   className="hover:bg-gray-50/50 transition-colors"
                 >
                   {/* SN */}
@@ -295,7 +271,7 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
                   <td className="px-6 py-4">
                     <span
                       className={`inline-flex px-2.5 py-1 rounded-lg text-xs  border
-                        ${manager.role === "admin"
+                  ${manager.role === "admin"
                           ? "bg-blue-50 text-blue-600 border-blue-100"
                           : "bg-amber-50 text-amber-600 border-amber-100"
                         }`}
@@ -356,7 +332,7 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
                   <td className="px-6 py-4">
                     <span
                       className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium 
-                        ${manager.isActive
+                  ${manager.isActive
                           ? "bg-green-50 text-green-600"
                           : "bg-red-50 text-red-500"
                         }`}
@@ -368,20 +344,29 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
                   {/* Actions */}
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
-                      <button
+                      <motion.button
+                        type="button"
+                        whileHover={{ y: -2, scale: 1.05 }}
+                        whileTap={{ scale: 0.94 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 18 }}
                         onClick={() => {
                           setSelectedManagerId(manager._id);
                           setCurrentPage('manager-detail')
                         }}
-                        className="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-50 border border-gray-100 hover:bg-gray-100 rounded-md transition-colors">
+                        className="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-50 border border-gray-100 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                      >
                         View
-                      </button>
+                      </motion.button>
 
-                      <button
+                      <motion.button
+                        type="button"
+                        whileHover={{ y: -2, scale: 1.05 }}
+                        whileTap={{ scale: 0.94 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 18 }}
                         onClick={() => toggleManagerStatus(manager)}
                         disabled={isUpdating}
-                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors 
-                          ${manager.isActive
+                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer
+                    ${manager.isActive
                             ? "text-red-500 bg-red-50 hover:bg-red-100 border border-red-100"
                             : "text-green-600 bg-green-50 hover:bg-green-100 border border-green-100"
                           }`}
@@ -392,93 +377,35 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
                             ? "Deactivate"
                             : "Activate"
                         }
-                      </button>
+                      </motion.button>
                     </div>
                   </td>
-                </tr>
+                </motion.tr>
               ))
             ) : (
-              <tr>
+              <motion.tr
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25 }}
+              >
                 <td
-                  colSpan={6}
+                  colSpan={7}
                   className="px-6 py-10 text-center text-sm text-gray-500"
                 >
                   No managers found matching your criteria.
                 </td>
-              </tr>
+              </motion.tr>
             )}
-          </tbody>
+          </motion.tbody>
         </table>
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-t border-slate-200 bg-white">
-
-          {/* Page Info */}
-          <p className="hidden sm:block text-xs text-slate-500">
-            Page <span className="font-semibold text-[#0B1E3D]">{page}</span> of{" "}
-            <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
-          </p>
-
-          {/* Pagination */}
-          <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-
-            {/* Previous */}
-            <button
-              type="button"
-              onClick={() => setPage((p) => p - 1)}
-              disabled={page === 1}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600
-                      hover:bg-slate-50 hover:border-slate-300
-                      disabled:opacity-40 disabled:cursor-not-allowed
-                      transition-all"
-            >
-              Previous
-            </button>
-
-            {/* Page Numbers */}
-            {getPaginationRange(page, totalPages).map((num, idx) =>
-              num === "..." ? (
-                <span
-                  key={`dot-${idx}`}
-                  className="px-2 py-1.5 text-xs font-medium text-slate-400"
-                >
-                  ...
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  key={num}
-                  onClick={() => setPage(num)}
-                  className={`min-w-8 h-8 px-2 rounded-lg text-xs font-semibold border transition-all
-                                  ${page === num
-                      ? "bg-[#D97706] text-white border-[#D97706] shadow-sm"
-                      : "bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-[#D97706] hover:border-amber-200"
-                    }`}
-                >
-                  {num}
-                </button>
-              )
-            )}
-
-            {/* Next */}
-            <button
-              type="button"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={page === totalPages}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600
-                      hover:bg-slate-50 hover:border-slate-300
-                      disabled:opacity-40 disabled:cursor-not-allowed
-                      transition-all"
-            >
-              Next
-            </button>
-
-          </div>
-        </div>
-      )}
-
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        setPage={setPage}
+      />
     </div>
   )
 }

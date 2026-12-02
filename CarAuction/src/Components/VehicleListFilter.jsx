@@ -3,9 +3,12 @@ import { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, SlidersHorizontal, X } from "lucide-react";
 
 import { CATEGORIES } from './Data'
+import { motion, AnimatePresence } from "framer-motion";
+
+import { formatLabel } from "../utils/formatters";
+import { makeLabel } from "../utils/makeLabels";
 import { useListingFilters } from "../hook/useListingFilters";
 import { useGetFilterOptions } from "../hook/useVehicle";
-import { formatLabel } from "../utils/formatters";
 
 // ---------- static options: value = DB enum, label = UI ----------
 const TRANSMISSION = [
@@ -53,6 +56,16 @@ const COLORS = [
   { label: "Orange", value: "orange", hex: "#F97316" },
   { label: "Yellow", value: "yellow", hex: "#EAB308" },
   { label: "Purple", value: "purple", hex: "#8B5CF6" },
+  { label: "Charcoal", value: "charcoal", hex: "#36454F" },
+  { label: "Navy", value: "navy", hex: "#1E3A5F" },
+  { label: "Maroon", value: "maroon", hex: "#800000" },
+  { label: "Burgundy", value: "burgundy", hex: "#800020" },
+  { label: "Bronze", value: "bronze", hex: "#CD7F32" },
+  { label: "Champagne", value: "champagne", hex: "#F7E7CE" },
+  { label: "Cream", value: "cream", hex: "#FFFDD0" },
+  { label: "Pearl White", value: "pearl_white", hex: "#F8F6F0" },
+  { label: "Metallic Grey", value: "metallic_grey", hex: "#8C8C8C" },
+  { label: "Matte Black", value: "matte_black", hex: "#282828" },
   { label: "Other", value: "other", hex: "#CBD5E1" },
 ];
 
@@ -85,88 +98,177 @@ const csv = (v) => (v ? v.split(",") : []);
 // ---------- small UI pieces ----------
 function Checkbox({ checked }) {
   return (
-    <div
-      className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors 
-        ${checked ? "bg-amber-500 border-amber-500" : "border-gray-300 bg-white"}`}
+    <motion.div
+      animate={{
+        scale: checked ? 1.04 : 1,
+      }}
+      transition={{ type: "spring", stiffness: 420, damping: 24 }}
+      className={`h-4 w-4 rounded-md flex items-center justify-center shrink-0 transition-colors duration-200 shadow-2xs ${checked
+        ? "bg-linear-to-tr from-[#D97706] to-[#F59E0B] text-white shadow-[#D97706]/25"
+        : "bg-slate-100/95 text-transparent"
+        }`}
     >
-      {checked && (
-        <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-          <path d="M1 3.5L3.5 6L8 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      )}
-    </div>
+      <motion.svg
+        width="9"
+        height="7"
+        viewBox="0 0 9 7"
+        fill="none"
+        initial={false}
+        animate={{
+          opacity: checked ? 1 : 0,
+          scale: checked ? 1 : 0.65,
+        }}
+        transition={{ duration: 0.15 }}
+      >
+        <path
+          d="M1 3.5L3.5 6L8 1"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </motion.svg>
+    </motion.div>
   );
 }
 
 function FilterSection({ title, isOpen, onToggle, children }) {
   return (
-    <div className="border-b border-gray-200">
+    <div className="py-1.5">
       <button
+        type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between py-3 text-left transition-colors hover:bg-amber-50"
+        aria-expanded={isOpen}
+        className="w-full flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl text-left transition-colors duration-200 hover:bg-slate-50/90 cursor-pointer group"
       >
-        <span className="text-sm font-semibold text-gray-900">{title}</span>
-        {isOpen ? (
-          <ChevronUp size={15} className="text-gray-400 shrink-0" />
-        ) : (
-          <ChevronDown size={15} className="text-gray-400 shrink-0" />
-        )}
+        <span className="text-xs sm:text-sm font-bold text-[#0B1E3D] tracking-tight group-hover:text-[#D97706] transition-colors">
+          {title}
+        </span>
+        <motion.span
+          animate={{ rotate: isOpen ? 180 : 0 }}
+          transition={{ duration: 0.2 }}
+          className="text-slate-400 group-hover:text-[#D97706] shrink-0"
+        >
+          <ChevronDown size={15} strokeWidth={2.2} />
+        </motion.span>
       </button>
-      {isOpen && <div className="pb-3">{children}</div>}
+
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            key="filter-section-content"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className="pt-1 pb-2.5 px-1">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
 // Reusable list component: items = [{ label, value, hex? }], selected = [value]
-function CheckList({ items, selected, onToggle, showSearch = false, limit = Infinity, emptyText = "No options" }) {
-
+function CheckList({
+  items,
+  selected,
+  onToggle,
+  showSearch = false,
+  limit = Infinity,
+  emptyText = "No options",
+}) {
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
 
-  if (!items.length) return <p className="text-xs text-gray-400 px-1">{emptyText}</p>;
+  if (!items.length) {
+    return (
+      <p className="text-xs font-medium text-slate-400 px-2 py-1">
+        {emptyText}
+      </p>
+    );
+  }
 
-  const filtered = items.filter((i) => i.label.toLowerCase().includes(search.toLowerCase()));
+  const filtered = items.filter((i) =>
+    i.label.toLowerCase().includes(search.toLowerCase())
+  );
   const visible = showAll ? filtered : filtered.slice(0, limit);
 
   return (
-    <div>
+    <div className="space-y-2">
       {showSearch && (
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search..."
-          className="w-full bg-white border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 px-3 py-2 mb-2 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+          className="w-full rounded-xl bg-slate-50/90 border border-slate-200 focus:bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-[#0B1E3D] placeholder:text-slate-400 placeholder:font-normal shadow-2xs outline-none transition-all duration-200 focus:ring-1 focus:ring-[#D97706]"
         />
       )}
 
-      <div className="space-y-0.5">
-        {visible.map((item) => (
-          <div
-            key={item.value}
-            onClick={() => onToggle(item.value)}
-            className="flex items-center gap-2.5 py-1.5 px-1 rounded cursor-pointer hover:bg-amber-50 transition-colors"
-          >
-            <Checkbox checked={selected.includes(item.value)} />
-            {item.hex && (
-              <div style={{ backgroundColor: item.hex }} className="w-4 h-4 rounded-full border border-gray-300 shrink-0" />
-            )}
-            <span className="text-sm text-gray-700">{formatLabel(item.label)}</span>
-          </div>
-        ))}
-      </div>
+      {visible.length > 0 ? (
+        <div className="space-y-1">
+          {visible.map((item) => {
+            const isChecked = selected.includes(item.value);
+
+            return (
+              <motion.div
+                key={item.value}
+                whileHover={{ x: 2 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ duration: 0.14 }}
+                onClick={() => onToggle(item.value)}
+                className={`flex items-center gap-2.5 py-2 px-2.5 rounded-xl cursor-pointer transition-colors duration-150 ${isChecked
+                  ? "bg-amber-50/85 text-[#0B1E3D]"
+                  : "hover:bg-slate-50/90 text-slate-700"
+                  }`}
+              >
+                <Checkbox checked={isChecked} />
+                {item.hex && (
+                  <span
+                    style={{ backgroundColor: item.hex }}
+                    className="h-4 w-4 rounded-full shrink-0 shadow-2xs ring-2 ring-white"
+                  />
+                )}
+                <span
+                  className={`text-xs sm:text-sm truncate ${isChecked
+                    ? "font-bold text-[#0B1E3D]"
+                    : "font-medium text-slate-700"
+                    }`}
+                >
+                  {item.label}
+                </span>
+              </motion.div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-xs font-medium text-slate-400 px-2 py-1">
+          {emptyText}
+        </p>
+      )}
 
       {filtered.length > limit && (
-        <button
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
           onClick={() => setShowAll(!showAll)}
-          className="mt-1.5 flex items-center gap-1 text-xs text-amber-600 hover:text-amber-700 font-medium transition-colors"
+          className="mt-1 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-[#D97706] hover:bg-amber-50/80 hover:text-[#B45309] transition-colors duration-150 cursor-pointer"
         >
           {showAll ? (
-            <><ChevronUp size={13} /> Show less</>
+            <>
+              <ChevronUp size={14} strokeWidth={2.3} />
+              <span>Show less</span>
+            </>
           ) : (
-            <><ChevronDown size={13} /> Show all {filtered.length}</>
+            <>
+              <ChevronDown size={14} strokeWidth={2.3} />
+              <span>Show all {filtered.length}</span>
+            </>
           )}
-        </button>
+        </motion.button>
       )}
     </div>
   );
@@ -176,7 +278,7 @@ function CheckList({ items, selected, onToggle, showSearch = false, limit = Infi
 function VehicleListFilter() {
 
   const { params, setFilter, setFilters, clearAll } = useListingFilters();
-  const { data: options } = useGetFilterOptions();
+  const { data: options } = useGetFilterOptions(params.category);
 
   const [openSections, setOpenSections] = useState({
     category: true, make: true, model: true, year: true, mileage: true,
@@ -214,13 +316,31 @@ function VehicleListFilter() {
     setFilters({ [key]: next });
   };
 
+  // category toggle: if bike-only then remoe drivetrain
+  const toggleCategory = (value) => {
+    const cur = selected.category;
+    const next = cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value];
+    const onlyBike = next.length > 0 && next.every((c) => c === "motorcycle");
+    setFilters({
+      category: next,
+      make: [],
+      model: [],
+      ...(onlyBike ? { drivetrain: [] } : {})
+    });
+  };
+
+  const bikeOnly =
+    selected.category.length > 0 && selected.category.every((c) => c === "motorcycle");
+
   // ---- make / model (DB se) ----
   const makeOptions = options?.makes || [];
-  const makeItems = makeOptions.map((m) => ({ label: m.make, value: m.make }));
+  const makeItems = makeOptions
+    .map((m) => ({ label: makeLabel(m.make), value: m.make }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 
   const modelItems = [...new Set(
     makeOptions.filter((m) => selected.make.includes(m.make)).flatMap((m) => m.models)
-  )].sort().map((m) => ({ label: m, value: m }));
+  )].sort().map((m) => ({ label: formatLabel(m), value: m }));
 
   // make hatane par uske models bhi hatao, warna URL mein stale model reh jata hai
   const toggleMake = (value) => {
@@ -252,47 +372,85 @@ function VehicleListFilter() {
   const activeCount = FILTER_KEYS.filter((k) => params[k]).length;
 
   const selectClass =
-    "flex-1 bg-white border border-gray-300 rounded-md text-sm text-gray-900 px-2 py-2 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors";
+    "flex-1 min-w-0 bg-slate-50/90 focus:bg-white rounded-xl text-xs sm:text-sm font-medium text-[#0B1E3D] px-3 py-2.5 shadow-2xs outline-none transition-all duration-200 focus:ring-4 focus:ring-amber-500/15 cursor-pointer";
 
   const sidebarContent = (
-    <div className="bg-white border border-gray-200 rounded-xl p-4 w-full shadow-sm">
-
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 w-full shadow-[0_14px_38px_-12px_rgba(11,30,61,0.12)]"
+    >
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal size={16} className="text-amber-500" />
-          <span className="text-sm font-semibold text-gray-900">Filters</span>
+      <div className="flex items-center justify-between gap-2 mb-4 pb-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-[#D97706] shrink-0">
+            <SlidersHorizontal size={15} strokeWidth={2.2} />
+          </div>
+          <span className="text-sm font-extrabold text-[#0B1E3D] tracking-tight truncate">
+            Filters
+          </span>
           {activeCount > 0 && (
-            <span className="text-xs bg-amber-100 text-amber-700 font-medium px-2 py-0.5 rounded-full">
+            <span className="text-[11px] bg-linear-to-r from-[#D97706] to-[#F59E0B] text-white font-bold px-2 py-0.5 rounded-full shadow-2xs shrink-0">
               {activeCount}
             </span>
           )}
         </div>
+
         {activeCount > 0 && (
-          <button
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
             onClick={clearAll}
-            className="text-xs text-red-500 hover:text-red-600 transition-colors flex items-center gap-1"
+            className="text-xs font-bold text-rose-600 hover:bg-rose-50/90 px-2.5 py-1.5 rounded-lg transition-colors duration-150 flex items-center gap-1 cursor-pointer shrink-0"
           >
-            <X size={12} /> Clear all
-          </button>
+            <X size={13} strokeWidth={2.3} />
+            <span>Clear all</span>
+          </motion.button>
         )}
       </div>
 
       {/* Basic Filters */}
-      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Basic filters</p>
+      <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest px-2.5 mb-1.5">
+        Basic filters
+      </p>
 
       {/* ============= category ============= */}
-      <FilterSection title="Category" isOpen={openSections.category} onToggle={() => toggleSection("category")}>
-        <CheckList items={CATEGORIES} selected={selected.category} onToggle={(v) => toggle("category", v)} limit={6} />
+      <FilterSection
+        title="Category"
+        isOpen={openSections.category}
+        onToggle={() => toggleSection("category")}
+      >
+        <CheckList
+          items={CATEGORIES}
+          selected={selected.category}
+          onToggle={toggleCategory}
+          limit={6}
+        />
       </FilterSection>
 
       {/* ============= make ============= */}
-      <FilterSection title="Make" isOpen={openSections.make} onToggle={() => toggleSection("make")}>
-        <CheckList items={makeItems} selected={selected.make} onToggle={toggleMake} showSearch limit={5} emptyText="No makes available" />
+      <FilterSection
+        title="Make"
+        isOpen={openSections.make}
+        onToggle={() => toggleSection("make")}
+      >
+        <CheckList
+          items={makeItems}
+          selected={selected.make}
+          onToggle={toggleMake}
+          showSearch
+          limit={5}
+          emptyText="No makes available"
+        />
       </FilterSection>
 
       {/* ============= model ============= */}
-      <FilterSection title="Model" isOpen={openSections.model} onToggle={() => toggleSection("model")}>
+      <FilterSection
+        title="Model"
+        isOpen={openSections.model}
+        onToggle={() => toggleSection("model")}
+      >
         <CheckList
           items={modelItems}
           selected={selected.model}
@@ -304,8 +462,12 @@ function VehicleListFilter() {
       </FilterSection>
 
       {/* ============= year ============= */}
-      <FilterSection title="Year" isOpen={openSections.year} onToggle={() => toggleSection("year")}>
-        <div className="flex gap-2">
+      <FilterSection
+        title="Year"
+        isOpen={openSections.year}
+        onToggle={() => toggleSection("year")}
+      >
+        <div className="flex flex-col sm:flex-row gap-2">
           <select
             value={params.yearMin || ""}
             onChange={(e) => setFilter("yearMin", e.target.value)}
@@ -345,120 +507,224 @@ function VehicleListFilter() {
       </FilterSection>
 
       {/* ============= mileage ============= */}
-      <FilterSection title="Mileage" isOpen={openSections.mileage} onToggle={() => toggleSection("mileage")}>
-        <div className="space-y-2">
+      <FilterSection
+        title="Mileage"
+        isOpen={openSections.mileage}
+        onToggle={() => toggleSection("mileage")}
+      >
+        <div className="space-y-2.5 rounded-2xl bg-slate-50/90 p-3 shadow-2xs">
           <input
-            type="range" min={0} max={MAX_MILEAGE} step={5000}
+            type="range"
+            min={0}
+            max={MAX_MILEAGE}
+            step={5000}
             value={mileage}
             onChange={(e) => setMileage(Number(e.target.value))}
             onMouseUp={commitMileage}
             onTouchEnd={commitMileage}
             onKeyUp={commitMileage}
-            className="w-full accent-amber-500"
+            className="w-full accent-[#D97706] cursor-pointer"
           />
-          <div className="flex justify-between text-xs text-gray-500">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
             <span>0 km</span>
-            <span className="text-gray-900 font-medium">Up to {mileage.toLocaleString()} km</span>
+            <span className="text-[#0B1E3D] font-bold">
+              Up to {mileage.toLocaleString()} km
+            </span>
             <span>200,000 km</span>
           </div>
         </div>
       </FilterSection>
 
       {/* Advanced Filters */}
-      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-4 mb-2">
+      <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest px-2.5 mt-4 mb-1.5">
         Advanced filters
       </p>
 
       {/* ============= transmission ============= */}
-      <FilterSection title="Transmission" isOpen={openSections.transmission} onToggle={() => toggleSection("transmission")}>
-        <CheckList items={TRANSMISSION} selected={selected.transmission} onToggle={(v) => toggle("transmission", v)} />
+      <FilterSection
+        title="Transmission"
+        isOpen={openSections.transmission}
+        onToggle={() => toggleSection("transmission")}
+      >
+        <CheckList
+          items={TRANSMISSION}
+          selected={selected.transmission}
+          onToggle={(v) => toggle("transmission", v)}
+        />
       </FilterSection>
 
       {/* ============= fuel type ============= */}
-      <FilterSection title="Fuel type" isOpen={openSections.fuel} onToggle={() => toggleSection("fuel")}>
-        <CheckList items={FUEL} selected={selected.fuelType} onToggle={(v) => toggle("fuelType", v)} />
+      <FilterSection
+        title="Fuel type"
+        isOpen={openSections.fuel}
+        onToggle={() => toggleSection("fuel")}
+      >
+        <CheckList
+          items={FUEL}
+          selected={selected.fuelType}
+          onToggle={(v) => toggle("fuelType", v)}
+        />
       </FilterSection>
 
       {/* ============= drive type ============= */}
-      <FilterSection title="Drive type" isOpen={openSections.drive} onToggle={() => toggleSection("drive")}>
-        <CheckList items={DRIVETRAIN} selected={selected.drivetrain} onToggle={(v) => toggle("drivetrain", v)} />
-      </FilterSection>
+      {!bikeOnly && (
+        <FilterSection
+          title="Drive type"
+          isOpen={openSections.drive}
+          onToggle={() => toggleSection("drive")}
+        >
+          <CheckList
+            items={DRIVETRAIN}
+            selected={selected.drivetrain}
+            onToggle={(v) => toggle("drivetrain", v)}
+          />
+        </FilterSection>
+      )}
 
       {/* ============= color ============= */}
-      <FilterSection title="Color" isOpen={openSections.color} onToggle={() => toggleSection("color")}>
-        <CheckList items={COLORS} selected={selected.exteriorColor} onToggle={(v) => toggle("exteriorColor", v)} />
+      <FilterSection
+        title="Color"
+        isOpen={openSections.color}
+        onToggle={() => toggleSection("color")}
+      >
+        <CheckList
+          items={COLORS}
+          selected={selected.exteriorColor}
+          onToggle={(v) => toggle("exteriorColor", v)}
+        />
       </FilterSection>
 
       {/* ============= condition ============= */}
-      <FilterSection title="Vehicle condition" isOpen={openSections.condition} onToggle={() => toggleSection("condition")}>
-        <CheckList items={CONDITION} selected={selected.condition} onToggle={(v) => toggle("condition", v)} />
+      <FilterSection
+        title="Vehicle condition"
+        isOpen={openSections.condition}
+        onToggle={() => toggleSection("condition")}
+      >
+        <CheckList
+          items={CONDITION}
+          selected={selected.condition}
+          onToggle={(v) => toggle("condition", v)}
+        />
       </FilterSection>
 
       {/* Auction Filters */}
-      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-4 mb-2">
+      <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest px-2.5 mt-4 mb-2">
         Auction filters
       </p>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {AUCTION_UI.map(({ key, label, dot, badge, badgeText }) => {
           const active = isStatusActive(key);
           return (
-            <div
+            <motion.div
               key={key}
+              whileHover={{ x: 2 }}
+              whileTap={{ scale: 0.99 }}
+              transition={{ duration: 0.14 }}
               onClick={() => toggleStatus(key)}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-lg border cursor-pointer transition-all ${active
-                ? "border-amber-500 bg-amber-50"
-                : "border-gray-200 bg-white hover:border-amber-300 hover:bg-amber-50"
+              className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 ${active
+                ? "bg-amber-50/90 text-[#0B1E3D] shadow-2xs"
+                : "bg-slate-50/70 hover:bg-slate-50 text-slate-700"
                 }`}
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
-                <span className="text-sm text-gray-700">{label}</span>
+                <span
+                  className={`text-xs sm:text-sm truncate ${active ? "font-bold text-[#0B1E3D]" : "font-medium text-slate-700"
+                    }`}
+                >
+                  {label}
+                </span>
               </div>
-              <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${badge}`}>{badgeText}</span>
-            </div>
+              <span
+                className={`text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full font-bold shrink-0 ${badge}`}
+              >
+                {badgeText}
+              </span>
+            </motion.div>
           );
         })}
       </div>
-    </div>
+    </motion.div>
   );
 
   return (
     <>
       {/* Mobile toggle button */}
       <div className="lg:hidden">
-        <button
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.015 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => setMobileOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-amber-50 hover:border-amber-300 transition-colors"
+          aria-label="Open filters"
+          className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0B1E3D] shadow-[0_10px_28px_-10px_rgba(11,30,61,0.16)] hover:bg-amber-50/75 transition-all duration-200 cursor-pointer"
         >
-          <SlidersHorizontal size={15} className="text-amber-500" />
-          Filters
+          <SlidersHorizontal size={15} strokeWidth={2.2} className="text-[#D97706] shrink-0" />
+          <span>Filters</span>
           {activeCount > 0 && (
-            <span className="text-xs bg-amber-100 text-amber-700 font-medium px-1.5 py-0.5 rounded-full">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-linear-to-r from-[#D97706] to-[#F59E0B] px-1.5 text-[11px] font-extrabold text-white shadow-2xs">
               {activeCount}
             </span>
           )}
-        </button>
+        </motion.button>
       </div>
 
       {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <div className="absolute left-0 top-0 bottom-0 w-80 overflow-y-auto bg-white p-4 shadow-xl hide-scrollbar">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-semibold text-gray-900">Filters</span>
-              <button onClick={() => setMobileOpen(false)} className="p-1 rounded hover:bg-gray-100 transition-colors">
-                <X size={18} className="text-gray-500" />
-              </button>
-            </div>
-            {sidebarContent}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <motion.div
+              key="mobile-filter-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="absolute inset-0 bg-[#0B1E3D]/60 backdrop-blur-xs"
+              onClick={() => setMobileOpen(false)}
+            />
+
+            <motion.div
+              key="mobile-filter-drawer"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 320, damping: 30 }}
+              className="relative left-0 top-0 bottom-0 z-10 w-[85vw] max-w-80 h-full overflow-y-auto bg-slate-50/95 p-4 shadow-[0_24px_60px_-15px_rgba(11,30,61,0.35)] hide-scrollbar"
+            >
+              <div className="flex items-center justify-end mb-4 px-1">
+                {/* <div className="flex items-center gap-2">
+                  <span className="text-sm font-extrabold text-[#0B1E3D] tracking-tight">
+                    Filters
+                  </span>
+                  {activeCount > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-linear-to-r from-[#D97706] to-[#F59E0B] px-1.5 text-[11px] font-extrabold text-white">
+                      {activeCount}
+                    </span>
+                  )}
+                </div> */}
+
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close filters"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#0B1E3D] shadow-2xs hover:bg-[#D97706] hover:text-white transition-colors duration-200 cursor-pointer"
+                >
+                  <X size={16} strokeWidth={2.3} />
+                </motion.button>
+              </div>
+
+              {sidebarContent}
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Desktop sidebar */}
-      <div className="hidden lg:block shrink-0 bg-gray-50 rounded-2xl">{sidebarContent}</div>
+      <div className="hidden lg:block shrink-0 rounded-2xl sm:rounded-3xl">
+        {sidebarContent}
+      </div>
     </>
   );
 }

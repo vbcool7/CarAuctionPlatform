@@ -1,6 +1,8 @@
 
 import React from 'react';
 import { User, FileText, CreditCard, Edit2, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { motion } from 'framer-motion';
+
 import useBuyerRegFormStore from '../../../store/useBuyerRegFormStore';
 
 function Step6_ReviewSubmit({ onBack, onSubmit, isPending }) {
@@ -52,79 +54,128 @@ function Step6_ReviewSubmit({ onBack, onSubmit, isPending }) {
   ];
 
   return (
-    <section className='w-full py-10'>
-      <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm">
+    <section className="w-full py-6 sm:py-10">
+    <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+        className="bg-white p-5 sm:p-8 lg:p-10 rounded-2xl sm:rounded-3xl shadow-[0_14px_38px_-12px_rgba(11,30,61,0.12)]"
+    >
+        {/* Header */}
+        <div className="mb-6 sm:mb-8">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#B45309] shadow-2xs mb-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+                <span>Final Check</span>
+            </span>
 
-        <h2 className="text-lg font-bold text-[#0B1E3D]">Review Your Information</h2>
-        <p className="text-sm text-gray-500 mb-8 pt-1">Please confirm that all details are correct.</p>
-
-        <div className="space-y-6">
-          {sections.map((section, idx) => (
-            <div key={idx} className="border border-gray-100 rounded-xl p-6 hover:border-blue-100 transition-colors">
-              <div className="flex justify-between items-center mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="bg-amber-50 p-2 rounded-lg text-[#D97706]">
-                    <section.icon size={20} />
-                  </div>
-                  <h3 className="font-bold text-[#0B1E3D]">{section.title}</h3>
-                </div>
-
-                <button
-                  onClick={() => goToStep(section.step)}
-                  className="text-sm text-[#D97706] flex items-center gap-1 hover:underline">
-                  <Edit2 size={14} /> Edit
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                {Object.entries(section.data).map(([key, val]) => (
-                  <div key={key}>
-                    <p className="text-xs text-gray-400 uppercase tracking-wide">{key}</p>
-                    <p className="text-sm font-semibold text-gray-700">{val}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-8 p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-3">
-          <div className="mt-0.5 text-[#D97706]">
-            <ShieldCheck size={20} strokeWidth={2.5} />
-          </div>
-          <div className="text-sm text-[#0B1E3D]">
-            <span className="font-bold">Almost There!</span>
-            <p className="text-gray-600 mt-0.5">
-              By submitting, you agree to our{' '}
-              <a href="#" className="text-[#D97706] font-semibold hover:underline">Terms & Conditions</a>{' '}
-              and{' '}
-              <a href="#" className="text-[#D97706] font-semibold hover:underline">Privacy Policy</a>.
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1E3D] tracking-tight">
+                Review Your <span className="text-[#D97706]">Information</span>
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Please confirm that all details are correct.
             </p>
-          </div>
         </div>
 
-      </div>
+        {/* Review Sections */}
+        <div className="space-y-4 sm:space-y-5">
+            {sections.map((section, idx) => (
+                <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: idx * 0.06, duration: 0.25 }}
+                    whileHover={{ y: -2 }}
+                    className="bg-slate-50/85 hover:bg-slate-50 rounded-2xl p-4 sm:p-6 shadow-2xs hover:shadow-[0_12px_28px_-12px_rgba(11,30,61,0.12)] transition-all duration-200"
+                >
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-50 flex items-center justify-center text-[#D97706] shrink-0 shadow-2xs">
+                                <section.icon size={18} strokeWidth={2} />
+                            </div>
+                            <h3 className="text-xs sm:text-sm font-extrabold text-[#0B1E3D] truncate">
+                                {section.title}
+                            </h3>
+                        </div>
 
-      <div className="mt-8 flex items-center justify-between">
+                        <button
+                            type="button"
+                            onClick={() => goToStep(section.step)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-amber-50 px-3 py-1.5 text-xs font-bold text-[#D97706] hover:text-[#B45309] shadow-2xs transition-colors cursor-pointer shrink-0"
+                        >
+                            <Edit2 size={13} />
+                            <span>Edit</span>
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 bg-white/80 p-3.5 sm:p-4 rounded-xl">
+                        {Object.entries(section.data).map(([key, val]) => (
+                            <div key={key} className="min-w-0">
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                    {key}
+                                </p>
+                                <p className="text-xs sm:text-sm font-bold text-[#0B1E3D] mt-0.5 break-words">
+                                    {val || "—"}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                </motion.div>
+            ))}
+        </div>
+
+        {/* Terms & Confirmation Notice */}
+        <div className="mt-6 sm:mt-8 p-4 sm:p-5 bg-amber-50/85 rounded-2xl flex items-start gap-3.5 shadow-2xs">
+            <div className="w-9 h-9 rounded-xl bg-amber-100/90 flex items-center justify-center text-[#D97706] shrink-0 mt-0.5">
+                <ShieldCheck size={19} strokeWidth={2.3} />
+            </div>
+            <div className="text-xs sm:text-sm text-[#0B1E3D] min-w-0">
+                <span className="font-extrabold">Almost There!</span>
+                <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                    By submitting, you agree to our{" "}
+                    <a
+                        href="#"
+                        className="text-[#D97706] hover:text-[#B45309] font-bold underline underline-offset-2"
+                    >
+                        Terms &amp; Conditions
+                    </a>{" "}
+                    and{" "}
+                    <a
+                        href="#"
+                        className="text-[#D97706] hover:text-[#B45309] font-bold underline underline-offset-2"
+                    >
+                        Privacy Policy
+                    </a>
+                    .
+                </p>
+            </div>
+        </div>
+    </motion.div>
+
+    {/* Navigation & Submit Actions */}
+    <div className="mt-6 sm:mt-8 flex items-center justify-between gap-4">
         <button
-          onClick={onBack}
-          disabled={isPending}
-          className="flex items-center gap-2 hover:text-[#D97706] font-semibold py-2.5 rounded-lg text-gray-500 active:scale-95 transition-all duration-200 ease-in-out disabled:opacity-50"
+            type="button"
+            onClick={onBack}
+            disabled={isPending}
+            className="flex items-center gap-2 rounded-xl bg-white hover:bg-slate-50 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-600 hover:text-[#0B1E3D] shadow-2xs active:scale-95 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <ArrowLeft size={18} />
-          Back
+            <ArrowLeft size={16} />
+            <span>Back</span>
         </button>
 
-        <button
-          onClick={onSubmit}
-          disabled={isPending}
-          className="flex items-center gap-2 text-[#D97706] font-semibold border border-[#D97706] py-2.5 px-8 rounded-lg hover:bg-[#D97706] hover:text-white active:scale-95 transition-all duration-200 ease-in-out cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        <motion.button
+            type="button"
+            whileHover={{ scale: isPending ? 1 : 1.02, y: isPending ? 0 : -1 }}
+            whileTap={{ scale: isPending ? 1 : 0.98 }}
+            onClick={onSubmit}
+            disabled={isPending}
+            className="flex items-center gap-2 bg-linear-to-r from-[#D97706] to-[#B45309] hover:from-[#c26805] hover:to-[#9a4407] text-white font-bold py-2.5 px-6 sm:px-7 rounded-xl text-xs sm:text-sm tracking-wide shadow-lg shadow-[#D97706]/20 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isPending ? 'Submitting...' : 'Save Registration'}
-          <CheckCircle2 size={18} />
-        </button>
-      </div>
-    </section>
+            <span>{isPending ? "Submitting..." : "Save Registration"}</span>
+            <CheckCircle2 size={16} />
+        </motion.button>
+    </div>
+</section>
   );
 }
 

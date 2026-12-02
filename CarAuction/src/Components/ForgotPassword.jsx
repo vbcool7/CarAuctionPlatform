@@ -7,6 +7,8 @@ import { ArrowRight } from 'lucide-react';
 import { HiOutlineCheckCircle } from "react-icons/hi2";
 import { Lock } from 'lucide-react';
 import { toast } from "react-toastify";
+import { motion, AnimatePresence } from 'framer-motion';
+
 import { useForgotPassword } from '../hook/useBuyer';
 
 function ForgotPassword() {
@@ -71,129 +73,171 @@ function ForgotPassword() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 sm:p-6 selection:bg-amber-500/20 relative overflow-hidden">
+        <div className="min-h-screen w-full bg-slate-50/80 flex items-center justify-center p-4 sm:p-6 lg:p-8 selection:bg-amber-500/20 relative overflow-hidden">
+            {/* Subtle Ambient Glows */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-20 h-80 w-80 rounded-full bg-amber-200/30 blur-3xl"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 -left-20 h-80 w-80 rounded-full bg-slate-200/60 blur-3xl"
+            />
 
-            {/* Asymmetric Artistic Abstract Background Blobs for a premium look */}
-            <div className="absolute top-0 left-1/4 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl -translate-y-1/2 pointer-events-none" />
-            <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#0B1E3D]/5 rounded-full blur-3xl translate-y-1/2 pointer-events-none" />
-
-            {/* Crisp White Desktop Workspace Card */}
-            <div className="relative z-10 max-w-md w-full bg-white border border-slate-100 rounded-2xl p-8 sm:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-
-                {/* Minimal Back Button floating over top corner */}
-                <div className="mb-8">
+            {/* Main Card */}
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                className="relative z-10 max-w-md w-full bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-10 shadow-[0_18px_46px_-14px_rgba(11,30,61,0.14)]"
+            >
+                {/* Back Link */}
+                <div className="mb-6">
                     <button
-                        onClick={() => navigate('/login')}
-                        className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-slate-800 transition-colors cursor-pointer group"
+                        type="button"
+                        onClick={() => navigate("/login")}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0B1E3D] transition-colors cursor-pointer group"
                     >
-                        <span className="transform group-hover:-translate-x-0.5 transition-transform">←</span> Back to Login
+                        <span className="transform group-hover:-translate-x-0.5 transition-transform">
+                            ←
+                        </span>
+                        <span>Back to Login</span>
                     </button>
                 </div>
 
-                {/* Icon */}
-                <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200/50 flex items-center justify-center text-amber-600 mb-6 shadow-sm">
-                    <Lock size={22} className="stroke-[1.75]" />
+                {/* Icon Badge */}
+                <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-[#D97706] mb-5 shadow-2xs">
+                    <Lock size={20} className="stroke-2" />
                 </div>
 
-                {/* header */}
-                <div className="space-y-2 mb-8">
-                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-                        Reset your password
+                {/* Header */}
+                <div className="space-y-1.5 mb-7">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#B45309] bg-amber-50 px-3 py-1 rounded-full mb-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+                        Account Recovery
+                    </span>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1E3D] tracking-tight">
+                        Reset Your <span className="text-[#D97706]">Password</span>
                     </h2>
-                    <p className="text-slate-500 text-sm leading-relaxed">
-                        No worries! Enter your registered account email address below and we'll send a recovery link straight over.
+                    <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                        No worries! Enter your registered account email address below and we&apos;ll send a recovery link straight over.
                     </p>
                 </div>
 
-                {/* form */}
-                <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Form */}
+                <form onSubmit={handleSubmit} className="space-y-5">
                     <div>
-                        <label htmlFor="email" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                        <label
+                            htmlFor="email"
+                            className="block text-[11px] font-bold text-[#0B1E3D] uppercase tracking-wider mb-1.5"
+                        >
                             Email Address
                         </label>
                         <div className="relative group">
                             <input
                                 type="email"
                                 id="email"
-                                name='email'
+                                name="email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="you@example.com"
-                                className="w-full px-4 py-3 bg-slate-50/50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] transition-all text-sm text-slate-800 placeholder-slate-400 font-medium"
+                                className="w-full px-4 py-3 bg-slate-50/90 rounded-xl outline-none focus:bg-white focus:ring-4 focus:ring-amber-500/15 shadow-2xs transition-all duration-200 text-xs sm:text-sm text-[#0B1E3D] placeholder-slate-400 font-medium"
                             />
                         </div>
                     </div>
 
-                    {/* button */}
-                    <div>
-                        <button
+                    {/* Submit Button */}
+                    <div className="pt-1">
+                        <motion.button
                             type="submit"
-                            className="w-full flex items-center justify-center gap-2 bg-[#0B1E3D] hover:bg-[#122b54] text-white py-3.5 px-6 rounded-xl font-semibold text-sm tracking-wide transition-all duration-200 active:scale-[0.99] shadow-md cursor-pointer"
+                            whileHover={{ scale: 1.01, y: -1 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="w-full flex items-center justify-center gap-2 bg-[#0B1E3D] hover:bg-[#D97706] text-white py-3 px-6 rounded-xl font-bold text-xs sm:text-sm tracking-wide transition-all duration-200 cursor-pointer shadow-lg shadow-[#0B1E3D]/15"
                         >
-                            Send Instructions <ArrowRight size={16} />
-                        </button>
+                            <span>Send Instructions</span>
+                            <ArrowRight size={16} />
+                        </motion.button>
                     </div>
                 </form>
-            </div>
+            </motion.div>
 
-            {/* pop up modal */}
-            {isSubmitted && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center px-4 transition-all duration-300">
+            {/* Link Dispatch Modal */}
+            <AnimatePresence>
+                {isSubmitted && (
+                    <motion.div
+                        key="forgot-password-modal"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.22 }}
+                        className="fixed inset-0 z-50 flex items-center justify-center px-4"
+                    >
+                        <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-[#0B1E3D]/45 backdrop-blur-xs"
+                        />
 
-                    <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
-
-                    <div className="relative max-w-sm w-full bg-white shadow-2xl rounded-2xl p-8 text-center transform transition-all animate-in fade-in zoom-in duration-300 border border-slate-100">
-                        <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-5 ring-8 ring-emerald-50/40">
-                            <HiOutlineCheckCircle />
-                        </div>
-
-                        <div className="space-y-2 mb-6">
-                            <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-                                Link Dispatch Success
-                            </h2>
-                            <div className="text-slate-500 text-sm leading-relaxed">
-                                Check your inbox! A security verification path has been generated for:{' '}
-                                <span className="font-semibold text-white block mt-2 break-all bg-[#0B1E3D] py-2 px-3 rounded-xl border border-slate-200/60 font-mono text-xs">
-                                    {email}
-                                </span>
+                        <motion.div
+                            initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+                            transition={{ type: "spring", stiffness: 280, damping: 24 }}
+                            className="relative z-10 max-w-sm w-full bg-white shadow-[0_24px_56px_-14px_rgba(11,30,61,0.28)] rounded-2xl sm:rounded-3xl p-6 sm:p-8 text-center"
+                        >
+                            <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4 shadow-2xs">
+                                <HiOutlineCheckCircle />
                             </div>
-                        </div>
 
-                        {/* resend */}
-                        <div className="border-t border-slate-100 pt-5 space-y-2 mb-6">
-                            <p className="text-xs text-slate-500">
-                                Can't find the email? Check spam or resend.
-                            </p>
-                            <button
-                                onClick={handleResend}
-                                disabled={timer > 0 || isForgettingPass}
-                                className={`text-xs font-bold transition-all tracking-wider uppercase inline-block
-                                ${(timer > 0 || isForgettingPass)
-                                        ? 'text-slate-400 cursor-not-allowed'
-                                        : 'text-amber-600 hover:text-amber-700 active:scale-95 cursor-pointer'
-                                    }`}
-                            >
-                                {isForgettingPass
-                                    ? "Sending Link..."
-                                    : timer > 0
-                                        ? `Resend available in ${timer}s`
-                                        : "Resend Link"
-                                }
-                            </button>
-                        </div>
+                            <div className="space-y-2 mb-6">
+                                <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1E3D] tracking-tight">
+                                    Link Dispatch Success
+                                </h2>
+                                <div className="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                                    Check your inbox! A security verification path has been generated for:{" "}
+                                    <span className="font-semibold text-white block mt-2 break-all bg-[#0B1E3D] py-2 px-3 rounded-xl font-mono text-xs shadow-2xs">
+                                        {email}
+                                    </span>
+                                </div>
+                            </div>
 
-                        {/* btn */}
-                        <div>
-                            <button
-                                onClick={() => navigate('/login')}
-                                className="w-full text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl transition-all duration-200 active:scale-[0.98] uppercase tracking-wider cursor-pointer"
-                            >
-                                Return to Login Screen
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+                            {/* Resend */}
+                            <div className="rounded-2xl bg-slate-50/80 p-3.5 space-y-1.5 mb-6">
+                                <p className="text-xs text-slate-500">
+                                    Can&apos;t find the email? Check spam or resend.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={handleResend}
+                                    disabled={timer > 0 || isForgettingPass}
+                                    className={`text-xs font-bold transition-all tracking-wider uppercase inline-block ${timer > 0 || isForgettingPass
+                                            ? "text-slate-400 cursor-not-allowed"
+                                            : "text-[#D97706] hover:text-[#B45309] active:scale-95 cursor-pointer"
+                                        }`}
+                                >
+                                    {isForgettingPass
+                                        ? "Sending Link..."
+                                        : timer > 0
+                                            ? `Resend available in ${timer}s`
+                                            : "Resend Link"}
+                                </button>
+                            </div>
+
+                            {/* Return Button */}
+                            <div>
+                                <motion.button
+                                    type="button"
+                                    whileHover={{ scale: 1.02, y: -1 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    onClick={() => navigate("/login")}
+                                    className="w-full text-xs sm:text-sm bg-linear-to-r from-[#D97706] to-[#B45309] hover:from-[#c26805] hover:to-[#9a4407] text-white font-bold py-3 px-6 rounded-xl transition-all duration-200 cursor-pointer shadow-lg shadow-[#D97706]/20"
+                                >
+                                    Return to Login Screen
+                                </motion.button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 }

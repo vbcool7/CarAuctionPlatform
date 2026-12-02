@@ -1,15 +1,19 @@
 
 import React, { useState, useEffect } from 'react';
-import { Users, CheckCircle2, UserCheck, UserX, ArrowUp, ArrowDown, PlayCircle, Edit2, PauseCircle, ShieldCheck, X, } from 'lucide-react';
+import { 
+  Users, CheckCircle2, UserCheck, UserX, PlayCircle, Edit2, PauseCircle, ShieldCheck, X,
+} from 'lucide-react';
 import UserManagementHeader from './UserManagementHeader';
 import SearchBar from '../SharedComponents/SearchBar';
 import FilterDropdown from '../SharedComponents/FilterDropdown';
 import DateRangePicker from '../SharedComponents/DateRangePicker';
 import SuspendModal from './Shared/SuspendModal';
+import StatsCards from './Shared/StatsCards';
+import Pagination from '../SharedComponents/Pagination';
 import toast from 'react-hot-toast';
+import { motion, AnimatePresence } from 'framer-motion';
 
 import { useBuyerStats, useGetAllBuyers, useReactivateBuyer, useSuspendBuyer, useToggleBuyerVerification } from '../../hooks/useBuyer';
-import { getPaginationRange } from '../utils/getPaginationRange';
 
 const filterConfig = [
   {
@@ -47,6 +51,30 @@ const mapFiltersToParams = (filters, search, startDate, endDate) => {
   if (endDate) params.endDate = endDate.toISOString();
 
   return params;
+};
+
+const tableBodyVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      delayChildren: 0.04,
+      staggerChildren: 0.045,
+    },
+  },
+};
+
+const tableRowVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: "spring",
+      stiffness: 300,
+      damping: 24,
+    },
+  },
 };
 
 function Buyer({ setCurrentPage, onViewBuyer }) {
@@ -96,11 +124,27 @@ function Buyer({ setCurrentPage, onViewBuyer }) {
 
   const handleVerifyConfirm = () => {
     setVerificationError("");
+
+    const isVerified = !verificationTarget.isEmailVerified;
+
     toggleVerification(
-      { buyerId: verificationTarget._id, isVerified: !verificationTarget.isEmailVerified },
+      { buyerId: verificationTarget._id, isVerified },
       {
-        onSuccess: () => setVerificationTarget(null),
-        onError: (err) => setVerificationError(err?.response?.data?.message || "Something went wrong"),
+        onSuccess: () => {
+          toast.success(
+            isVerified
+              ? "Buyer verified successfully!"
+              : "Buyer marked as unverified!"
+          );
+          setVerificationTarget(null);
+        },
+        onError: (err) => {
+          const message =
+            err?.response?.data?.message || "Something went wrong";
+
+          setVerificationError(message);
+          toast.error(message);
+        },
       }
     );
   };
@@ -153,8 +197,8 @@ function Buyer({ setCurrentPage, onViewBuyer }) {
       value: buyerStatsData?.totalBuyers ?? 0,
       icon: Users,
       theme: "text-blue-600 bg-blue-50",
-      subTitle: "12.5% from last week",
-      subTextColor: "text-green-600",
+      subTitle: "Registered on platform",
+      subTextColor: "text-slate-500",
       isPositive: true
     },
     {
@@ -162,7 +206,7 @@ function Buyer({ setCurrentPage, onViewBuyer }) {
       value: buyerStatsData?.verifiedBuyers ?? 0,
       icon: CheckCircle2,
       theme: "text-emerald-600 bg-emerald-50",
-      subTitle: "9.3% from last week",
+      subTitle: "Identity verified",
       subTextColor: "text-green-600",
       isPositive: true
     },
@@ -171,8 +215,8 @@ function Buyer({ setCurrentPage, onViewBuyer }) {
       value: buyerStatsData?.activeBuyers ?? 0,
       icon: UserCheck,
       theme: "text-blue-600 bg-blue-50",
-      subTitle: "10.8% from last week",
-      subTextColor: "text-green-600",
+      subTitle: "Currently active",
+      subTextColor: "text-blue-600",
       isPositive: true
     },
     {
@@ -180,7 +224,7 @@ function Buyer({ setCurrentPage, onViewBuyer }) {
       value: buyerStatsData?.suspendedBuyers ?? 0,
       icon: UserX,
       theme: "text-red-500 bg-red-50",
-      subTitle: "2.6% from last week",
+      subTitle: "Access restricted",
       subTextColor: "text-red-500",
       isPositive: false
     }
@@ -190,7 +234,8 @@ function Buyer({ setCurrentPage, onViewBuyer }) {
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load buyer list</p>;
 
   return (
-    <div>
+    <div className='pb-6'>
+
       {/* heading */}
       <UserManagementHeader
         onAddNew={() => setCurrentPage('add-new-buyer')}
@@ -198,41 +243,12 @@ function Buyer({ setCurrentPage, onViewBuyer }) {
         setCurrentPage={setCurrentPage} />
 
       {/* stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {buyerStats.map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={index}
-              className="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-md flex items-start gap-4">
+      <StatsCards stats={buyerStats} />
 
-              <div className={`p-3 rounded-full ${stat.theme}`}>
-                <Icon className="w-5 h-5 md:w-6 md:h-6" />
-              </div>
-
-              {/* Content */}
-              <div>
-                <p className="text-[13px] md:text-sm text-slate-500 font-medium">{stat.title}</p>
-                <h3 className="text-xl md:text-2xl font-bold text-slate-900 mt-1">{stat.value}</h3>
-                <div className={`flex items-center text-[12px] md:text-xs font-medium mt-1 ${stat.subTextColor}`}>
-                  {stat.isPositive
-                    ? <ArrowUp size={14} className="mr-1" />
-                    : <ArrowDown size={14} className="mr-1" />}
-                  {stat.subTitle}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm mt-6">
-
-        {/* Search / Filter */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
-
-          {/* Search */}
-          <div className="w-full">
+      {/* search / filter */}
+      <div className="my-6 w-full min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center gap-3 xl:flex-nowrap">
+          <div className="w-full min-w-0 sm:min-w-65 sm:flex-1">
             <SearchBar
               placeholder="Search by name, email, phone or buyer ID..."
               value={search}
@@ -240,392 +256,414 @@ function Buyer({ setCurrentPage, onViewBuyer }) {
             />
           </div>
 
-          {/* Filters */}
-          <div className="flex flex-wrap items-center gap-3">
-
-            {/* Dynamic Filters */}
-            {filterConfig.map(({ label, key, options }) => (
-              <div
-                key={key}
-                className="w-full sm:w-45"
-              >
-                <FilterDropdown
-                  label={label}
-                  options={options.map((opt) => ({
-                    label: opt,
-                    value: opt,
-                  }))}
-                  value={filters[key]}
-                  onChange={(value) => updateFilter(key, value)}
-                />
-              </div>
-            ))}
-
-            {/* Join Date */}
-            <div className="flex-1 min-w-40">
-              <DateRangePicker
-                startDate={startDate}
-                endDate={endDate}
-                onChange={(update) => {
-                  setStartDate(update[0]);
-                  setEndDate(update[1]);
-                }}
+          {/* Dynamic Filters */}
+          {filterConfig.map(({ label, key, options }) => (
+            <div
+              key={key}
+              className="w-full min-w-0 sm:w-[calc(50%-0.375rem)] md:w-44 xl:shrink-0"
+            >
+              <FilterDropdown
+                label={label}
+                options={options.map((opt) => ({
+                  label: opt,
+                  value: opt,
+                }))}
+                value={filters[key]}
+                onChange={(value) => updateFilter(key, value)}
               />
             </div>
+          ))}
+        </div>
 
-            {/* clear btn */}
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setFilters({});
-                setStartDate(null);
-                setEndDate(null);
+        {/* Join Date */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="w-full min-w-0 sm:w-auto">
+            <DateRangePicker
+              startDate={startDate}
+              endDate={endDate}
+              onChange={(update) => {
+                setStartDate(update[0]);
+                setEndDate(update[1]);
               }}
-              className="flex items-center gap-1.5 h-9 px-1.5 text-xs font-semibold text-amber-600 underline underline-offset-4 decoration-amber-300 hover:text-amber-700 hover:decoration-amber-600 transition-all">
-              Clear Filters
-            </button>
+            />
           </div>
 
+          {/* clear btn */}
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -6 }}
+            whileHover={{
+              y: -1,
+              transition: { type: "spring", stiffness: 380, damping: 20 },
+            }}
+            whileTap={{ scale: 0.94 }}
+            transition={{ type: "spring", stiffness: 300, damping: 22 }}
+            onClick={() => {
+              setSearch("");
+              setFilters({});
+              setStartDate(null);
+              setEndDate(null);
+            }}
+            className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 self-end px-1.5 text-xs font-semibold text-amber-600 underline decoration-amber-300 underline-offset-4 transition-colors hover:text-amber-700 hover:decoration-amber-600 sm:self-auto"
+          >
+            Clear Filters
+          </motion.button>
         </div>
+      </div>
 
-        {/* table */}
-        <div className="mt-6 w-full overflow-x-auto bg-white border border-gray-200 rounded-lg">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="text-xs text-gray-800 uppercase bg-gray-100 border-b border-gray-200">
-                <th className="px-6 py-4 font-semibold ">Select</th>
-                <th className="px-6 py-4 font-medium min-w-30">User ID</th>
-                <th className="px-6 py-4 font-semibold min-w-50">User</th>
-                <th className="px-6 py-4 font-medium min-w-50">Email/Phone</th>
-                <th className="px-6 py-4 font-medium min-w-35">Buyer Type</th>
-                <th className="px-6 py-4 font-medium min-w-40">Joined On</th>
-                <th className="px-6 py-4 font-medium min-w-40">Last Login</th>
-                <th className="px-6 py-4 font-medium min-w-42">Created By</th>
-                <th className="px-6 py-4 font-medium min-w-35">Acc Status</th>
-                <th className="px-6 py-4 font-medium min-w-30">KYC Status</th>
-                <th className="px-6 py-4 font-medium min-w-40 text-center">Actions</th>
-              </tr>
-            </thead>
+      {/* table */}
+      <div className="mt-6 w-full overflow-x-auto bg-white border border-gray-200 rounded-lg">
+        <table className="w-full border-collapse text-left">
+          <thead>
+            <tr className="border-b border-gray-200 bg-gray-100 text-xs text-gray-800 uppercase">
+              <th className="min-w-30 px-6 py-4 font-medium">User ID</th>
+              <th className="min-w-50 px-6 py-4 font-semibold">User</th>
+              <th className="min-w-50 px-6 py-4 font-medium">Email/Phone</th>
+              <th className="min-w-35 px-6 py-4 font-medium">Buyer Type</th>
+              <th className="min-w-40 px-6 py-4 font-medium">Joined On</th>
+              <th className="min-w-42 px-6 py-4 font-medium">Created By</th>
+              <th className="min-w-35 px-6 py-4 font-medium">Acc Status</th>
+              <th className="min-w-30 px-6 py-4 font-medium">KYC Status</th>
+              <th className="min-w-40 px-6 py-4 text-center font-medium">Actions</th>
+            </tr>
+          </thead>
 
-            <tbody className="divide-y divide-gray-100">
-              {buyerList?.buyers?.length > 0 ? (
-                buyerList?.buyers?.map((buyer, index) => (
-                  <tr
-                    key={index}
-                    className="hover:bg-gray-50/50 transition-colors"
-                  >
-                    {/* check box */}
-                    <td className="px-6 py-4">
-                      <input
-                        type="checkbox"
-                        className="h-3.5 w-3.5 rounded"
-                      />
-                    </td>
-
-                    {/* user id */}
-                    <td className="px-6 py-4 text-sm text-gray-600 font-medium">
-                      {buyer.buyerId || '---'}
-                    </td>
-
-                    {/* user */}
-                    <td className="px-6 py-4 flex items-center gap-3">
-                      <img
-                        src={buyer.profileImageUrl || "https://thumbs.dreamstime.com/b/default-avatar-profile-icon-vector-social-media-user-image-182145777.jpg"}
-                        alt="buyer avatar"
-                        className="w-8 h-8 rounded-full bg-gray-200"
-                      />
-                      <div>
-                        <p className="text-sm font-bold text-gray-900">{buyer.firstName} {buyer.lastName}</p>
-                      </div>
-                    </td>
-
-                    {/* email / phone */}
-                    <td className="px-6 py-4">
-                      <p className="text-sm text-gray-800 font-semibold">{buyer.email}</p>
-                      <p className="text-xs text-gray-500">{buyer.mobile}</p>
-                    </td>
-
-                    {/* Buyer Type */}
-                    <td className="px-4 py-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${buyer.buyerType === "individual"
-                          ? "bg-slate-50 text-slate-700 border-slate-200"
-                          : buyer.buyerType === "dealer"
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
-                            : buyer.buyerType === "business"
-                              ? "bg-blue-50 text-blue-700 border-blue-200"
-                              : "bg-slate-50 text-slate-500 border-slate-200"
-                          }`}
-                      >
-                        {buyer.buyerType
-                          ? buyer.buyerType
-                            .replace(/_/g, " ")
-                            .replace(/\b\w/g, (char) => char.toUpperCase())
-                          : "--"}
-                      </span>
-                    </td>
-
-                    {/* joined on */}
-                    <td className="px-6 py-4 text-xs text-gray-600">
-                      {buyer.createdAt ? (
-                        <>
-                          <p>
-                            {new Date(buyer.createdAt).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "2-digit",
-                              year: "numeric",
-                            })}
-                          </p>
-                          <p className="pt-0.5 text-slate-400">
-                            {new Date(buyer.createdAt).toLocaleTimeString("en-US", {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              hour12: true,
-                            })}
-                          </p>
-                        </>
-                      ) : (
-                        "--"
-                      )}
-                    </td>
-
-                    {/* last active */}
-                    <td className="px-6 py-4 text-xs text-gray-600">
-                      {buyer.lastLoginAt || '----'}
-                    </td>
-
-                    {/* created by */}
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border
-                          ${buyer.createdBy === "admin"
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
-                            : buyer.createdBy === "auctionManager"
-                              ? "bg-blue-50 text-blue-700 border-blue-200"
-                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          }`}
-                      >
-                        {buyer.createdBy === "admin"
-                          ? "Admin"
-                          : buyer.createdBy === "auctionManager"
-                            ? "Auction Manager"
-                            : "Self"}
-                      </span>
-                    </td>
-
-                    {/* account status */}
-                    <td className="px-6 py-4">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold 
-                      ${buyer.accountStatus === "suspended"
-                          ? "bg-red-50 text-red-600 border border-red-100"
-                          : "bg-emerald-50 text-emerald-600 border border-emerald-100"
-                        }`}>
-                        {buyer.accountStatus === "active" ? "Active" : "Suspended"}
-                      </span>
-                    </td>
-
-                    {/* status */}
-                    <td className="px-6 py-4">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[12px] font-semibold border
-                        ${buyer.status === "approved" ? "bg-emerald-50 text-emerald-600 border-green-100"
-                            : buyer.status === "pending" ? "bg-amber-50 text-amber-600 border-amber-100"
-                              : "bg-red-50 text-red-600 border-red-100"}`}
-                      >
-                        {buyer.status === "approved" ? "Approved" : buyer.status === "pending" ? "Pending" : "Rejected"}
-                      </span>
-                    </td>
-
-                    {/* actions */}
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-center gap-2">
-
-                        <button
-                          onClick={() => onViewBuyer(buyer)}
-                          className="rounded-lg border border-gray-200 p-1.5 text-blue-700 hover:text-blue-500">
-                          <Edit2 size={16} />
-                        </button>
-
-                        <button
-                          onClick={() => handleVerifyClick(buyer)}
-                          className="rounded-lg border border-gray-200 p-1.5 text-blue-600 hover:text-blue-400"
-                        >
-                          <ShieldCheck size={16} />
-                        </button>
-
-                        {buyer.accountStatus === "suspended" ? (
-                          <button
-                            onClick={() => handleReactivateClick(buyer)}
-                            className="rounded-lg border border-gray-200 p-1.5 text-green-700 hover:text-green-500"
-                          >
-                            <PlayCircle size={16} />
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleSuspendClick(buyer)}
-                            className="rounded-lg border border-gray-200 p-1.5 text-red-700 hover:text-red-500"
-                          >
-                            <PauseCircle size={16} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan={10}
-                    className="px-6 py-10 text-center text-sm text-gray-500"
-                  >
-                    No buyers found matching your criteria.
+          <motion.tbody
+            variants={tableBodyVariants}
+            initial="hidden"
+            animate="visible"
+            className="divide-y divide-gray-100"
+          >
+            {buyerList?.buyers?.length > 0 ? (
+              buyerList?.buyers?.map((buyer, index) => (
+                <motion.tr
+                  key={buyer._id || buyer.buyerId || index}
+                  variants={tableRowVariants}
+                  className="transition-colors duration-150 hover:bg-gray-50/80"
+                >
+                  {/* user id */}
+                  <td className="px-6 py-4 text-sm font-medium text-gray-600">
+                    {buyer.buyerId || '---'}
                   </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between gap-4 px-6 py-4 border-t border-slate-200 bg-white">
+                  {/* user */}
+                  <td className="flex items-center gap-3 px-6 py-4">
+                    <img
+                      src={buyer.profileImageUrl || "https://thumbs.dreamstime.com/b/default-avatar-profile-icon-vector-social-media-user-image-182145777.jpg"}
+                      alt="buyer avatar"
+                      className="h-8 w-8 rounded-full bg-gray-200 object-cover"
+                    />
+                    <div>
+                      <p className="text-sm font-bold text-gray-900">
+                        {buyer.firstName} {buyer.lastName}
+                      </p>
+                    </div>
+                  </td>
 
-            {/* Page Info */}
-            <p className="hidden sm:block text-xs text-slate-500">
-              Page <span className="font-semibold text-[#0B1E3D]">{page}</span> of{" "}
-              <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
-            </p>
+                  {/* email / phone */}
+                  <td className="px-6 py-4">
+                    <p className="text-sm font-semibold text-gray-800">{buyer.email}</p>
+                    <p className="text-xs text-gray-500">{buyer.mobile}</p>
+                  </td>
 
-            {/* Pagination */}
-            <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
+                  {/* Buyer Type */}
+                  <td className="px-4 py-4">
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${buyer.buyerType === "individual"
+                        ? "border-slate-200 bg-slate-50 text-slate-700"
+                        : buyer.buyerType === "dealer"
+                          ? "border-amber-200 bg-amber-50 text-amber-700"
+                          : buyer.buyerType === "business"
+                            ? "border-blue-200 bg-blue-50 text-blue-700"
+                            : "border-slate-200 bg-slate-50 text-slate-500"
+                        }`}
+                    >
+                      {buyer.buyerType
+                        ? buyer.buyerType
+                          .replace(/_/g, " ")
+                          .replace(/\b\w/g, (char) => char.toUpperCase())
+                        : "--"}
+                    </span>
+                  </td>
 
-              {/* Previous */}
-              <button
-                type="button"
-                onClick={() => setPage((p) => p - 1)}
-                disabled={page === 1}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600
-                hover:bg-slate-50 hover:border-slate-300
-                disabled:opacity-40 disabled:cursor-not-allowed
-                transition-all"
-              >
-                Previous
-              </button>
+                  {/* joined on */}
+                  <td className="px-6 py-4 text-xs text-gray-600">
+                    {buyer.createdAt ? (
+                      <>
+                        <p>
+                          {new Date(buyer.createdAt).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "2-digit",
+                            year: "numeric",
+                          })}
+                        </p>
+                        <p className="pt-0.5 text-slate-400">
+                          {new Date(buyer.createdAt).toLocaleTimeString("en-US", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: true,
+                          })}
+                        </p>
+                      </>
+                    ) : (
+                      "--"
+                    )}
+                  </td>
 
-              {/* Page Numbers */}
-              {getPaginationRange(page, totalPages).map((num, idx) =>
-                num === "..." ? (
-                  <span
-                    key={`dot-${idx}`}
-                    className="px-2 py-1.5 text-xs font-medium text-slate-400"
-                  >
-                    ...
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    key={num}
-                    onClick={() => setPage(num)}
-                    className={`min-w-8 h-8 px-2 rounded-lg text-xs font-semibold border transition-all
-                            ${page === num
-                        ? "bg-[#D97706] text-white border-[#D97706] shadow-sm"
-                        : "bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-[#D97706] hover:border-amber-200"
-                      }`}
-                  >
-                    {num}
-                  </button>
-                )
-              )}
+                  {/* created by */}
+                  <td className="px-6 py-4">
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${buyer.createdBy === "admin"
+                        ? "border-amber-200 bg-amber-50 text-amber-700"
+                        : buyer.createdBy === "auctionManager"
+                          ? "border-blue-200 bg-blue-50 text-blue-700"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        }`}
+                    >
+                      {buyer.createdBy === "admin"
+                        ? "Admin"
+                        : buyer.createdBy === "auctionManager"
+                          ? "Auction Manager"
+                          : "Self"}
+                    </span>
+                  </td>
 
-              {/* Next */}
-              <button
-                type="button"
-                onClick={() => setPage((p) => p + 1)}
-                disabled={page === totalPages}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600
-                hover:bg-slate-50 hover:border-slate-300
-                disabled:opacity-40 disabled:cursor-not-allowed
-                transition-all"
-              >
-                Next
-              </button>
+                  {/* account status */}
+                  <td className="px-6 py-4">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${buyer.accountStatus === "suspended"
+                        ? "border border-red-100 bg-red-50 text-red-600"
+                        : "border border-emerald-100 bg-emerald-50 text-emerald-600"
+                        }`}
+                    >
+                      {buyer.accountStatus === "active" ? "Active" : "Suspended"}
+                    </span>
+                  </td>
 
-            </div>
-          </div>
-        )}
+                  {/* status */}
+                  <td className="px-6 py-4">
+                    <span
+                      className={`rounded-full border px-2.5 py-1 text-[12px] font-semibold ${buyer.status === "approved"
+                        ? "border-green-100 bg-emerald-50 text-emerald-600"
+                        : buyer.status === "pending"
+                          ? "border-amber-100 bg-amber-50 text-amber-600"
+                          : "border-red-100 bg-red-50 text-red-600"
+                        }`}
+                    >
+                      {buyer.status === "approved"
+                        ? "Approved"
+                        : buyer.status === "pending"
+                          ? "Pending"
+                          : "Rejected"}
+                    </span>
+                  </td>
 
-        {/* toggle verification */}
+                  {/* actions */}
+                  <td className="px-6 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <motion.button
+                        type="button"
+                        whileHover={{ y: -2, scale: 1.08 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 18 }}
+                        onClick={() => onViewBuyer(buyer)}
+                        className="rounded-lg border border-gray-200 p-1.5 text-amber-600 hover:text-amber-400"
+                      >
+                        <Edit2 size={16} />
+                      </motion.button>
+
+                      <motion.button
+                        type="button"
+                        whileHover={{ y: -2, scale: 1.08 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 18 }}
+                        onClick={() => handleVerifyClick(buyer)}
+                        className="cursor-pointer rounded-lg border border-gray-200 p-1.5 text-blue-600 transition-colors hover:border-blue-200 hover:bg-blue-50/70 hover:text-blue-500"
+                      >
+                        <ShieldCheck size={16} />
+                      </motion.button>
+
+                      {buyer.accountStatus === "suspended" ? (
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -2, scale: 1.08 }}
+                          whileTap={{ scale: 0.92 }}
+                          transition={{ type: "spring", stiffness: 400, damping: 18 }}
+                          onClick={() => handleReactivateClick(buyer)}
+                          className="cursor-pointer rounded-lg border border-gray-200 p-1.5 text-green-700 transition-colors hover:border-green-200 hover:bg-green-50/70 hover:text-green-600"
+                        >
+                          <PlayCircle size={16} />
+                        </motion.button>
+                      ) : (
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -2, scale: 1.08 }}
+                          whileTap={{ scale: 0.92 }}
+                          transition={{ type: "spring", stiffness: 400, damping: 18 }}
+                          onClick={() => handleSuspendClick(buyer)}
+                          className="cursor-pointer rounded-lg border border-gray-200 p-1.5 text-red-700 transition-colors hover:border-red-200 hover:bg-red-50/70 hover:text-red-600"
+                        >
+                          <PauseCircle size={16} />
+                        </motion.button>
+                      )}
+                    </div>
+                  </td>
+                </motion.tr>
+              ))
+            ) : (
+              <motion.tr
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25 }}>
+                <td
+                  colSpan={10}
+                  className="px-6 py-10 text-center text-sm text-gray-500">
+                  No buyers found matching your criteria.
+                </td>
+              </motion.tr>
+            )}
+          </motion.tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        setPage={setPage}
+      />
+
+      {/* toggle verification */}
+      <AnimatePresence>
         {verificationTarget && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-70 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-lg w-full max-w-md p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-                  <ShieldCheck size={18} className="text-amber-600" />
-                  Manage Verification
+          <motion.div
+            key="verification-modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => !isTogglingVerification && setVerificationTarget(null)}
+            className="fixed inset-0 z-70 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm sm:p-6"
+          >
+            <motion.div
+              key="verification-modal-card"
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ type: "spring", stiffness: 320, damping: 24 }}
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 shadow-lg sm:p-6"
+            >
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 sm:text-base">
+                  <ShieldCheck size={18} className="shrink-0 text-amber-600" />
+                  <span className="truncate">Manage Verification</span>
                 </h3>
-                <button onClick={() => setVerificationTarget(null)} className="text-gray-400 hover:text-gray-600">
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                  onClick={() => setVerificationTarget(null)}
+                  disabled={isTogglingVerification}
+                  className="cursor-pointer rounded-lg p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
                   <X size={18} />
-                </button>
+                </motion.button>
               </div>
 
-              <p className="text-sm text-gray-600 mb-1">
-                Buyer: <span className="font-semibold text-gray-900">{verificationTarget.firstName} {verificationTarget.lastName}</span>
+              <p className="mb-1 wrap-break-word text-xs text-gray-600 sm:text-sm">
+                Buyer:{" "}
+                <span className="font-semibold text-gray-900">
+                  {verificationTarget.firstName} {verificationTarget.lastName}
+                </span>
               </p>
-              <p className="text-xs text-gray-500 mb-4">{verificationTarget.email}</p>
+              <p className="mb-4 break-all text-xs text-gray-500">
+                {verificationTarget.email}
+              </p>
 
-              <div className="rounded-lg border border-gray-200 p-3 mb-4">
-                <p className="text-sm text-gray-700">
+              <div className="mb-4 rounded-lg border border-gray-200 p-3 sm:p-3.5">
+                <p className="text-xs text-gray-700 sm:text-sm">
                   Current status:{" "}
-                  <span className={verificationTarget.isEmailVerified ? "text-emerald-600 font-semibold" : "text-amber-600 font-semibold"}>
+                  <span
+                    className={
+                      verificationTarget.isEmailVerified
+                        ? "font-semibold text-emerald-600"
+                        : "font-semibold text-amber-600"
+                    }
+                  >
                     {verificationTarget.isEmailVerified ? "Verified" : "Unverified"}
                   </span>
                 </p>
 
                 {!verificationTarget.isEmailVerified && (
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="mt-1.5 text-xs leading-relaxed text-gray-500">
                     Marking this verified will generate a new password and email full login credentials to the buyer.
                   </p>
                 )}
                 {verificationTarget.isEmailVerified && (
-                  <p className="text-xs text-red-500 mt-1">
-                    Marking this unverified will immediately block the buyer's login access.
+                  <p className="mt-1.5 text-xs leading-relaxed text-red-500">
+                    Marking this unverified will immediately block the buyer&apos;s login access.
                   </p>
                 )}
               </div>
 
-              {verificationError && <p className="text-xs text-red-500 mb-3">{verificationError}</p>}
+              {verificationError && (
+                <motion.p
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mb-3 break-words text-xs text-red-500"
+                >
+                  {verificationError}
+                </motion.p>
+              )}
 
-              <div className="flex justify-end gap-2">
-                <button
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <motion.button
+                  type="button"
+                  whileHover={isTogglingVerification ? undefined : { y: -1 }}
+                  whileTap={isTogglingVerification ? undefined : { scale: 0.96 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 20 }}
                   onClick={() => setVerificationTarget(null)}
-                  className="px-4 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50"
+                  className="w-full cursor-pointer rounded-lg border border-gray-200 px-4 py-2 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-sm"
                   disabled={isTogglingVerification}
                 >
                   Cancel
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
+                  type="button"
+                  whileHover={isTogglingVerification ? undefined : { y: -1 }}
+                  whileTap={isTogglingVerification ? undefined : { scale: 0.96 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 20 }}
                   onClick={handleVerifyConfirm}
                   disabled={isTogglingVerification}
-                  className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${verificationTarget.isEmailVerified ? "bg-red-600 hover:bg-red-500" : "bg-emerald-600 hover:bg-emerald-500"
-                    } disabled:opacity-50`}
+                  className={`w-full cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors sm:w-auto sm:text-sm ${verificationTarget.isEmailVerified
+                    ? "bg-red-600 hover:bg-red-500"
+                    : "bg-emerald-600 hover:bg-emerald-500"
+                    } disabled:cursor-not-allowed disabled:opacity-50`}
                 >
-                  {isTogglingVerification ? "Processing..." : verificationTarget.isEmailVerified ? "Mark Unverified" : "Mark Verified"}
-                </button>
+                  {isTogglingVerification
+                    ? "Processing..."
+                    : verificationTarget.isEmailVerified
+                      ? "Mark Unverified"
+                      : "Mark Verified"}
+                </motion.button>
               </div>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         )}
+      </AnimatePresence>
 
-        {/* suspended modal */}
-        <SuspendModal
-          isOpen={!!suspendTarget}
-          onClose={handleSuspendCancel}
-          onConfirm={handleSuspendConfirm}
-          itemName="Buyer"
-        />
-      </div>
+      {/* suspended modal */}
+      <SuspendModal
+        isOpen={!!suspendTarget}
+        onClose={handleSuspendCancel}
+        onConfirm={handleSuspendConfirm}
+        itemName="Buyer"
+      />
     </div>
   )
 }

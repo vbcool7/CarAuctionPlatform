@@ -177,6 +177,7 @@ const processPaidSession = async (session) => {
     }
 
     const admin = await Admin.findOne();
+    
     const adminNotify = (title, message) => admin && notifySafe({
         recipientId: admin._id, recipientType: 'Admin', type: 'payment_received',
         vehicleId: order.vehicleId, title, message,
@@ -209,18 +210,24 @@ const processPaidSession = async (session) => {
         const vehicleUpdated = await finalizeSale(paid, now);
 
         await notifySafe({
-            recipientId: paid.buyerId, recipientType: paid.buyerType, type: 'payment_received',
-            vehicleId: paid.vehicleId, title: 'Payment successful',
+            recipientId: paid.buyerId, 
+            recipientType: paid.buyerType, 
+            type: 'payment_received',
+            vehicleId: paid.vehicleId, 
+            title: 'Payment successful',
             message: `We received your payment of AED ${paid.amount} for ${paid.listingId}.`,
         });
 
         await notifySafe({
-            recipientId: paid.sellerId, recipientType: 'Seller', type: 'auction_sold',
-            vehicleId: paid.vehicleId, title: 'Your vehicle has been sold',
+            recipientId: paid.sellerId, 
+            recipientType: 'Seller', 
+            type: 'auction_sold',
+            vehicleId: paid.vehicleId, 
+            title: 'Your vehicle has been sold',
             message: `${paid.listingId} was sold for AED ${paid.amount}.`,
         });
 
-        await adminNotify('Vehicle Sold', `${paid.listingId} was sold for AED ${paid.amount} (Order ${paid.orderId}).`);
+        await adminNotify('Vehicle Sold',`${paid.listingId} was sold for AED ${paid.amount} (Order ${paid.orderId}).`);
 
         if (!vehicleUpdated) {
             await adminNotify('Check vehicle status', `Order ${paid.orderId} is paid but the vehicle was not in pending_payment.`);

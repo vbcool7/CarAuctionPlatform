@@ -262,7 +262,7 @@ function App() {
                 {currentPage === 'buyer-detail' && <BuyerDetail buyerId={selectedBuyerId} setCurrentPage={setCurrentPage} />}
 
                 {currentPage === 'sellers' && <Seller onViewSeller={handleViewSeller} setCurrentPage={setCurrentPage} />}
-                {currentPage === 'seller-detail' && <SellerDetail sellerId={selectedSellerId} setSelectedVehicleId={setSelectedVehicleId} setCurrentPage={setCurrentPage} />}
+                {currentPage === 'seller-detail' && <SellerDetail sellerId={selectedSellerId} setSelectedVehicleId={setSelectedVehicleId} setSelectedTransactionId={setSelectedTransactionId} setCurrentPage={setCurrentPage} />}
                 {currentPage === 'seller-vehicle-detail' && <SellerVehicleDetail vehicleId={selectedVehicleId} setCurrentPage={setCurrentPage} />}
 
                 {currentPage === 'manager' && <Manager setSelectedManagerId={setSelectedManagerId} setCurrentPage={setCurrentPage} />}

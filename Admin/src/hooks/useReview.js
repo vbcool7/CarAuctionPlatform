@@ -1,5 +1,5 @@
 
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useMutation, keepPreviousData } from '@tanstack/react-query';
 import API from '../api/axiosInstance';
 
 // all reviews
@@ -19,6 +19,18 @@ export const useGetAllReviews = (filters = {}) => {
         }
     });
 };
+
+// seller's review
+export const useGetSellerReviews = (sellerId, { page = 1, sortBy = 'newest', enabled = true } = {}) =>
+    useQuery({
+        queryKey: ['sellerReviews', sellerId, page, sortBy],
+        queryFn: async () => {
+            const res = await API.get(`/review/seller-reviews/${sellerId}`, { params: { page, limit: 10, sortBy } });
+            return res.data;
+        },
+        enabled: !!sellerId && enabled,
+        placeholderData: keepPreviousData,
+    });
 
 const useReviewAction = (path) => {
     const qc = useQueryClient();

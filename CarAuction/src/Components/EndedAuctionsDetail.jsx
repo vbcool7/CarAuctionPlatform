@@ -1,7 +1,11 @@
 
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Share2, Heart, MapPin, Hash, Cog, Flag, Fuel, Tag, Calendar, Clock, User, ShieldCheck, MessageCircle, Mail, Link, Gavel, Users, AlertCircle, Bell, Gauge, XCircle } from 'lucide-react';
+import {
+    Share2, Heart, MapPin, Hash, Cog, Flag, Fuel, Tag, Calendar, Clock, User, ShieldCheck, MessageCircle, Mail, Link,
+    Gavel, Users, AlertCircle, Bell, Gauge, XCircle,
+    ArrowRight,
+} from 'lucide-react';
 import { HiCheckCircle } from 'react-icons/hi';
 import { HiReceiptRefund } from 'react-icons/hi2';
 import { FaFacebookF, FaXTwitter } from "react-icons/fa6";
@@ -9,7 +13,6 @@ import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceL
 import Breadcrumbs from './Breadcrumbs';
 import AuctionFeaturesBar from './SharedComponents/AuctionFeatureBar';
 import SellerInfo from './SellerInfo';
-import HomeRecentlySold from './HomeRecentlySold';
 import OverviewTab from './OverviewTab';
 import VehiclInfoTab from './VehicleInfoTab';
 import InspectionTab from './InspectionTab';
@@ -27,9 +30,11 @@ import { Autoplay } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
+import { motion, AnimatePresence } from 'framer-motion';
 
-import { formatDateTime, formatLabel, formatPrice } from '../utils/formatters';
 import useAuthStore from '../store/useAuthStore';
+import { makeLabel } from '../utils/makeLabels';
+import { formatDateTime, formatLabel, formatPrice } from '../utils/formatters';
 import { useGetLatestEndedAuctions, usePublicAuctionDetail } from '../hook/useAuction';
 import { useStatusRedirect } from '../hook/useStatusRedirect';
 import { useGetPublicAuctionBids } from '../hook/useBid';
@@ -54,265 +59,454 @@ const unSoldMarketdata = {
 
 // ─── Sold Panel ───────────────────────────────────────────────
 function SoldBidPanel({ vehicle }) {
-    return (
-        <div className="flex flex-col h-full">
+    const isFixedPrice = vehicle.priceType === "fixed_price";
+    const primaryPrice = isFixedPrice
+        ? vehicle.buyNowPrice != null
+            ? formatPrice(vehicle.buyNowPrice)
+            : "—"
+        : vehicle.currentBid != null
+            ? formatPrice(vehicle.currentBid)
+            : "—";
 
+    const secondaryPrice = isFixedPrice
+        ? vehicle.buyNowPrice != null
+            ? formatPrice(vehicle.buyNowPrice)
+            : "—"
+        : vehicle.startingBidPrice != null
+            ? formatPrice(vehicle.startingBidPrice)
+            : "—";
+
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 26 }}
+            className="flex h-full w-full min-w-0 flex-col"
+        >
             {/* Auction Completed Bar */}
-            <div className="bg-green-50 border-t border-x border-green-200 rounded-t-xl px-5 py-3 text-center">
-                <div className="flex items-center justify-center gap-2">
-                    <HiCheckCircle className="text-green-500" size={18} />
-                    <span className="text-sm font-semibold text-green-700">
+            <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 340, damping: 24, delay: 0.04 }}
+                className="min-w-0 rounded-t-xl border-t border-x border-green-200 bg-green-50 px-3.5 py-3 text-center sm:px-5"
+            >
+                <div className="flex min-w-0 items-center justify-center gap-2">
+                    <motion.span
+                        initial={{ scale: 0.7 }}
+                        animate={{ scale: 1 }}
+                        transition={{ type: "spring", stiffness: 450, damping: 20, delay: 0.1 }}
+                        className="shrink-0"
+                    >
+                        <HiCheckCircle className="text-green-500" size={18} />
+                    </motion.span>
+                    <span className="truncate text-sm font-semibold text-green-700">
                         Auction Completed
                     </span>
                 </div>
 
-                <p className="text-xs text-green-600 mt-0.5">
+                <p className="mt-0.5 truncate text-xs text-green-600">
                     This auction ended on{" "}
                     {vehicle.auctionEndDateTime
                         ? formatDateTime(vehicle.auctionEndDateTime)
                         : "—"}
                 </p>
-            </div>
+            </motion.div>
 
-            <div className="border-x border-b border-gray-200 rounded-b-xl p-4 flex flex-col gap-4">
-
-                <div>
-                    <p className="text-sm text-slate-500 mb-1">
-                        {vehicle.priceType === "fixed_price"
-                            ? "Buy Now Price"
-                            : "Winning Bid"}
+            <div className="flex min-w-0 flex-1 flex-col gap-3.5 rounded-b-xl border-x border-b border-gray-200 p-3.5 sm:gap-4 sm:p-4">
+                <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: "spring", stiffness: 320, damping: 25, delay: 0.08 }}
+                    className="min-w-0"
+                >
+                    <p className="mb-1 truncate text-xs text-slate-500 sm:text-sm">
+                        {isFixedPrice ? "Buy Now Price" : "Winning Bid"}
                     </p>
 
-                    <p className="text-3xl font-bold text-[#D97706]">
-                        {vehicle.priceType === "fixed_price"
-                            ? vehicle.buyNowPrice != null
-                                ? formatPrice(vehicle.buyNowPrice)
-                                : "—"
-                            : vehicle.currentBid != null
-                                ? formatPrice(vehicle.currentBid)
-                                : "—"}
+                    <p className="truncate text-2xl font-bold text-[#D97706] sm:text-3xl">
+                        {primaryPrice}
                     </p>
-                </div>
+                </motion.div>
 
-                <div className="border border-emerald-200 bg-emerald-50/50 rounded-xl py-3 px-4">
-                    <div className="flex items-center justify-between mb-1">
-                        <p className="text-xs text-slate-400">Sold To</p>
+                <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: "spring", stiffness: 320, damping: 25, delay: 0.12 }}
+                    whileHover={{ y: -1 }}
+                    className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/50 px-3.5 py-3 sm:px-4"
+                >
+                    <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
+                        <p className="truncate text-xs text-slate-400">Sold To</p>
 
                         {vehicle.auctionStatus === "sold" && (
-                            <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full">
+                            <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
                                 Winner
                             </span>
                         )}
                     </div>
 
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                    <p className="truncate text-sm font-semibold text-[#0F172A]">
                         {vehicle.auctionStatus === "sold"
                             ? (vehicle.recentBids?.[0]?.bidder ?? "—")
                             : "—"}
                     </p>
-                </div>
+                </motion.div>
 
                 {/* Stats Grid */}
-                <div className="grid grid-cols-2 gap-4">
-
-                    <div className="border border-slate-200 rounded-xl p-4">
-                        <p className="text-xs text-slate-400 mb-1">
-                            {vehicle.priceType === "fixed_price"
-                                ? "Buy Now Price"
-                                : "Starting Bid Price"}
+                <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 sm:grid-cols-2 sm:gap-4">
+                    <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: "spring", stiffness: 330, damping: 25, delay: 0.15 }}
+                        whileHover={{ y: -2 }}
+                        className="min-w-0 rounded-xl border border-slate-200 p-3.5 sm:p-4"
+                    >
+                        <p className="mb-1 truncate text-xs text-slate-400">
+                            {isFixedPrice ? "Buy Now Price" : "Starting Bid Price"}
                         </p>
 
-                        <p className="text-sm font-semibold text-[#0F172A]">
-                            {vehicle.priceType === "fixed_price"
-                                ? vehicle.buyNowPrice != null
-                                    ? formatPrice(vehicle.buyNowPrice)
-                                    : "—"
-                                : vehicle.startingBidPrice != null
-                                    ? formatPrice(vehicle.startingBidPrice)
-                                    : "—"}
+                        <p className="truncate text-sm font-semibold text-[#0F172A]">
+                            {secondaryPrice}
                         </p>
-                    </div>
+                    </motion.div>
 
                     {/* Number Of Bids — Reserve Price Only */}
                     {vehicle.priceType === "reserve_price" && (
-                        <div className="border border-slate-200 rounded-xl p-4">
-                            <p className="text-xs text-slate-400 mb-1">
+                        <motion.div
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ type: "spring", stiffness: 330, damping: 25, delay: 0.18 }}
+                            whileHover={{ y: -2 }}
+                            className="min-w-0 rounded-xl border border-slate-200 p-3.5 sm:p-4"
+                        >
+                            <p className="mb-1 truncate text-xs text-slate-400">
                                 Number Of Bids
                             </p>
 
-                            <p className="text-sm font-semibold text-[#0F172A]">
+                            <p className="truncate text-sm font-semibold text-[#0F172A]">
                                 {vehicle.totalBids ?? "—"}
                             </p>
-                        </div>
+                        </motion.div>
                     )}
 
-                    <div className="border border-slate-200 rounded-xl p-4">
-                        <p className="text-xs text-slate-400 mb-1">
+                    <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: "spring", stiffness: 330, damping: 25, delay: 0.21 }}
+                        whileHover={{ y: -2 }}
+                        className="min-w-0 rounded-xl border border-slate-200 p-3.5 sm:p-4"
+                    >
+                        <p className="mb-1 truncate text-xs text-slate-400">
                             Auction Type
                         </p>
 
-                        <p className="text-sm font-semibold text-[#0F172A]">
+                        <p className="truncate text-sm font-semibold text-[#0F172A]">
                             {vehicle.auctionType
                                 ? formatLabel(vehicle.auctionType)
                                 : "—"}
                         </p>
-                    </div>
+                    </motion.div>
 
-                    <div className="border border-slate-200 rounded-xl p-4">
-                        <p className="text-xs text-slate-400 mb-1">
+                    <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: "spring", stiffness: 330, damping: 25, delay: 0.24 }}
+                        whileHover={{ y: -2 }}
+                        className="min-w-0 rounded-xl border border-slate-200 p-3.5 sm:p-4"
+                    >
+                        <p className="mb-1 truncate text-xs text-slate-400">
                             Price Type
                         </p>
 
-                        <p className="text-sm font-semibold text-[#0F172A]">
+                        <p className="truncate text-sm font-semibold text-[#0F172A]">
                             {vehicle.priceType
                                 ? formatLabel(vehicle.priceType)
                                 : "—"}
                         </p>
-                    </div>
-
+                    </motion.div>
                 </div>
 
                 {/* View Payment Summary */}
-                <button
-                    className="w-full flex items-center justify-center gap-2 border border-slate-300 text-slate-700 py-3 rounded-xl text-sm font-semibold hover:bg-slate-50 transition cursor-pointer">
-                    <HiReceiptRefund size={18} />
-                    View Payment Summary
-                </button>
-
+                <motion.button
+                    type="button"
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 22 }}
+                    className="mt-auto flex w-full min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:px-4 sm:text-sm"
+                >
+                    <HiReceiptRefund size={18} className="shrink-0" />
+                    <span className="truncate">View Payment Summary</span>
+                </motion.button>
             </div>
-        </div>
+        </motion.div>
     );
 }
 
 // ─── Unsold + Reserve Not Met Panel ─────────────────────────────────────────────
 function UnsoldBidPanel({ vehicle }) {
     const isReserveNotMet = vehicle.auctionStatus === "reserve-not-met";
+    const isFixedPrice = vehicle.priceType === "fixed_price";
+
+    const secondaryPrice = isFixedPrice
+        ? vehicle.buyNowPrice != null
+            ? formatPrice(vehicle.buyNowPrice)
+            : "—"
+        : vehicle.startingBidPrice != null
+            ? formatPrice(vehicle.startingBidPrice)
+            : "—";
 
     return (
-        <div className="flex flex-col gap-4 h-full border border-gray-200 p-4 rounded-xl">
-
+        <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 26 }}
+            className="flex h-full w-full min-w-0 flex-col gap-3.5 rounded-xl border border-gray-200 p-3.5 sm:gap-4 sm:p-4"
+        >
             {/* Auction Outcome Header */}
-            <div className="flex items-center justify-between">
-                <h3 className="font-bold text-[#0F172A] text-base">
+            <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 340, damping: 24, delay: 0.04 }}
+                className="flex min-w-0 items-center justify-between gap-2"
+            >
+                <h3 className="truncate text-base font-bold text-[#0F172A]">
                     Auction Outcome
                 </h3>
-            </div>
+            </motion.div>
 
             {/* Basic Auction Stats */}
-            <div className="grid grid-cols-2 gap-3">
-                <div>
-                    <p className="text-xs text-slate-400 mb-1">
+            <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 320, damping: 25, delay: 0.08 }}
+                className="grid grid-cols-1 gap-3 xs:grid-cols-2 sm:grid-cols-2"
+            >
+                <div className="min-w-0">
+                    <p className="mb-1 truncate text-xs text-slate-400">
                         Highest Bid
                     </p>
-                    <p className="text-xl font-bold text-[#0F172A]">
+                    <p className="truncate text-lg font-bold text-[#0F172A] sm:text-xl">
                         {vehicle.currentBid != null
                             ? formatPrice(vehicle.currentBid)
                             : "No bids"}
                     </p>
                 </div>
 
-                <div>
-                    <p className="text-xs text-slate-400 mb-1">
+                <div className="min-w-0">
+                    <p className="mb-1 truncate text-xs text-slate-400">
                         Total Bids
                     </p>
-                    <p className="text-xl font-bold text-[#0F172A]">
+                    <p className="truncate text-lg font-bold text-[#0F172A] sm:text-xl">
                         {vehicle.totalBids ?? 0}
                     </p>
                 </div>
-            </div>
+            </motion.div>
 
             {/* Auction Info */}
-            <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3">
-                <div>
-                    <p className="text-xs text-slate-400 mb-1">
+            <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 320, damping: 25, delay: 0.12 }}
+                className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 sm:gap-4"
+            >
+                <div className="min-w-0">
+                    <p className="mb-1 truncate text-xs text-slate-400">
                         Auction Duration
                     </p>
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                    <p className="truncate text-sm font-semibold text-[#0F172A]">
                         {vehicle.auctionDuration
                             ? formatLabel(vehicle.auctionDuration)
                             : "—"}
                     </p>
                 </div>
 
-                <div>
-                    <p className="text-xs text-slate-400 mb-1">
+                <div className="min-w-0">
+                    <p className="mb-1 truncate text-xs text-slate-400">
                         Auction Type
                     </p>
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                    <p className="truncate text-sm font-semibold text-[#0F172A]">
                         {vehicle.auctionType
                             ? formatLabel(vehicle.auctionType)
                             : "—"}
                     </p>
                 </div>
-            </div>
+            </motion.div>
 
             {/* Auction Dates */}
-            <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3">
-                <div>
-                    <p className="text-xs text-slate-400 mb-1">
+            <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 320, damping: 25, delay: 0.16 }}
+                className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 sm:gap-4"
+            >
+                <div className="min-w-0">
+                    <p className="mb-1 truncate text-xs text-slate-400">
                         Started
                     </p>
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                    <p className="truncate text-sm font-semibold text-[#0F172A]">
                         {vehicle.auctionStartDateTime
                             ? formatDateTime(vehicle.auctionStartDateTime)
                             : "—"}
                     </p>
                 </div>
 
-                <div>
-                    <p className="text-xs text-slate-400 mb-1">
+                <div className="min-w-0">
+                    <p className="mb-1 truncate text-xs text-slate-400">
                         Ended
                     </p>
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                    <p className="truncate text-sm font-semibold text-[#0F172A]">
                         {vehicle.auctionEndDateTime
                             ? formatDateTime(vehicle.auctionEndDateTime)
                             : "—"}
                     </p>
                 </div>
-            </div>
+            </motion.div>
 
             {/* Pricing Info */}
-            <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3">
-                <div>
-                    <p className="text-xs text-slate-400 mb-1">
+            <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 320, damping: 25, delay: 0.2 }}
+                className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 sm:gap-4"
+            >
+                <div className="min-w-0">
+                    <p className="mb-1 truncate text-xs text-slate-400">
                         Price Type
                     </p>
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                    <p className="truncate text-sm font-semibold text-[#0F172A]">
                         {vehicle.priceType
                             ? formatLabel(vehicle.priceType)
                             : "—"}
                     </p>
                 </div>
 
-                <div>
-                    <p className="text-xs text-slate-400 mb-1">
-                        {vehicle.priceType === "fixed_price"
-                            ? "Buy Now Price"
-                            : "Starting Bid"}
+                <div className="min-w-0">
+                    <p className="mb-1 truncate text-xs text-slate-400">
+                        {isFixedPrice ? "Buy Now Price" : "Starting Bid"}
                     </p>
 
-                    <p className="text-sm font-semibold text-[#0F172A]">
-                        {vehicle.priceType === "fixed_price"
-                            ? vehicle.buyNowPrice != null
-                                ? formatPrice(vehicle.buyNowPrice)
-                                : "—"
-                            : vehicle.startingBidPrice != null
-                                ? formatPrice(vehicle.startingBidPrice)
-                                : "—"}
+                    <p className="truncate text-sm font-semibold text-[#0F172A]">
+                        {secondaryPrice}
                     </p>
                 </div>
-            </div>
-            <div
-                className={`w-fit px-3 py-1.5 rounded-full text-[11px] font-semibold ${isReserveNotMet
-                    ? "bg-amber-50 border border-amber-200 text-amber-700"
-                    : "bg-red-50 border border-red-200 text-red-600"
+            </motion.div>
+
+            {/* Outcome Pill */}
+            <motion.div
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ type: "spring", stiffness: 350, damping: 24, delay: 0.24 }}
+                whileHover={{ y: -1 }}
+                className={`w-fit max-w-full truncate rounded-full px-3 py-1.5 text-[11px] font-semibold ${isReserveNotMet
+                    ? "border border-amber-200 bg-amber-50 text-amber-700"
+                    : "border border-red-200 bg-red-50 text-red-600"
                     }`}
             >
                 {isReserveNotMet
                     ? "Reserve Price Not Met"
                     : "Auction Ended Without Sale"}
-            </div>
-        </div>
+            </motion.div>
+        </motion.div>
+    );
+}
+
+// notify
+function UnsoldNotifyBanner({ vehicle }) {
+    const [isNotified, setIsNotified] = useState(false);
+
+    const handleNotify = () => {
+        setIsNotified((prev) => {
+            const nextState = !prev;
+
+            if (nextState) {
+                toast.success("Relist alert enabled!");
+            } else {
+                toast.alert("Relist alert disabled.", {
+                    icon: "🔕",
+                });
+            }
+
+            return nextState;
+        });
+    };
+
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: "some" }}
+            transition={{ type: "spring", stiffness: 290, damping: 25 }}
+            className="mt-8 w-full min-w-0 sm:mt-10"
+        >
+            <motion.div
+                whileHover={{ y: -2 }}
+                transition={{ type: "spring", stiffness: 360, damping: 24 }}
+                className="relative flex w-full min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-slate-200/75 bg-slate-50/60 p-4 shadow-2xs transition-colors duration-200 hover:border-amber-300/90 hover:bg-white sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:rounded-3xl sm:p-5"
+            >
+                {/* Left Icon & Message */}
+                <div className="flex min-w-0 flex-1 items-start gap-3.5 pl-1 sm:items-center sm:gap-4">
+                    <motion.div
+                        animate={isNotified ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+                        transition={{ type: "spring", stiffness: 420, damping: 18 }}
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border shadow-2xs transition-colors sm:h-12 sm:w-12 ${isNotified
+                            ? "border-emerald-200/80 bg-emerald-50 text-emerald-600"
+                            : "border-amber-200/80 bg-amber-50/80 text-[#D97706]"
+                            }`}
+                    >
+                        {isNotified ? (
+                            <Check size={21} strokeWidth={2.4} />
+                        ) : (
+                            <Bell size={21} strokeWidth={2.1} />
+                        )}
+                    </motion.div>
+
+                    <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <h3 className="truncate text-sm font-extrabold tracking-tight text-[#0B1E3D] sm:text-base">
+                                Interested in this vehicle?
+                            </h3>
+                            <span className="shrink-0 rounded-full border border-amber-200/80 bg-amber-50/80 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#B45309] uppercase">
+                                Relist Alert
+                            </span>
+                        </div>
+                        <p className="mt-0.5 text-xs font-medium text-slate-500 sm:text-sm">
+                            {isNotified
+                                ? `We'll alert you if ${[vehicle?.year, makeLabel(vehicle?.make), formatLabel(vehicle?.model)]
+                                    .filter(Boolean)
+                                    .join(" ") || "this lot"
+                                } returns to auction.`
+                                : "Get notified if this vehicle returns to auction."}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Action Button */}
+                <motion.button
+                    type="button"
+                    onClick={() => setIsNotified((prev) => !prev)}
+                    aria-pressed={isNotified}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                    className={`flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-2xs transition-colors sm:w-auto sm:px-6 sm:py-3 sm:text-sm ${isNotified
+                        ? "border border-emerald-200 bg-emerald-50/80 text-emerald-700 hover:bg-emerald-100/70"
+                        : "bg-[#D97706] text-white hover:bg-[#B45309]"
+                        }`}
+                >
+                    {isNotified ? (
+                        <>
+                            <Check size={16} strokeWidth={2.4} className="shrink-0" />
+                            <span className="truncate">Alert Enabled</span>
+                        </>
+                    ) : (
+                        <>
+                            <Bell size={16} strokeWidth={2.2} className="shrink-0" />
+                            <span onClick={handleNotify} className="truncate">Notify Me</span>
+                        </>
+                    )}
+                </motion.button>
+            </motion.div>
+        </motion.div>
     );
 }
 
@@ -376,6 +570,7 @@ function EndedAuctionsDetail() {
     const isReserveNotMet = vehicle.auctionStatus === "reserve-not-met";
     const isFixedPrice = vehicle.priceType === "fixed_price";
     const bids = bidsData?.data || [];
+    const isBike = vehicle.vehicleType === 'motorcycle';
 
     const statusInfo = getStatusBadge(vehicle.auctionStatus);
 
@@ -406,7 +601,7 @@ function EndedAuctionsDetail() {
         { label: 'Ended Auctions', path: '/ended-auctions' },
         {
             label: vehicle
-                ? `${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`
+                ? `${vehicle.year} ${makeLabel(vehicle.make)} ${formatLabel(vehicle.model)}`
                 : 'Vehicle Detail'
         }
     ];
@@ -416,7 +611,7 @@ function EndedAuctionsDetail() {
         { icon: <Hash size={16} />, label: vehicle.listingId },
         { icon: <Cog size={16} />, label: `${formatLabel(vehicle.engineSize)}` },
         { icon: <Gauge size={16} />, label: `${vehicle.mileage?.toLocaleString()} km` },
-        { icon: <Flag size={16} />, label: formatLabel(vehicle.drivetrain) },
+        { icon: <Flag size={16} />, label: isBike ? formatLabel(vehicle.transmission) : formatLabel(vehicle.drivetrain) },
         { icon: <Fuel size={16} />, label: formatLabel(vehicle.fuelType) }
     ];
 
@@ -523,90 +718,185 @@ function EndedAuctionsDetail() {
         <section className='w-full'>
 
             {/* ========= breadcrumb ========= */}
-            <div className='max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 '>
+            <div className='max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 pt-4'>
                 <Breadcrumbs items={breadcrumbItems} />
             </div>
 
             <div className='max-w-6xl mx-auto px-4 sm:px-5 lg:px-6'>
 
                 {/* ========= header ========= */}
-                <div className=" border-b border-slate-100">
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                        <div className='flex gap-3 items-center'>
-                            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-                                {`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
-                            </h1>
-
-                            <div className="flex gap-2 mt-3">
-                                <span className={`${statusInfo.bg} text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest`}>
-                                    <span className="w-1.5 h-1.5 bg-white rounded-full"></span> {statusInfo.text}
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 26 }}
+                    className="w-full min-w-0 rounded-2xl border border-slate-200/75 bg-white p-4 sm:p-6"
+                >
+                    {/* Title & Right Actions (Tablet & Desktop) */}
+                    <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center md:gap-6">
+                        <div className="min-w-0 flex-1">
+                            {/* Soft Status Pills */}
+                            <motion.div
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.04 }}
+                                className="mb-2 flex flex-wrap items-center gap-2"
+                            >
+                                <span
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusInfo?.bg
+                                        ? `${statusInfo.bg} text-white`
+                                        : 'bg-slate-100 text-slate-700'
+                                        }`}
+                                >
+                                    <span
+                                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusInfo?.bg ? 'bg-white' : 'bg-slate-400'
+                                            }`}
+                                    />
+                                    <span>{statusInfo?.text || 'Ended Auction'}</span>
                                 </span>
-                            </div>
+
+                                {vehicle.featuredListing && (
+                                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#0B1E3D]">
+                                        Featured
+                                    </span>
+                                )}
+                            </motion.div>
+
+                            {/* Soft Heading */}
+                            <motion.h1
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.08 }}
+                                className="min-w-0 text-xl leading-snug font-bold tracking-tight wrap-break-word text-[#0B1E3D] sm:text-2xl lg:text-3xl"
+                            >
+                                {`${vehicle.year} ${makeLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
+                            </motion.h1>
                         </div>
 
-                        <div className="flex gap-3">
-                            <button className="flex items-center gap-2 px-5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all">
-                                <Share2 size={18} /> Share
-                            </button>
+                        {/* Action Buttons */}
+                        <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.1 }}
+                            className="flex w-full items-center gap-2.5 md:w-auto md:shrink-0"
+                        >
+                            <motion.button
+                                type="button"
+                                whileHover={{ y: -1 }}
+                                whileTap={{ scale: 0.97 }}
+                                transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                                className="group flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 text-xs font-medium text-slate-600 shadow-2xs transition-all duration-200 hover:border-slate-300 hover:bg-slate-50/90 hover:text-[#0B1E3D] focus-visible:ring-2 focus-visible:ring-slate-300/60 focus-visible:outline-none sm:h-10.5 sm:px-4 sm:text-sm"
+                            >
+                                <Share2
+                                    size={15}
+                                    className="shrink-0 text-slate-400 transition-colors duration-200 group-hover:text-[#0B1E3D]"
+                                />
+                                <span>Share</span>
+                            </motion.button>
 
-                            <button
+                            <motion.button
+                                type="button"
+                                whileHover={{ y: -1 }}
+                                whileTap={{ scale: 0.97 }}
+                                transition={{ type: 'spring', stiffness: 400, damping: 24 }}
                                 onClick={(e) => handleWatchlistClick(e, vehicle)}
                                 disabled={isToggling}
-                                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${isWatchlisted
-                                    ? "bg-orange-50 text-[#D97706] border border-orange-200 hover:bg-orange-100"
-                                    : "border border-slate-200 text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+                                className={`group flex h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold shadow-2xs transition-all duration-200 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:h-10.5 sm:px-5 sm:text-sm md:flex-initial ${isWatchlisted
+                                    ? 'border border-amber-200 bg-amber-50/80 text-[#B45309] hover:border-amber-300/90 hover:bg-amber-100/70 focus-visible:ring-amber-300/50'
+                                    : 'border border-slate-200/90 bg-slate-50/70 text-[#0B1E3D] hover:border-amber-200/90 hover:bg-amber-50/50 hover:text-[#B45309] focus-visible:ring-amber-300/50'
                                     }`}
                             >
-                                <Heart
-                                    size={18}
-                                    className={isWatchlisted ? "fill-current" : ""}
-                                />
-                                {isWatchlisted ? "Added to Watchlist" : "Add to Watchlist"}
-                            </button>
-                        </div>
+                                <motion.span
+                                    key={isWatchlisted ? 'saved' : 'unsaved'}
+                                    initial={{ scale: 0.75 }}
+                                    animate={{ scale: 1 }}
+                                    transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors duration-200 ${isWatchlisted
+                                        ? 'bg-amber-100/90 text-[#D97706]'
+                                        : 'bg-white text-slate-400 ring-1 ring-slate-200/70 group-hover:bg-amber-100/70 group-hover:text-[#D97706] group-hover:ring-amber-200/80'
+                                        }`}
+                                >
+                                    <Heart
+                                        size={13}
+                                        className={isWatchlisted ? 'fill-current' : ''}
+                                    />
+                                </motion.span>
+                                <span className="truncate">
+                                    {isWatchlisted ? 'Added to Watchlist' : 'Add to Watchlist'}
+                                </span>
+                            </motion.button>
+                        </motion.div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mt-6 text-slate-600 text-sm font-medium">
+                    {/* Soft Metadata Row */}
+                    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-3.5 text-xs text-slate-500 sm:mt-5 sm:pt-4 sm:text-sm">
                         {metaItems.map((item, idx) => (
-                            <div key={idx} className="flex items-center gap-2">
-                                <span className="opacity-70">{item.icon}</span>
-                                <span>{item.label}</span>
-                            </div>
+                            <motion.div
+                                key={item.label || idx}
+                                initial={{ opacity: 0, y: 5 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{
+                                    type: 'spring',
+                                    stiffness: 300,
+                                    damping: 25,
+                                    delay: 0.12 + idx * 0.04,
+                                }}
+                                className="flex min-w-0 items-center gap-1.5 sm:gap-2"
+                            >
+                                <span className="shrink-0 text-slate-400">{item.icon}</span>
+                                <span className="truncate">{item.label}</span>
+                            </motion.div>
                         ))}
                     </div>
-                </div>
+                </motion.div>
 
                 {/* ======== Auction Ended Banner ======== */}
-                {!isSold && (
-                    <div
-                        className={`flex items-center justify-between rounded-lg px-4 py-3 mt-4 
-                            ${isReserveNotMet ? "bg-amber-50 border border-amber-200" : "bg-red-50 border border-red-200"}`}
-                    >
-                        <div
-                            className={`flex items-center gap-2 text-sm font-medium 
-                                ${isReserveNotMet ? "text-amber-600" : "text-red-600"}`}
+                <AnimatePresence initial={false}>
+                    {!isSold && (
+                        <motion.div
+                            key="auction-ended-banner"
+                            initial={{ opacity: 0, y: 8, scale: 0.99 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -6, scale: 0.99 }}
+                            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+                            whileHover={{ y: -1 }}
+                            className={`mt-4 flex min-w-0 flex-col gap-2 rounded-2xl border px-3.5 py-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3.5 ${isReserveNotMet
+                                ? 'border-amber-200/85 bg-amber-50/75 text-[#B45309]'
+                                : 'border-rose-200/85 bg-rose-50/75 text-rose-700'
+                                }`}
                         >
-                            <AlertCircle size={16} />
+                            {/* Left: Ended Timestamp */}
+                            <div className="flex min-w-0 items-center gap-2.5">
+                                <span
+                                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border ${isReserveNotMet
+                                        ? 'border-amber-200/90 bg-amber-100/70 text-[#D97706]'
+                                        : 'border-rose-200/90 bg-rose-100/70 text-rose-600'
+                                        }`}
+                                >
+                                    <AlertCircle size={15} strokeWidth={2.2} />
+                                </span>
 
-                            <span>
-                                Auction Ended on{" "}
-                                {formatDateTime(vehicle.auctionEndDateTime)}
+                                <span className="min-w-0 truncate text-xs font-bold tracking-tight sm:text-sm">
+                                    Auction Ended on {formatDateTime(vehicle.auctionEndDateTime)}
+                                </span>
+                            </div>
+
+                            {/* Right: Reason Pill */}
+                            <span
+                                className={`w-fit max-w-full shrink-0 truncate rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase sm:text-[11px] ${isReserveNotMet
+                                    ? 'border-amber-300/75 bg-white/85 text-[#B45309]'
+                                    : 'border-rose-300/75 bg-white/85 text-rose-700'
+                                    }`}
+                            >
+                                Reason:{' '}
+                                {isUnSold
+                                    ? 'No Successful Bids'
+                                    : isReserveNotMet
+                                        ? 'Reserve Price Not Met'
+                                        : 'Auction Ended'}
                             </span>
-                        </div>
-
-                        <span
-                            className={`text-sm font-medium 
-                                ${isReserveNotMet ? "text-amber-600" : "text-red-600"}`}
-                        >
-                            Reason:{" "}
-                            {isUnSold
-                                ? "No Successful Bids"
-                                : isReserveNotMet
-                                    ? "Reserve Price Not Met"
-                                    : "Auction Ended"}
-                        </span>
-                    </div>
-                )}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
 
                 <div className={`grid grid-cols-1 gap-5 mt-6 items-stretch ${isSold ? 'lg:grid-cols-12' : 'lg:grid-cols-9'}`}>
 
@@ -639,131 +929,169 @@ function EndedAuctionsDetail() {
                     </div>
 
                     {isSold && (
-                        <div className="lg:col-span-3 flex flex-col">
-                            <div className="flex flex-col gap-4 h-full">
-
+                        <motion.div
+                            initial={{ opacity: 0, y: 12 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: "some" }}
+                            transition={{ type: "spring", stiffness: 290, damping: 25 }}
+                            className="flex min-w-0 flex-col lg:col-span-3"
+                        >
+                            <div className="flex h-full min-w-0 flex-col gap-4">
                                 {/* Auction Information Card */}
-                                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex-1">
-                                    <h2 className="text-base font-bold text-[#0B1E3D] mb-4">Auction Information</h2>
+                                <div className="flex min-w-0 flex-1 flex-col rounded-2xl border border-slate-200/75 bg-white p-4 shadow-2xs sm:rounded-3xl sm:p-5">
+                                    {/* Header */}
+                                    <div className="mb-4 flex min-w-0 items-center gap-2.5 border-b border-slate-100 pb-3">
+                                        <h2 className="truncate text-base font-extrabold tracking-tight text-[#0B1E3D]">
+                                            Auction Information
+                                        </h2>
+                                    </div>
 
-                                    <div className="space-y-4">
+                                    {/* Metadata Rows */}
+                                    <div className="min-w-0 divide-y divide-slate-100">
                                         {[
                                             {
                                                 icon: Tag,
                                                 label: "Lot Number",
-                                                value: vehicle.listingId
-                                                    ? `${vehicle.listingId}`
-                                                    : "—"
+                                                value: vehicle.listingId ? `${vehicle.listingId}` : "—",
                                             },
                                             {
                                                 icon: Calendar,
                                                 label: "Start Date",
                                                 value: vehicle.auctionStartDateTime
                                                     ? formatDateTime(vehicle.auctionStartDateTime)
-                                                    : "—"
+                                                    : "—",
                                             },
                                             {
                                                 icon: Calendar,
                                                 label: "End Date",
                                                 value: vehicle.auctionEndDateTime
                                                     ? formatDateTime(vehicle.auctionEndDateTime)
-                                                    : "—"
+                                                    : "—",
                                             },
                                             {
                                                 icon: Clock,
                                                 label: "Auction Duration",
                                                 value: vehicle.auctionDuration
                                                     ? formatLabel(vehicle.auctionDuration)
-                                                    : "—"
+                                                    : "—",
                                             },
                                             {
                                                 icon: MapPin,
                                                 label: "Location",
-                                                value: [
-                                                    vehicle.city,
-                                                    vehicle.emirate
-                                                        ? formatLabel(vehicle.emirate)
-                                                        : null
-                                                ]
-                                                    .filter(Boolean)
-                                                    .join(", ") || "—"
+                                                value:
+                                                    [
+                                                        vehicle.city,
+                                                        vehicle.emirate ? formatLabel(vehicle.emirate) : null,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(", ") || "—",
                                             },
                                             {
                                                 icon: User,
                                                 label: "Seller Type",
                                                 value: vehicle.sellerInfo?.businessType
                                                     ? formatLabel(vehicle.sellerInfo.businessType)
-                                                    : "—"
+                                                    : "—",
                                             },
                                         ].map((item, idx) => {
                                             const Icon = item.icon;
 
                                             return (
-                                                <div
-                                                    key={idx}
-                                                    className="flex justify-between items-center text-sm"
+                                                <motion.div
+                                                    key={item.label}
+                                                    initial={{ opacity: 0, x: -6 }}
+                                                    whileInView={{ opacity: 1, x: 0 }}
+                                                    viewport={{ once: true, amount: "some" }}
+                                                    transition={{
+                                                        type: "spring",
+                                                        stiffness: 340,
+                                                        damping: 26,
+                                                        delay: Math.min(idx * 0.04, 0.2),
+                                                    }}
+                                                    className="flex min-w-0 items-center justify-between gap-3 py-2.5 text-xs first:pt-0 sm:text-sm"
                                                 >
-                                                    <div className="flex items-center gap-2 text-slate-500">
-                                                        <Icon size={15} />
-                                                        <span>{item.label}</span>
+                                                    <div className="flex min-w-0 shrink-0 items-center gap-2 text-slate-500">
+                                                        <Icon size={14} className="shrink-0 text-[#D97706]" />
+                                                        <span className="truncate font-medium">{item.label}</span>
                                                     </div>
 
-                                                    <span className="font-medium text-[#0B1E3D] text-[12px] text-right">
+                                                    <span className="min-w-0 truncate text-right text-xs font-bold text-[#0B1E3D]">
                                                         {item.value}
                                                     </span>
-                                                </div>
+                                                </motion.div>
                                             );
                                         })}
-
-                                        {/* Seller Name */}
-                                        <div className="flex justify-between items-start pt-2 border-t border-slate-100">
-                                            <span className="text-slate-500 text-sm">Seller Name</span>
-
-                                            <div className="flex flex-col items-end gap-1">
-                                                <span className="font-bold text-[#0B1E3D] text-[12px]">
-                                                    {vehicle.sellerInfo?.name || "—"}
-                                                </span>
-
-                                                {vehicle.sellerInfo?.name && (
-                                                    <span className="flex items-center gap-1 text-[#D97706] text-xs font-semibold bg-orange-50 px-2 py-1 rounded-full">
-                                                        <ShieldCheck size={11} />
-                                                        Verified
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-
                                     </div>
+
+                                    {/* Seller Name Footer Block */}
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 6 }}
+                                        whileInView={{ opacity: 1, y: 0 }}
+                                        viewport={{ once: true, amount: "some" }}
+                                        transition={{ type: "spring", stiffness: 320, damping: 25, delay: 0.22 }}
+                                        className="mt-auto flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-slate-50/60 px-3 py-2.5"
+                                    >
+                                        <span className="shrink-0 text-xs font-medium text-slate-500">
+                                            Seller Name
+                                        </span>
+
+                                        <div className="flex min-w-0 flex-col items-end gap-1">
+                                            <span className="max-w-full truncate text-xs font-extrabold text-[#0B1E3D]">
+                                                {vehicle.sellerInfo?.name || "—"}
+                                            </span>
+
+                                            {vehicle.sellerInfo?.name && (
+                                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50/80 px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
+                                                    <ShieldCheck size={11} className="text-[#D97706]" />
+                                                    <span>Verified</span>
+                                                </span>
+                                            )}
+                                        </div>
+                                    </motion.div>
                                 </div>
 
                                 {/* Share Vehicle Card */}
-                                <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 shadow-sm">
-                                    <div className="flex items-center justify-between">
-                                        <h3 className="font-bold text-[#0B1E3D] mb-1 text-sm">
+                                <motion.div
+                                    initial={{ opacity: 0, y: 8 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true, amount: "some" }}
+                                    transition={{ type: "spring", stiffness: 310, damping: 25, delay: 0.1 }}
+                                    className="min-w-0 rounded-2xl border border-slate-200/75 bg-slate-50/60 p-4 shadow-2xs sm:rounded-3xl sm:p-5"
+                                >
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <h3 className="truncate text-sm font-extrabold tracking-tight text-[#0B1E3D]">
                                             Share this vehicle
                                         </h3>
                                     </div>
 
-                                    <p className="text-slate-500 text-xs mb-3">
+                                    <p className="mt-1 mb-3.5 truncate text-xs font-medium text-slate-500">
                                         Know someone who might be interested?
                                     </p>
 
-                                    <div className="flex gap-2">
-                                        {[FaFacebookF, FaXTwitter, MessageCircle, Mail, Link].map(
-                                            (Icon, idx) => (
-                                                <button
-                                                    key={idx}
-                                                    className="p-2 border border-slate-200 rounded-lg bg-white text-slate-500 hover:border-[#D97706] hover:text-[#D97706] hover:bg-orange-50 transition-all"
-                                                >
-                                                    <Icon size={16} />
-                                                </button>
-                                            )
-                                        )}
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {[
+                                            { Icon: FaFacebookF, label: "Share on Facebook" },
+                                            { Icon: FaXTwitter, label: "Share on X" },
+                                            { Icon: MessageCircle, label: "Share via Message" },
+                                            { Icon: Mail, label: "Share via Email" },
+                                            { Icon: Link, label: "Copy vehicle link" },
+                                        ].map(({ Icon, label }, idx) => (
+                                            <motion.button
+                                                key={label}
+                                                type="button"
+                                                aria-label={label}
+                                                whileHover={{ y: -2, scale: 1.04 }}
+                                                whileTap={{ scale: 0.94 }}
+                                                transition={{ type: "spring", stiffness: 420, damping: 20 }}
+                                                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-600 shadow-2xs transition-colors hover:border-amber-300/90 hover:bg-amber-50/60 hover:text-[#D97706]"
+                                            >
+                                                <Icon size={15} />
+                                            </motion.button>
+                                        ))}
                                     </div>
-                                </div>
-
+                                </motion.div>
                             </div>
-                        </div>
+                        </motion.div>
                     )}
 
                 </div>
@@ -776,31 +1104,58 @@ function EndedAuctionsDetail() {
                 )}
 
                 {!isSold && (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-5 my-8 bg-linear-to-br from-white via-slate-50/60 to-white border border-slate-200/80 rounded-3xl shadow-xl shadow-slate-200/40 backdrop-blur-md">
-                        {stats.map((stat, index) => (
-                            <div
-                                key={index}
-                                className="group relative flex items-center gap-4 px-3 py-2 rounded-2xl transition-all duration-300 hover:bg-white hover:shadow-sm"
-                            >
-                                <div className={`p-3 rounded-2xl shadow-sm transition-transform duration-300 group-hover:scale-105 shrink-0 ${stat.colorClass}`}>
-                                    <stat.icon size={22} strokeWidth={2.2} />
-                                </div>
+                    <motion.div
+                        initial={{ opacity: 0, y: 12 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: "some" }}
+                        transition={{ type: "spring", stiffness: 290, damping: 25 }}
+                        className="my-6 min-w-0 rounded-2xl border border-slate-200/75 bg-white p-3 shadow-2xs sm:my-8 sm:rounded-3xl sm:p-5"
+                    >
+                        <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 md:grid-cols-4 md:gap-0 md:divide-x md:divide-slate-200/75">
+                            {stats.map((stat, index) => {
+                                const Icon = stat.icon;
 
-                                <div className="flex flex-col min-w-0">
-                                    <span className="text-xl font-black text-slate-900 tracking-tight truncate">
-                                        {stat.value}
-                                    </span>
-                                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider truncate mt-0.5">
-                                        {stat.label}
-                                    </span>
-                                </div>
+                                return (
+                                    <motion.div
+                                        key={stat.label || index}
+                                        initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                                        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                                        viewport={{ once: true, amount: "some" }}
+                                        transition={{
+                                            type: "spring",
+                                            stiffness: 330,
+                                            damping: 25,
+                                            delay: Math.min(index * 0.05, 0.2),
+                                        }}
+                                        whileHover={{ y: -2 }}
+                                        className={`group flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200/70 bg-slate-50/60 p-3 transition-colors duration-200 hover:border-amber-300/90 hover:bg-white hover:shadow-xs md:rounded-none md:border-0 md:bg-transparent md:px-4 md:py-1.5 md:hover:bg-transparent md:hover:shadow-none ${index === 0
+                                            ? "md:pl-1"
+                                            : index === stats.length - 1
+                                                ? "md:pr-1"
+                                                : ""
+                                            }`}
+                                    >
+                                        <motion.div
+                                            whileHover={{ scale: 1.07, rotate: 3 }}
+                                            transition={{ type: "spring", stiffness: 420, damping: 18 }}
+                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200/75 bg-amber-50/75 text-[#D97706] shadow-2xs transition-colors group-hover:bg-amber-100/80 sm:h-11 sm:w-11 sm:rounded-2xl ${stat.colorClass || ""}`}
+                                        >
+                                            <Icon size={20} strokeWidth={2} />
+                                        </motion.div>
 
-                                {index < stats.length - 1 && (
-                                    <div className="hidden md:block w-px h-10 bg-slate-200/80 ml-auto" />
-                                )}
-                            </div>
-                        ))}
-                    </div>
+                                        <div className="flex min-w-0 flex-1 flex-col">
+                                            <span className="truncate text-base font-black tracking-tight text-[#0B1E3D] transition-colors group-hover:text-[#D97706] sm:text-lg lg:text-xl">
+                                                {stat.value}
+                                            </span>
+                                            <span className="mt-0.5 truncate text-[10px] font-bold tracking-wider text-slate-400 uppercase sm:text-[11px]">
+                                                {stat.label}
+                                            </span>
+                                        </div>
+                                    </motion.div>
+                                );
+                            })}
+                        </div>
+                    </motion.div>
                 )}
 
                 {/* ======== tabs - sold/unsold ======== */}
@@ -1183,231 +1538,262 @@ function EndedAuctionsDetail() {
 
                 {/* ======== unsold - notify ======== */}
                 {!isSold && (
-                    <div className='mt-10'>
-                        <div className="w-full bg-red-50 border border-red-100 rounded-xl p-4 flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-4">
-                                <div className="p-3 bg-red-100 rounded-lg shadow-sm border border-red-100">
-                                    <Bell className="text-red-500" size={24} />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-[#0B1E3D]">Interested in this vehicle?</h3>
-                                    <p className="text-sm text-slate-600">
-                                        Get notified if this vehicle returns to auction.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <button className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors shadow-sm">
-                                <Bell size={18} />
-                                Notify Me
-                            </button>
-                        </div>
-                    </div>
+                    <UnsoldNotifyBanner vehicle={vehicle} />
                 )}
 
                 {/* ======== similar sold ======== */}
-                <div className='my-14'>
-                    {(isSimilarEndedLoading || similarEndedVehicles.length > 0) && (
-                        <section className="mx-auto mt-10 max-w-6xl">
-                            <div className="mb-6 border-l-4 border-[#D97706] pl-3.5">
-                                <h2 className="text-xl font-bold text-[#0B1E3D] sm:text-2xl tracking-tight">
-                                    Latest Ended Auctions
-                                </h2>
-                                <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+                {(isSimilarEndedLoading || similarEndedVehicles.length > 0) && (
+                    <motion.section
+                        initial={{ opacity: 0, y: 12 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: "some" }}
+                        transition={{ type: "spring", stiffness: 290, damping: 25 }}
+                        className="mx-auto my-10 w-full max-w-6xl min-w-0 px-3.5 sm:my-14 sm:px-5 lg:px-6"
+                    >
+                        {/* Header with Left Amber Accent Bar, Bottom Divider & Right Count Pill */}
+                        <div className="mb-6 flex min-w-0 flex-col gap-2.5 border-b border-slate-200/80 pb-3.5 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
+                            <div className="min-w-0">
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                    <span className="h-5 w-1 shrink-0 rounded-full bg-[#D97706]" />
+                                    <h2 className="truncate text-lg font-extrabold tracking-tight text-[#0B1E3D] sm:text-2xl">
+                                        Latest Ended Auctions
+                                    </h2>
+                                </div>
+                                <p className="mt-1 pl-3.5 text-xs font-medium text-slate-500 sm:text-sm">
                                     Explore past auction outcomes, final winning bids, and closed listings
                                 </p>
                             </div>
 
-                            {isSimilarEndedLoading ? (
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                    {[1, 2, 3, 4].map((item) => (
-                                        <div
-                                            key={item}
-                                            className="animate-pulse overflow-hidden rounded-xl border border-slate-200 bg-white"
-                                        >
-                                            <div className="h-44 bg-slate-200" />
-                                            <div className="space-y-3 p-4">
-                                                <div className="h-4 w-3/4 rounded bg-slate-200" />
-                                                <div className="h-3 w-1/2 rounded bg-slate-200" />
-                                                <div className="h-5 w-2/3 rounded bg-slate-200" />
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <Swiper
-                                    modules={[Autoplay]}
-                                    autoplay={{
-                                        delay: 2500,
-                                        disableOnInteraction: false,
-                                        pauseOnMouseEnter: true,
-                                    }}
-                                    loop={similarEndedVehicles.length > 4}
-                                    speed={700}
-                                    spaceBetween={20}
-                                    slidesPerView={1}
-                                    breakpoints={{
-                                        640: { slidesPerView: 2 },
-                                        768: { slidesPerView: 3 },
-                                        1024: { slidesPerView: 4 },
-                                    }}
-                                    className="similar-auctions-swiper !py-4"
-                                >
-                                    {similarEndedVehicles.map((item) => {
-                                        const isFixedPrice = item.priceType === 'fixed_price';
-                                        const displayPrice = isFixedPrice
-                                            ? item.buyNowPrice
-                                            : (item.currentBid ?? item.startingBidPrice);
+                            {!isSimilarEndedLoading && similarEndedVehicles.length > 0 && (
+                                <span className="hidden w-fit shrink-0 items-center rounded-md border border-slate-200/80 bg-slate-50/80 px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-600 uppercase sm:inline-flex">
+                                    {similarEndedVehicles.length}{" "}
+                                    {similarEndedVehicles.length === 1 ? "Closed Lot" : "Closed Lots"}
+                                </span>
+                            )}
+                        </div>
 
-                                        return (
-                                            <SwiperSlide key={item._id} className="!h-auto">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => navigate(`/ended-auction-detail/${item._id}`)}
-                                                    className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-slate-400 hover:shadow-xl hover:shadow-slate-200/50"
-                                                >
-                                                    {/* Top Image Container */}
-                                                    <div className="relative h-48 w-full overflow-hidden bg-slate-900">
-                                                        {item.image ? (
-                                                            <img
-                                                                src={item.image}
-                                                                alt={`${item.year || ''} ${item.make || ''} ${item.model || ''}`}
-                                                                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-108 grayscale-[20%] group-hover:grayscale-0"
-                                                            />
-                                                        ) : (
-                                                            <div className="flex h-full items-center justify-center text-xs font-semibold text-slate-500 bg-slate-100">
-                                                                Image not available
+                        {isSimilarEndedLoading ? (
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+                                {[1, 2, 3, 4].map((skeleton) => (
+                                    <div
+                                        key={skeleton}
+                                        className="animate-pulse overflow-hidden rounded-2xl border border-slate-200/75 bg-white"
+                                    >
+                                        <div className="h-44 w-full bg-slate-200/70" />
+                                        <div className="space-y-3 p-4">
+                                            <div className="h-4 w-3/4 rounded bg-slate-200/70" />
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <div className="h-7 rounded-lg bg-slate-200/60" />
+                                                <div className="h-7 rounded-lg bg-slate-200/60" />
+                                            </div>
+                                            <div className="h-16 w-full rounded-xl bg-slate-100" />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <Swiper
+                                modules={[Autoplay]}
+                                autoplay={{
+                                    delay: 2500,
+                                    disableOnInteraction: false,
+                                    pauseOnMouseEnter: true,
+                                }}
+                                loop={similarEndedVehicles.length > 4}
+                                speed={700}
+                                spaceBetween={16}
+                                slidesPerView={1}
+                                breakpoints={{
+                                    540: { slidesPerView: 2, spaceBetween: 16 },
+                                    768: { slidesPerView: 3, spaceBetween: 18 },
+                                    1024: { slidesPerView: 4, spaceBetween: 20 },
+                                }}
+                                className="similar-auctions-swiper !py-2 sm:!py-3"
+                            >
+                                {similarEndedVehicles.map((item, idx) => {
+                                    const isFixedPrice = item.priceType === "fixed_price";
+                                    const status = item.auctionStatus || item.status;
+
+                                    let badgeStyle = "border-slate-200/80 bg-white/95 text-slate-700";
+                                    let dotStyle = "bg-slate-400";
+                                    let label = "Ended";
+
+                                    if (status === "sold") {
+                                        badgeStyle = "border-emerald-200/90 bg-emerald-50/95 text-emerald-700";
+                                        dotStyle = "bg-emerald-500";
+                                        label = "Sold";
+                                    } else if (status === "reserve-not-met") {
+                                        badgeStyle = "border-amber-200/90 bg-amber-50/95 text-[#B45309]";
+                                        dotStyle = "bg-[#D97706]";
+                                        label = "Reserve Not Met";
+                                    } else if (status === "unsold") {
+                                        badgeStyle = "border-rose-200/90 bg-rose-50/95 text-rose-700";
+                                        dotStyle = "bg-rose-500";
+                                        label = "Unsold";
+                                    }
+
+                                    const showOutcomePrice = ["sold", "unsold", "reserve-not-met"].includes(status);
+                                    const outcomeLabel = isFixedPrice
+                                        ? "Buy Now Price"
+                                        : status === "sold"
+                                            ? "Sold Price"
+                                            : status === "unsold"
+                                                ? "Starting Bid Price"
+                                                : "Current Bid Price";
+
+                                    const outcomeRawPrice = isFixedPrice
+                                        ? item.buyNowPrice
+                                        : status === "unsold"
+                                            ? item.startingBidPrice
+                                            : item.currentBid;
+
+                                    return (
+                                        <SwiperSlide key={item._id} className="!h-auto min-w-0">
+                                            <motion.button
+                                                type="button"
+                                                initial={{ opacity: 0, y: 10 }}
+                                                whileInView={{ opacity: 1, y: 0 }}
+                                                viewport={{ once: true, amount: "some" }}
+                                                transition={{
+                                                    type: "spring",
+                                                    stiffness: 320,
+                                                    damping: 25,
+                                                    delay: Math.min(idx * 0.04, 0.2),
+                                                }}
+                                                whileHover={{ y: -3 }}
+                                                whileTap={{ scale: 0.99 }}
+                                                onClick={() => navigate(`/ended-auction-detail/${item._id}`)}
+                                                className="group relative flex h-full w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/75 bg-white text-left shadow-2xs transition-colors duration-200 hover:border-amber-300/90 hover:shadow-md"
+                                            >
+                                                {/* Top Image Container */}
+                                                <div className="relative h-44 w-full shrink-0 overflow-hidden bg-slate-100 sm:h-48">
+                                                    {item.image ? (
+                                                        <img
+                                                            src={item.image}
+                                                            alt={`${item.year || ""} ${makeLabel(item.make || "")} ${formatLabel(item.model || "")}`}
+                                                            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex h-full items-center justify-center bg-slate-50/80 text-xs font-semibold text-slate-400">
+                                                            Image not available
+                                                        </div>
+                                                    )}
+
+                                                    <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#0B1E3D]/35 via-transparent to-transparent" />
+
+                                                    {/* Top-Left Status Badge */}
+                                                    <span
+                                                        className={`absolute top-3 left-3 inline-flex max-w-[55%] items-center gap-1.5 truncate rounded-full border px-2 py-1 text-[9px] font-bold tracking-wider uppercase shadow-2xs backdrop-blur-xs ${badgeStyle}`}
+                                                    >
+                                                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotStyle}`} />
+                                                        <span className="truncate">{label}</span>
+                                                    </span>
+
+                                                    {/* Top-Right Price Type Badge */}
+                                                    <span className="absolute top-3 right-3 rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#0B1E3D] shadow-2xs backdrop-blur-xs">
+                                                        {isFixedPrice ? "Fixed Price" : "Reserve Price"}
+                                                    </span>
+                                                </div>
+
+                                                {/* Card Body */}
+                                                <div className="flex min-w-0 flex-1 flex-col p-4">
+                                                    <h3 className="truncate text-base font-extrabold tracking-tight text-[#0B1E3D] transition-colors group-hover:text-[#D97706]">
+                                                        {[item.year, makeLabel(item.make), formatLabel(item.model)]
+                                                            .filter(Boolean)
+                                                            .join(" ")}
+                                                    </h3>
+
+                                                    {/* 2x2 Spec Pills */}
+                                                    <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                                                        {item.mileage != null && (
+                                                            <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-slate-200/75 bg-slate-50/60 px-2.5 py-1.5">
+                                                                <span className="shrink-0 text-[10px] font-semibold text-slate-400 uppercase">
+                                                                    KM
+                                                                </span>
+                                                                <span className="min-w-0 truncate font-bold text-[#0B1E3D]">
+                                                                    {Number(item.mileage).toLocaleString()}
+                                                                </span>
                                                             </div>
                                                         )}
+                                                        {item.transmission && (
+                                                            <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-slate-200/75 bg-slate-50/60 px-2.5 py-1.5">
+                                                                <span className="shrink-0 text-[10px] font-semibold text-slate-400 uppercase">
+                                                                    Gear
+                                                                </span>
+                                                                <span className="min-w-0 truncate font-bold text-[#0B1E3D]">
+                                                                    {formatLabel(item.transmission)}
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {item.fuelType && (
+                                                            <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-slate-200/75 bg-slate-50/60 px-2.5 py-1.5">
+                                                                <span className="shrink-0 text-[10px] font-semibold text-slate-400 uppercase">
+                                                                    Fuel
+                                                                </span>
+                                                                <span className="min-w-0 truncate font-bold text-[#0B1E3D]">
+                                                                    {formatLabel(item.fuelType)}
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {item.emirate && (
+                                                            <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-slate-200/75 bg-slate-50/60 px-2.5 py-1.5">
+                                                                <span className="shrink-0 text-[10px] font-semibold text-slate-400 uppercase">
+                                                                    Loc
+                                                                </span>
+                                                                <span className="min-w-0 truncate font-bold text-[#0B1E3D]">
+                                                                    {formatLabel(item.emirate)}
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </div>
 
-                                                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 opacity-80" />
+                                                    {/* Outcome Price Box */}
+                                                    {showOutcomePrice && (
+                                                        <div
+                                                            className={`mt-3.5 min-w-0 rounded-xl border px-3.5 py-2.5 ${status === "reserve-not-met"
+                                                                    ? "border-amber-200/80 bg-amber-50/55"
+                                                                    : "border-slate-200/75 bg-slate-50/60"
+                                                                }`}
+                                                        >
+                                                            <p className="truncate text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                {outcomeLabel}
+                                                            </p>
+                                                            <p
+                                                                className={`mt-0.5 truncate text-base font-black tracking-tight sm:text-lg ${status === "reserve-not-met"
+                                                                        ? "text-[#D97706]"
+                                                                        : "text-[#0B1E3D]"
+                                                                    }`}
+                                                            >
+                                                                {outcomeRawPrice != null
+                                                                    ? formatPrice(outcomeRawPrice)
+                                                                    : "Price N/A"}
+                                                            </p>
+                                                        </div>
+                                                    )}
 
-                                                        {/* Left Top Dynamic Status Badge (Sold / Unsold / Reserve Not Met) */}
-                                                        {(() => {
-                                                            const status = item.auctionStatus || item.status;
-                                                            let badgeStyle = "bg-slate-900/85 text-slate-200 border-white/10";
-                                                            let dotStyle = "bg-slate-400";
-                                                            let label = "Ended";
-
-                                                            if (status === 'sold') {
-                                                                badgeStyle = "bg-emerald-950/85 text-emerald-200 border-emerald-500/30";
-                                                                dotStyle = "bg-emerald-400";
-                                                                label = "Sold";
-                                                            } else if (status === 'reserve-not-met') {
-                                                                badgeStyle = "bg-amber-950/85 text-amber-200 border-amber-500/30";
-                                                                dotStyle = "bg-amber-400";
-                                                                label = "Reserve Not Met";
-                                                            } else if (status === 'unsold') {
-                                                                badgeStyle = "bg-rose-950/85 text-rose-200 border-rose-500/30";
-                                                                dotStyle = "bg-rose-400";
-                                                                label = "Unsold";
-                                                            }
-
-                                                            return (
-                                                                <div className={`absolute left-3 top-3 flex items-center gap-1.5 rounded-full backdrop-blur-md px-2.5 py-1 border shadow-sm ${badgeStyle}`}>
-                                                                    <span className={`w-1.5 h-1.5 rounded-full ${dotStyle}`} />
-                                                                    <span className="text-[10px] font-bold tracking-wide uppercase">
-                                                                        {label}
-                                                                    </span>
-                                                                </div>
-                                                            );
-                                                        })()}
-
-                                                        {/* Right Price Type Badge */}
-                                                        <span className="absolute right-3 top-3 rounded-full bg-white/90 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-bold text-[#0B1E3D] shadow-sm">
-                                                            {isFixedPrice ? 'Fixed Price' : 'Reserve Price'}
+                                                    {/* Footer Row */}
+                                                    <div className="mt-auto flex items-center justify-between gap-2 pt-3.5">
+                                                        <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-slate-500">
+                                                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" />
+                                                            <span className="truncate">Auction Closed</span>
+                                                        </span>
+                                                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#0B1E3D] transition-colors group-hover:text-[#D97706]">
+                                                            <span>View Results</span>
+                                                            <ArrowRight
+                                                                size={13}
+                                                                className="text-[#D97706] transition-transform duration-200 group-hover:translate-x-1"
+                                                            />
                                                         </span>
                                                     </div>
-
-                                                    {/* Card Content Section */}
-                                                    <div className="flex flex-1 flex-col p-4">
-                                                        <h3 className="line-clamp-1 text-base font-extrabold text-[#0B1E3D] group-hover:text-slate-700 transition-colors">
-                                                            {[item.year, formatLabel(item.make), formatLabel(item.model)].filter(Boolean).join(' ')}
-                                                        </h3>
-
-                                                        {/* Feature Badges / Specs Grid */}
-                                                        <div className="mt-3.5 grid grid-cols-2 gap-2 text-[11px] text-slate-600">
-                                                            {item.mileage != null && (
-                                                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                                                    <span className="text-slate-400 font-medium">KM:</span>
-                                                                    <span className="font-semibold text-slate-800 truncate">
-                                                                        {Number(item.mileage).toLocaleString()}
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                            {item.transmission && (
-                                                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                                                    <span className="text-slate-400 font-medium">Gear:</span>
-                                                                    <span className="font-semibold text-slate-800 truncate">
-                                                                        {formatLabel(item.transmission)}
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                            {item.fuelType && (
-                                                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                                                    <span className="text-slate-400 font-medium">Fuel:</span>
-                                                                    <span className="font-semibold text-slate-800 truncate">
-                                                                        {formatLabel(item.fuelType)}
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                            {item.emirate && (
-                                                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                                                    <span className="text-slate-400 font-medium">Loc:</span>
-                                                                    <span className="font-semibold text-slate-800 truncate">
-                                                                        {formatLabel(item.emirate)}
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                        </div>
-
-                                                        {/* Price Section Box */}
-                                                        {['sold', 'unsold', 'reserve-not-met'].includes(item.auctionStatus) && (
-                                                            <div className="mt-4 rounded-xl bg-slate-50/80 p-3 border border-slate-100">
-                                                                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                                                    {item.priceType === 'fixed_price'
-                                                                        ? 'Buy Now Price'
-                                                                        : item.auctionStatus === 'sold'
-                                                                            ? 'Sold Price'
-                                                                            : item.auctionStatus === 'unsold'
-                                                                                ? 'Starting Bid Price'
-                                                                                : 'Current Bid Price'}
-                                                                </p>
-
-                                                                <p className="mt-0.5 text-lg font-black text-[#0B1E3D] tracking-tight">
-                                                                    {(() => {
-                                                                        const price = item.priceType === 'fixed_price'
-                                                                            ? item.buyNowPrice
-                                                                            : item.auctionStatus === 'unsold'
-                                                                                ? item.startingBidPrice
-                                                                                : item.currentBid;
-
-                                                                        return price != null ? formatPrice(price) : 'Price N/A';
-                                                                    })()}
-                                                                </p>
-                                                            </div>
-                                                        )}
-
-                                                        {/* Footer Action Bar */}
-                                                        <div className="mt-auto pt-3.5 flex items-center justify-between border-t border-slate-100/80">
-                                                            <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
-                                                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block" />
-                                                                Auction Closed
-                                                            </span>
-                                                            <span className="text-xs font-bold text-slate-700 group-hover:text-[#0B1E3D] group-hover:translate-x-1 transition-all flex items-center gap-0.5">
-                                                                View Results <span className="text-sm">→</span>
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                </button>
-                                            </SwiperSlide>
-                                        );
-                                    })}
-                                </Swiper>
-                            )}
-                        </section>
-                    )}
-                </div>
+                                                </div>
+                                            </motion.button>
+                                        </SwiperSlide>
+                                    );
+                                })}
+                            </Swiper>
+                        )}
+                    </motion.section>
+                )}
             </div>
 
             {/* ======= bottom - features ======= */}

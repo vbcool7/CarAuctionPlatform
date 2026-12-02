@@ -4,6 +4,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Lock, Eye, EyeOff, Key } from 'lucide-react';
 import { HiOutlineCheckCircle } from "react-icons/hi2";
 import { toast } from "react-toastify";
+import { motion, AnimatePresence } from 'framer-motion';
+
 import { useResetpassword } from '../hook/useBuyer';
 
 function ResetPassword() {
@@ -72,125 +74,168 @@ function ResetPassword() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50/60 flex items-center justify-center p-4 sm:p-6 selection:bg-amber-500/20 relative overflow-hidden">
+        <div className="min-h-screen w-full bg-slate-50/80 flex items-center justify-center p-4 sm:p-6 lg:p-8 selection:bg-amber-500/20 relative overflow-hidden">
+    {/* Subtle Ambient Glows */}
+    <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-amber-200/30 blur-3xl"
+    />
+    <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-slate-200/60 blur-3xl"
+    />
 
-            <div className="relative z-10 max-w-md w-full bg-white border border-slate-100 rounded-2xl p-8 sm:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+    <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+        className="relative z-10 max-w-md w-full bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-10 shadow-[0_18px_46px_-14px_rgba(11,30,61,0.14)]"
+    >
+        {/* Top Icon Badge */}
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-[#D97706] mb-5 shadow-2xs">
+            <Lock className="stroke-2" size={20} />
+        </div>
 
-                <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200/50 flex items-center justify-center text-amber-600 mb-6 shadow-sm">
-                    <Lock className="stroke-[1.75]" size={22} />
+        {/* Header */}
+        <div className="space-y-1.5 mb-7">
+            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#B45309] bg-amber-50 px-3 py-1 rounded-full mb-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+                Security Update
+            </span>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1E3D] tracking-tight">
+                Set New <span className="text-[#D97706]">Password</span>
+            </h2>
+            <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                Please secure your account credentials. Your updated password must be at least 8 characters long.
+            </p>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+
+            {/* New Password */}
+            <div>
+                <label className="block text-[11px] font-bold text-[#0B1E3D] uppercase tracking-wider mb-1.5">
+                    New Password
+                </label>
+                <div className="relative group">
+                    <input
+                        type={showPassword ? "text" : "password"}
+                        name="password"
+                        value={formData.password}
+                        onChange={handleChange}
+                        placeholder="••••••••"
+                        className="w-full pl-10 pr-11 py-3 bg-slate-50/90 rounded-xl outline-none focus:bg-white focus:ring-4 focus:ring-amber-500/15 shadow-2xs transition-all duration-200 text-xs sm:text-sm text-[#0B1E3D] placeholder-slate-400 font-medium"
+                    />
+                    <Lock
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#D97706] pointer-events-none"
+                        size={17}
+                    />
+
+                    <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B1E3D] transition-colors cursor-pointer"
+                    >
+                        {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
                 </div>
-
-                {/* header */}
-                <div className="space-y-2 mb-8">
-                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-                        Set new password
-                    </h2>
-                    <p className="text-slate-500 text-sm leading-relaxed">
-                        Please secure your credential footprint. Your updated password must be at least 8 characters long.
-                    </p>
-                </div>
-
-                {/* form */}
-                <form onSubmit={handleSubmit} className="space-y-5">
-
-                    {/* pass */}
-                    <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                            New Password
-                        </label>
-                        <div className="relative group">
-                            <input
-                                type={showPassword ? "text" : "password"}
-                                name='password'
-                                value={formData.password}
-                                onChange={handleChange}
-                                placeholder="••••••••"
-                                className="w-full pl-11 pr-11 py-3 bg-slate-50/50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706]/5 transition-all text-sm text-slate-800 placeholder-slate-400 font-medium"
-
-                            />
-                            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#0B1E3D]" size={18} />
-
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-                            >
-                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* confirm pass */}
-                    <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                            Confirm Password
-                        </label>
-                        <div className="relative group">
-                            <input
-                                type="password"
-                                name='confirmPassword'
-                                value={formData.confirmPassword}
-                                onChange={handleChange}
-                                className="w-full pl-11 pr-4 py-3 bg-slate-50/50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706]/5  transition-all text-sm text-slate-800 placeholder-slate-400 font-medium"
-                                placeholder="••••••••"
-                            />
-                            <Key className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#0B1E3D]" size={18} />
-                        </div>
-                    </div>
-
-                    {/* btn */}
-                    <div className="pt-2">
-                        <button
-                            type="submit"
-                            disabled={isResetting}
-                            className={`w-full flex items-center justify-center gap-2 text-white py-3.5 px-6 rounded-xl font-semibold text-sm tracking-wide transition-all duration-200 active:scale-[0.99] shadow-md
-                        ${isResetting
-                                    ? "bg-[#0B1E3D]/70 cursor-not-allowed opacity-80"
-                                    : "bg-[#0B1E3D] hover:bg-[#122b54] cursor-pointer"}`}
-                        >
-                            {isResetting ? "Updating..." : "Reset Password"}
-                        </button>
-                    </div>
-                </form>
             </div>
 
-            {/* pop-up modal */}
-            <div className={`fixed inset-0 z-50 flex items-center justify-center px-4 transition-all duration-300 
-            ${isSuccess ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
+            {/* Confirm Password */}
+            <div>
+                <label className="block text-[11px] font-bold text-[#0B1E3D] uppercase tracking-wider mb-1.5">
+                    Confirm Password
+                </label>
+                <div className="relative group">
+                    <input
+                        type="password"
+                        name="confirmPassword"
+                        value={formData.confirmPassword}
+                        onChange={handleChange}
+                        placeholder="••••••••"
+                        className="w-full pl-10 pr-4 py-3 bg-slate-50/90 rounded-xl outline-none focus:bg-white focus:ring-4 focus:ring-amber-500/15 shadow-2xs transition-all duration-200 text-xs sm:text-sm text-[#0B1E3D] placeholder-slate-400 font-medium"
+                    />
+                    <Key
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#D97706] pointer-events-none"
+                        size={17}
+                    />
+                </div>
+            </div>
 
-                <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300"></div>
+            {/* Submit Button */}
+            <div className="pt-1.5">
+                <motion.button
+                    type="submit"
+                    disabled={isResetting}
+                    whileHover={isResetting ? undefined : { scale: 1.01, y: -1 }}
+                    whileTap={isResetting ? undefined : { scale: 0.98 }}
+                    className={`w-full flex items-center justify-center gap-2 text-white py-3 px-6 rounded-xl font-bold text-xs sm:text-sm tracking-wide transition-all duration-200 shadow-lg shadow-[#0B1E3D]/15 ${
+                        isResetting
+                            ? "bg-[#0B1E3D]/70 cursor-not-allowed opacity-80"
+                            : "bg-[#0B1E3D] hover:bg-[#D97706] cursor-pointer"
+                    }`}
+                >
+                    {isResetting ? "Updating..." : "Reset Password"}
+                </motion.button>
+            </div>
+        </form>
+    </motion.div>
 
-                {/* Modal Dialog Content Container Card */}
-                <div className={`relative max-w-sm w-full bg-white shadow-2xl rounded-2xl p-8 text-center transform transition-all duration-300 ease-out border border-slate-100
-                ${isSuccess ? "translate-y-0 scale-100" : "translate-y-4 scale-95"}`}>
+    {/* Success Pop-up Modal */}
+    <AnimatePresence>
+        {isSuccess && (
+            <motion.div
+                key="reset-success-modal"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.22 }}
+                className="fixed inset-0 z-50 flex items-center justify-center px-4"
+            >
+                <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-[#0B1E3D]/45 backdrop-blur-xs"
+                />
 
-                    {/* Verification Checkmark Banner Icon header wrapper */}
-                    <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-5 ring-8 ring-emerald-50/40">
+                <motion.div
+                    initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 12, scale: 0.96 }}
+                    transition={{ type: "spring", stiffness: 280, damping: 24 }}
+                    className="relative z-10 max-w-sm w-full bg-white shadow-[0_24px_56px_-14px_rgba(11,30,61,0.28)] rounded-2xl sm:rounded-3xl p-6 sm:p-8 text-center"
+                >
+                    {/* Verification Checkmark Icon */}
+                    <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4 shadow-2xs">
                         <HiOutlineCheckCircle />
                     </div>
 
-                    {/* Core confirmation messaging */}
-                    <div className="space-y-2 mb-8">
-                        <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-                            All set!
+                    {/* Confirmation Message */}
+                    <div className="space-y-1.5 mb-7">
+                        <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1E3D] tracking-tight">
+                            All Set!
                         </h2>
-                        <p className="text-slate-500 text-sm leading-relaxed px-2">
-                            Your account password has been successfully reset. You can now use your updated credentials to safely sign into your platform user account dashboards.
+                        <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                            Your account password has been successfully reset. You can now use your updated credentials to sign in.
                         </p>
                     </div>
 
-                    {/* Trigger Finish Redirect anchor route target element */}
-                    <div>
-                        <button
-                            onClick={() => navigate('/login')}
-                            className="w-full text-xs bg-[#0B1E3D] hover:bg-[#122b54] text-white font-bold py-3.5 px-6 rounded-xl transition-all duration-200 active:scale-[0.98] uppercase tracking-wider cursor-pointer shadow-md shadow-[#0B1E3D]/10"
-                        >
-                            Proceed to Login
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+                    {/* Proceed to Login CTA */}
+                    <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.02, y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => navigate("/login")}
+                        className="w-full text-xs sm:text-sm bg-linear-to-r from-[#D97706] to-[#B45309] hover:from-[#c26805] hover:to-[#9a4407] text-white font-bold py-3 px-6 rounded-xl transition-all duration-200 cursor-pointer shadow-lg shadow-[#D97706]/20"
+                    >
+                        Proceed to Login
+                    </motion.button>
+                </motion.div>
+            </motion.div>
+        )}
+    </AnimatePresence>
+</div>
     );
 }
 

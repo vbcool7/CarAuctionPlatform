@@ -198,7 +198,7 @@ function BuyerWonAuctions({ setSelectedVehicleId, setCurrentPage }) {
                                                             ? 'bg-blue-50 text-blue-700'
                                                             : 'bg-amber-50 text-amber-700'
                                                         }`}>
-                                                        {order.source === 'buy_now' ? 'Buy Now' : 'Auction Bid'}
+                                                        {order.source === 'buy_now' ? 'Buy Now' : 'Auction'}
                                                     </span>
                                                 </td>
 

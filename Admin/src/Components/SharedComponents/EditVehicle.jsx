@@ -1,22 +1,58 @@
 
 import React, { useEffect, useState, createContext, useContext } from "react";
 import {
-    ArrowLeft,
-    FileText,
-    Gauge,
-    Image as ImageIcon,
-    Info,
-    MapPin,
-    Upload,
-    X,
-    CarFront,
-    SlidersHorizontal,
-    Lock,
+    ArrowLeft, FileText, Gauge, Image as ImageIcon, Info, MapPin, Upload, X, CarFront, SlidersHorizontal, Lock,
 } from "lucide-react";
+import FormInputFields from '../SharedComponents/FormInputFields';
 import { toast } from "react-hot-toast";
 
-import FormInputFields from '../SharedComponents/FormInputFields';
 import { useGetVehicleById, useAdminEditVehicle } from '../../hooks/useVehicle';
+
+const MOTORCYCLE_SKIP = [
+    'drivetrain', 'interiorColor', 'interiorCondition', 'doors', 'seats',
+    'seatMaterial', 'sunroof', 'acHeater', 'audioSystem', 'navigation',
+    'powerWindows', 'powerLocks', 'petFriendly', 'smokeOdor', 'glassCondition',
+];
+
+const CAR_MAKES = [
+    { label: "Toyota", value: "toyota" },
+    { label: "Nissan", value: "nissan" },
+    { label: "Honda", value: "honda" },
+    { label: "Mercedes-Benz", value: "mercedes" },
+    { label: "BMW", value: "bmw" },
+    { label: "Land Rover", value: "land_rover" },
+    { label: "Lexus", value: "lexus" },
+    { label: "Mitsubishi", value: "mitsubishi" },
+    { label: "Hyundai", value: "hyundai" },
+    { label: "Kia", value: "kia" },
+    { label: "Audi", value: "audi" },
+    { label: "Ford", value: "ford" },
+    { label: "Chevrolet", value: "chevrolet" },
+    { label: "Porsche", value: "porsche" },
+    { label: "Volkswagen", value: "volkswagen" },
+    { label: "GMC", value: "gmc" },
+    { label: "Jeep", value: "jeep" },
+    { label: "Mazda", value: "mazda" },
+    { label: "Tesla", value: "tesla" },
+    { label: "Ferrari", value: "ferrari" },
+    { label: "Lamborghini", value: "lamborghini" },
+    { label: "Bentley", value: "bentley" },
+    { label: "Other", value: "other" },
+];
+
+const BIKE_MAKES = [
+    { label: "Harley-Davidson", value: "harley_davidson" },
+    { label: "Ducati", value: "ducati" },
+    { label: "Yamaha", value: "yamaha" },
+    { label: "Kawasaki", value: "kawasaki" },
+    { label: "Suzuki", value: "suzuki" },
+    { label: "KTM", value: "ktm" },
+    { label: "Triumph", value: "triumph" },
+    { label: "Royal Enfield", value: "royal_enfield" },
+    { label: "Honda", value: "honda" },
+    { label: "BMW", value: "bmw" },
+    { label: "Other", value: "other" },
+];
 
 const FieldContext = createContext(null);
 
@@ -27,8 +63,6 @@ const Field = ({
     const { formData, handleChange, canEdit } = useContext(FieldContext);
     const value = formData[name] ?? "";
 
-    // DB ki value options list mein na ho (jaise VIN decode se aayi make "MERCEDES-BENZ")
-    // to select khaali dikhta. Us case mein current value ko option bana do.
     const opts =
         type === "select" && options && value !== "" &&
             !options.some((o) => String(o.value ?? o) === String(value))
@@ -56,26 +90,25 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
     const { mutate: adminEditVehicle, isPending: isEditing } = useAdminEditVehicle();
 
     const vehicle = data?.data;
-
-    /*
-    |--------------------------------------------------------------------------
-    | STATUS RULES
-    |--------------------------------------------------------------------------
-    */
+    const isBike = vehicle?.vehicleType === 'motorcycle';
 
     const isRejected = vehicle?.adminStatus === "rejected";
     const isSold = vehicle?.auctionStatus === "sold";
 
     const canEdit = !isRejected && !isSold;
-
-    // VIN is editable only while adminStatus is pending
     const canEditVin = vehicle?.adminStatus === "pending";
 
-    /*
-    |--------------------------------------------------------------------------
-    | TABS
-    |--------------------------------------------------------------------------
-    */
+    const [activeTab, setActiveTab] = useState("details");
+    const [formData, setFormData] = useState({});
+
+    const [existingImages, setExistingImages] = useState([]);
+    const [existingDocuments, setExistingDocuments] = useState([]);
+
+    const [newImages, setNewImages] = useState([]);
+    const [newDocuments, setNewDocuments] = useState([]);
+
+    const [removedImageIds, setRemovedImageIds] = useState([]);
+    const [removedDocumentIds, setRemovedDocumentIds] = useState([]);
 
     const tabs = [
         {
@@ -105,37 +138,7 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
         },
     ];
 
-    const [activeTab, setActiveTab] = useState("details");
-
-    /*
-    |--------------------------------------------------------------------------
-    | FORM DATA
-    |--------------------------------------------------------------------------
-    */
-
-    const [formData, setFormData] = useState({});
-
-    /*
-    |--------------------------------------------------------------------------
-    | EXISTING / NEW FILES
-    |--------------------------------------------------------------------------
-    */
-
-    const [existingImages, setExistingImages] = useState([]);
-    const [existingDocuments, setExistingDocuments] = useState([]);
-
-    const [newImages, setNewImages] = useState([]);
-    const [newDocuments, setNewDocuments] = useState([]);
-
-    const [removedImageIds, setRemovedImageIds] = useState([]);
-    const [removedDocumentIds, setRemovedDocumentIds] = useState([]);
-
-    /*
-    |--------------------------------------------------------------------------
-    | PREFILL
-    |--------------------------------------------------------------------------
-    */
-
+    /* ------------------------------ PREFILL */
     useEffect(() => {
         if (!vehicle) return;
 
@@ -203,12 +206,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
         setRemovedDocumentIds([]);
     }, [vehicle]);
 
-    /*
-    |--------------------------------------------------------------------------
-    | INPUT HANDLER
-    |--------------------------------------------------------------------------
-    */
-
     const handleChange = (e) => {
         const { name, value } = e.target;
 
@@ -217,33 +214,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
             [name]: value,
         }));
     };
-
-    /*
-    |--------------------------------------------------------------------------
-    | OPTIONS
-    |--------------------------------------------------------------------------
-    */
-
-    const makeOptions = [
-        { label: "Toyota", value: "toyota" },
-        { label: "Nissan", value: "nissan" },
-        { label: "Honda", value: "honda" },
-        { label: "Mercedes-Benz", value: "mercedes" },
-        { label: "BMW", value: "bmw" },
-        { label: "Land Rover", value: "land_rover" },
-        { label: "Lexus", value: "lexus" },
-        { label: "Mitsubishi", value: "mitsubishi" },
-        { label: "Hyundai", value: "hyundai" },
-        { label: "Kia", value: "kia" },
-        { label: "Audi", value: "audi" },
-        { label: "Ford", value: "ford" },
-        { label: "Chevrolet", value: "chevrolet" },
-        { label: "Porsche", value: "porsche" },
-        { label: "Volkswagen", value: "volkswagen" },
-        { label: "GMC", value: "gmc" },
-        { label: "Jeep", value: "jeep" },
-        { label: "Other", value: "other" },
-    ];
 
     const vehicleTypeOptions = [
         { label: "SUV", value: "suv" },
@@ -260,6 +230,13 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
         { label: "Electric Vehicle", value: "electric_vehicle" },
         { label: "Motorcycle", value: "motorcycle" },
     ];
+
+    const makeOptions = isBike ? BIKE_MAKES : CAR_MAKES;
+
+    // bike <-> car type change not allowed 
+    const typeOptions = vehicleTypeOptions.filter((o) =>
+        isBike ? o.value === 'motorcycle' : o.value !== 'motorcycle'
+    );
 
     const bodyTypeOptions = [
         { label: "Sedan", value: "sedan" },
@@ -293,12 +270,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
         { label: "Fair", value: "fair" },
         { label: "Poor", value: "poor" },
     ];
-
-    /*
-    |--------------------------------------------------------------------------
-    | IMAGE HANDLING
-    |--------------------------------------------------------------------------
-    */
 
     const addImages = (files) => {
         const imageFiles = Array.from(files).filter((file) =>
@@ -364,12 +335,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
             return prev.filter((_, i) => i !== index);
         });
     };
-
-    /*
-    |--------------------------------------------------------------------------
-    | DOCUMENT HANDLING
-    |--------------------------------------------------------------------------
-    */
 
     const addDocuments = (files) => {
         const allowedTypes = [
@@ -441,12 +406,7 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
         });
     };
 
-    /*
-    |--------------------------------------------------------------------------
-    | SUBMIT
-    |--------------------------------------------------------------------------
-    */
-
+    /* ------------------------------ SUBMIT */
     const handleSubmit = () => {
         if (!canEdit) return;
 
@@ -455,6 +415,7 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
         Object.entries(formData).forEach(([key, value]) => {
             if (value === undefined || value === null) return;
             if (key === "vin" && !canEditVin) return;
+            if (isBike && (key === "bodyType" || MOTORCYCLE_SKIP.includes(key))) return;
 
             payload.append(key, String(value));
         });
@@ -495,12 +456,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
         );
     };
 
-    /*
-    |--------------------------------------------------------------------------
-    | STATUS LABEL
-    |--------------------------------------------------------------------------
-    */
-
     const statusLabel = (status) => {
         if (!status) return "N/A";
 
@@ -514,12 +469,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
     if (isError || !vehicle) {
         return <p className="p-10 text-center text-red-500">Failed to load vehicle details</p>;
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | BLOCKED SCREEN
-    |--------------------------------------------------------------------------
-    */
 
     if (isRejected || isSold) {
         return (
@@ -577,12 +526,9 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
             <div className="pb-8">
 
                 {/* HEADER */}
-
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
-
                     <div>
                         <div className="flex items-center gap-3">
-
                             <button
                                 type="button"
                                 onClick={() => setCurrentPage(returnPage)}
@@ -595,7 +541,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                 Edit Vehicle
                             </h1>
                         </div>
-
                         <p className="text-xs md:text-sm text-slate-500 mt-1 ml-7">
                             Update vehicle listing information.
                         </p>
@@ -617,9 +562,7 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                 </div>
 
                 {/* STATUS INFO */}
-
                 <div className="mb-5 p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex items-start gap-3">
-
                     <Info
                         size={17}
                         className="text-blue-600 mt-0.5 shrink-0"
@@ -642,7 +585,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                 </div>
 
                 {/* TABS */}
-
                 <div className="bg-white border border-slate-200 rounded-xl p-2 mb-5 overflow-x-auto">
 
                     <div className="flex min-w-max gap-1">
@@ -683,25 +625,15 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                 </div>
 
                 {/* MAIN CARD */}
-
                 <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
-
-                    {/* ======================================================
-                    TAB 1 : VEHICLE DETAILS
-                ====================================================== */}
 
                     {activeTab === "details" && (
                         <div className="space-y-8">
 
                             {/* BASIC */}
-
                             <section>
-
                                 <h2 className="mb-5 flex items-center gap-2 text-md font-bold text-[#0B1E3D]">
-                                    <CarFront
-                                        size={18}
-                                        className="text-[#D97706]"
-                                    />
+                                    <CarFront size={18} className="text-[#D97706]" />
                                     Basic Information
                                 </h2>
 
@@ -711,8 +643,9 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                         name="vehicleType"
                                         label="Vehicle Type"
                                         type="select"
-                                        options={vehicleTypeOptions}
+                                        options={typeOptions}
                                         required
+                                        disabled={isBike}
                                     />
 
                                     <Field
@@ -751,17 +684,19 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                         label="Trim (Optional)"
                                     />
 
-                                    <Field
-                                        name="bodyType"
-                                        label="Body Type"
-                                        type="select"
-                                        options={bodyTypeOptions}
-                                        required
-                                    />
+                                    {!isBike && (
+                                        <Field
+                                            name="bodyType"
+                                            label="Body Type"
+                                            type="select"
+                                            options={bodyTypeOptions}
+                                            required
+                                        />
+                                    )}
 
                                     <Field
                                         name="mileage"
-                                        label="Mileage"
+                                        label="Mileage (km)"
                                         required
                                         placeholder="Enter Mileage"
                                     />
@@ -795,18 +730,20 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                         required
                                     />
 
-                                    <Field
-                                        name="drivetrain"
-                                        label="Drivetrain"
-                                        type="select"
-                                        options={[
-                                            { label: "Front-Wheel Drive (FWD)", value: "fwd" },
-                                            { label: "Rear-Wheel Drive (RWD)", value: "rwd" },
-                                            { label: "All-Wheel Drive (AWD)", value: "awd" },
-                                            { label: "Four-Wheel Drive (4WD)", value: "4wd" },
-                                        ]}
-                                        required
-                                    />
+                                    {!isBike && (
+                                        <Field
+                                            name="drivetrain"
+                                            label="Drivetrain"
+                                            type="select"
+                                            options={[
+                                                { label: "Front-Wheel Drive (FWD)", value: "fwd" },
+                                                { label: "Rear-Wheel Drive (RWD)", value: "rwd" },
+                                                { label: "All-Wheel Drive (AWD)", value: "awd" },
+                                                { label: "Four-Wheel Drive (4WD)", value: "4wd" },
+                                            ]}
+                                            required
+                                        />
+                                    )}
 
                                     <Field
                                         name="exteriorColor"
@@ -826,58 +763,67 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                             { label: "Orange", value: "orange" },
                                             { label: "Yellow", value: "yellow" },
                                             { label: "Purple", value: "purple" },
+                                            { label: "Charcoal", value: "charcoal" },
+                                            { label: "Navy", value: "navy" },
+                                            { label: "Maroon", value: "maroon" },
+                                            { label: "Burgundy", value: "burgundy" },
+                                            { label: "Bronze", value: "bronze" },
+                                            { label: "Champagne", value: "champagne" },
+                                            { label: "Cream", value: "cream" },
+                                            { label: "Pearl White", value: "pearl_white" },
+                                            { label: "Metallic Grey", value: "metallic_grey" },
+                                            { label: "Matte Black", value: "matte_black" },
                                             { label: "Other", value: "other" },
                                         ]}
                                         required
                                     />
 
-                                    <Field
-                                        name="interiorColor"
-                                        label="Interior Color"
-                                        type="select"
-                                        options={[
-                                            { label: "Black", value: "black" },
-                                            { label: "White", value: "white" },
-                                            { label: "Grey", value: "grey" },
-                                            { label: "Beige", value: "beige" },
-                                            { label: "Brown", value: "brown" },
-                                            { label: "Tan", value: "tan" },
-                                            { label: "Red", value: "red" },
-                                            { label: "Blue", value: "blue" },
-                                            { label: "Other", value: "other" },
-                                        ]}
-                                        required
-                                    />
+                                    {!isBike && (
+                                        <Field
+                                            name="interiorColor"
+                                            label="Interior Color"
+                                            type="select"
+                                            options={[
+                                                { label: "Black", value: "black" },
+                                                { label: "White", value: "white" },
+                                                { label: "Grey", value: "grey" },
+                                                { label: "Beige", value: "beige" },
+                                                { label: "Brown", value: "brown" },
+                                                { label: "Tan", value: "tan" },
+                                                { label: "Red", value: "red" },
+                                                { label: "Blue", value: "blue" },
+                                                { label: "Cream", value: "cream" },
+                                                { label: "Burgundy", value: "burgundy" },
+                                                { label: "Camel", value: "camel" },
+                                                { label: "Ivory", value: "ivory" },
+                                                { label: "Charcoal", value: "charcoal" },
+                                                { label: "Two Tone", value: "two_tone" },
+                                                { label: "Other", value: "other" },
+                                            ]}
+                                            required
+                                        />
+                                    )}
 
                                 </div>
 
                                 <div className="mt-5">
-
                                     <Field
                                         name="vehicleDescription"
                                         label="Vehicle Description"
                                         type="textarea"
                                         placeholder="Enter description about vehicle"
                                     />
-
                                 </div>
-
                             </section>
 
                             {/* LOCATION */}
-
                             <section>
-
                                 <h2 className="mb-5 flex items-center gap-2 text-md font-bold text-[#0B1E3D]">
-                                    <MapPin
-                                        size={18}
-                                        className="text-[#D97706]"
-                                    />
+                                    <MapPin size={18} className="text-[#D97706]" />
                                     Location
                                 </h2>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-
                                     <Field
                                         name="country"
                                         label="Country"
@@ -919,23 +865,16 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                     />
 
                                 </div>
-
                             </section>
 
                             {/* HISTORY */}
-
                             <section>
-
                                 <h2 className="mb-5 flex items-center gap-2 text-md font-bold text-[#0B1E3D]">
-                                    <Info
-                                        size={18}
-                                        className="text-[#D97706]"
-                                    />
+                                    <Info size={18} className="text-[#D97706]" />
                                     Vehicle History
                                 </h2>
 
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
                                     <Field
                                         name="titleStatus"
                                         label="Title Status"
@@ -991,31 +930,19 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                     </div>
 
                                 </div>
-
                             </section>
-
                         </div>
                     )}
 
-                    {/* ======================================================
-                    TAB 2 : CONDITION
-                ====================================================== */}
-
                     {activeTab === "condition" && (
                         <div className="space-y-8">
-
                             <section>
-
                                 <h2 className="mb-5 flex items-center gap-2 text-md font-bold text-[#0B1E3D]">
-                                    <Gauge
-                                        size={18}
-                                        className="text-[#D97706]"
-                                    />
+                                    <Gauge size={18} className="text-[#D97706]" />
                                     Vehicle Condition
                                 </h2>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-
                                     <Field
                                         name="overallCondition"
                                         label="Overall Condition"
@@ -1032,13 +959,15 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                         required
                                     />
 
-                                    <Field
-                                        name="interiorCondition"
-                                        label="Interior Condition"
-                                        type="select"
-                                        options={conditionOptions}
-                                        required
-                                    />
+                                    {!isBike && (
+                                        <Field
+                                            name="interiorCondition"
+                                            label="Interior Condition"
+                                            type="select"
+                                            options={conditionOptions}
+                                            required
+                                        />
+                                    )}
 
                                     <Field
                                         name="exteriorCondition"
@@ -1049,11 +978,9 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                     />
 
                                 </div>
-
                             </section>
 
                             <section>
-
                                 <h2 className="mb-5 flex items-center gap-2 text-md font-bold text-[#0B1E3D]">
                                     <SlidersHorizontal
                                         size={18}
@@ -1063,36 +990,39 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                 </h2>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                                    {!isBike && (
+                                        <Field
+                                            name="doors"
+                                            label="Doors"
+                                            type="select"
+                                            options={[
+                                                { label: "2 Doors", value: "2" },
+                                                { label: "3 Doors", value: "3" },
+                                                { label: "4 Doors", value: "4" },
+                                                { label: "5 Doors", value: "5" },
+                                            ]}
+                                            required
+                                        />
+                                    )}
 
-                                    <Field
-                                        name="doors"
-                                        label="Doors"
-                                        type="select"
-                                        options={[
-                                            { label: "2 Doors", value: "2" },
-                                            { label: "3 Doors", value: "3" },
-                                            { label: "4 Doors", value: "4" },
-                                            { label: "5 Doors", value: "5" },
-                                        ]}
-                                        required
-                                    />
-
-                                    <Field
-                                        name="seats"
-                                        label="Seats"
-                                        type="select"
-                                        options={[
-                                            { label: "2 Seats", value: "2" },
-                                            { label: "3 Seats", value: "3" },
-                                            { label: "4 Seats", value: "4" },
-                                            { label: "5 Seats", value: "5" },
-                                            { label: "6 Seats", value: "6" },
-                                            { label: "7 Seats", value: "7" },
-                                            { label: "8 Seats", value: "8" },
-                                            { label: "9 Seats", value: "9" },
-                                        ]}
-                                        required
-                                    />
+                                    {!isBike && (
+                                        <Field
+                                            name="seats"
+                                            label="Seats"
+                                            type="select"
+                                            options={[
+                                                { label: "2 Seats", value: "2" },
+                                                { label: "3 Seats", value: "3" },
+                                                { label: "4 Seats", value: "4" },
+                                                { label: "5 Seats", value: "5" },
+                                                { label: "6 Seats", value: "6" },
+                                                { label: "7 Seats", value: "7" },
+                                                { label: "8 Seats", value: "8" },
+                                                { label: "9 Seats", value: "9" },
+                                            ]}
+                                            required
+                                        />
+                                    )}
 
                                     <Field
                                         name="engineSize"
@@ -1105,14 +1035,23 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                         name="cylinders"
                                         label="Cylinders"
                                         type="select"
-                                        options={[
-                                            { label: "3 Cylinder", value: "3" },
-                                            { label: "4 Cylinder", value: "4" },
-                                            { label: "6 Cylinder", value: "6" },
-                                            { label: "8 Cylinder", value: "8" },
-                                            { label: "10 Cylinder", value: "10" },
-                                            { label: "12 Cylinder", value: "12" },
-                                        ]}
+                                        options={
+                                            isBike
+                                                ? [
+                                                    { label: "1 Cylinder", value: "1" },
+                                                    { label: "2 Cylinder", value: "2" },
+                                                    { label: "3 Cylinder", value: "3" },
+                                                    { label: "4 Cylinder", value: "4" },
+                                                    { label: "6 Cylinder", value: "6" },
+                                                ]
+                                                : [
+                                                    { label: "3 Cylinder", value: "3" },
+                                                    { label: "4 Cylinder", value: "4" },
+                                                    { label: "6 Cylinder", value: "6" },
+                                                    { label: "8 Cylinder", value: "8" },
+                                                    { label: "10 Cylinder", value: "10" },
+                                                    { label: "12 Cylinder", value: "12" },
+                                                ]}
                                     />
 
                                     <Field
@@ -1144,11 +1083,9 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                         placeholder="Sunroof, Leather Seats, Bluetooth..."
                                     />
                                 </div>
-
                             </section>
 
                             <section>
-
                                 <h2 className="mb-5 flex items-center gap-2 text-md font-bold text-[#0B1E3D]">
                                     <SlidersHorizontal
                                         size={18}
@@ -1158,7 +1095,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                 </h2>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-
                                     {[
                                         ["repainted", "Repainted", [
                                             ["yes", "Yes"],
@@ -1214,18 +1150,19 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                             ["yes", "Yes"],
                                             ["no", "No"],
                                         ]],
-                                    ].map(([name, label, values]) => (
-                                        <Field
-                                            key={name}
-                                            name={name}
-                                            label={label}
-                                            type="select"
-                                            options={values.map(([value, label]) => ({
-                                                value,
-                                                label,
-                                            }))}
-                                        />
-                                    ))}
+                                    ].filter(([name]) => !(isBike && MOTORCYCLE_SKIP.includes(name)))
+                                        .map(([name, label, values]) => (
+                                            <Field
+                                                key={name}
+                                                name={name}
+                                                label={label}
+                                                type="select"
+                                                options={values.map(([value, label]) => ({
+                                                    value,
+                                                    label,
+                                                }))}
+                                            />
+                                        ))}
 
                                     <Field
                                         name="tireBrand"
@@ -1239,17 +1176,21 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                         placeholder="e.g. 255/50 R19"
                                     />
 
-                                    <Field
-                                        name="acHeater"
-                                        label="AC / Heater"
-                                        placeholder="e.g. AC Dual Zone"
-                                    />
+                                    {!isBike && (
+                                        <Field
+                                            name="acHeater"
+                                            label="AC / Heater"
+                                            placeholder="e.g. AC Dual Zone"
+                                        />
+                                    )}
 
-                                    <Field
-                                        name="audioSystem"
-                                        label="Audio System"
-                                        placeholder="e.g. Harman Kardon"
-                                    />
+                                    {!isBike && (
+                                        <Field
+                                            name="audioSystem"
+                                            label="Audio System"
+                                            placeholder="e.g. Harman Kardon"
+                                        />
+                                    )}
 
                                 </div>
 
@@ -1258,18 +1199,15 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                                         name="additionalNotes"
                                         label="Additional Notes"
                                         type="textarea"
-                                        placeholder="Any additional notes about the vehicle's condition"
+                                        placeholder={isBike
+                                            ? "ABS, quick shifter, riding modes, luggage box..."
+                                            : "Sunroof, Leather Seats, Bluetooth..."}
                                     />
                                 </div>
-
                             </section>
 
                         </div>
                     )}
-
-                    {/* ======================================================
-                    TAB 3 : IMAGES
-                ====================================================== */}
 
                     {activeTab === "images" && (
                         <div className="space-y-6">
@@ -1419,10 +1357,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
 
                         </div>
                     )}
-
-                    {/* ======================================================
-                    TAB 4 : DOCUMENTS
-                ====================================================== */}
 
                     {activeTab === "documents" && (
                         <div className="space-y-6">
@@ -1591,10 +1525,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                         </div>
                     )}
 
-                    {/* ======================================================
-                    TAB 5 : AUCTION INFO
-                ====================================================== */}
-
                     {activeTab === "auction" && (
                         <div className="space-y-6">
 
@@ -1700,9 +1630,7 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                     )}
 
                     {/* FOOTER */}
-
                     <div className="mt-8 pt-5 border-t border-slate-100 flex flex-col sm:flex-row justify-between gap-3">
-
                         <button
                             type="button"
                             onClick={() => setCurrentPage(returnPage)}
@@ -1721,7 +1649,6 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
                         </button>
 
                     </div>
-
                 </div>
             </div>
         </FieldContext.Provider>

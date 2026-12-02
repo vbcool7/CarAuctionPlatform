@@ -37,17 +37,16 @@ const toBool = (v) => v === 'true' || v === true;
 export const addVehicle = async (req, res) => {
     try {
         const {
-            // Step 1
             vehicleType, vin, make, model, year, trim, bodyType, mileage,
             transmission, fuelType, drivetrain, exteriorColor, interiorColor, vehicleDescription,
             country, emirate, city, zipCode, titleStatus, accidentHistory,
-            // Step 2
+
             overallCondition, mechanicalCondition, interiorCondition, exteriorCondition,
             doors, seats, engineSize, cylinders, keyType, additionalFeatures,
             numberOfKeys, repainted, smokeOdor, petFriendly, paintType, glassCondition,
             tiresCondition, tireBrand, tireSize, seatMaterial, sunroof,
             acHeater, audioSystem, navigation, powerWindows, powerLocks, additionalNotes,
-            // Step 5
+
             startingBidPrice, buyNowPrice, reservePrice, priceType, auctionType,
             auctionStartDate, auctionStartTime, auctionDuration,
             antiSnipingWindow, antiSnipingExtension,
@@ -57,7 +56,6 @@ export const addVehicle = async (req, res) => {
 
         const files = req.files || {};
 
-        // Step 4 (next): map req.files.images / req.files.documents to schema shape
         const uploadedImages = (req.files.images || []).map((f) => ({
             url: f.path,
             publicId: f.filename,
@@ -71,12 +69,10 @@ export const addVehicle = async (req, res) => {
             name: f.originalname,
         }))
 
-        // Step 3: whitelist + type-cast + build final payload
         const vehicleData = {
             sellerId: req.user.id,
             listingId: await getNextListingId(),
 
-            // Step 1
             vehicleType, vin, make, model,
             year: toNumber(year),
             trim, bodyType,
@@ -84,18 +80,15 @@ export const addVehicle = async (req, res) => {
             transmission, fuelType, drivetrain, exteriorColor, interiorColor, vehicleDescription,
             country, emirate, city, zipCode, titleStatus, accidentHistory,
 
-            // Step 2
             overallCondition, mechanicalCondition, interiorCondition, exteriorCondition,
             doors, seats, engineSize, cylinders, keyType, additionalFeatures,
             numberOfKeys, repainted, smokeOdor, petFriendly, paintType, glassCondition,
             tiresCondition, tireBrand, tireSize, seatMaterial, sunroof,
             acHeater, audioSystem, navigation, powerWindows, powerLocks, additionalNotes,
 
-            // Step 3 & 4 — files
             images: uploadedImages,
             documents: uploadDocuments,
 
-            // Step 5
             startingBidPrice: toNumber(startingBidPrice),
             buyNowPrice: toNumber(buyNowPrice),
             reservePrice: toNumber(reservePrice),
@@ -111,7 +104,10 @@ export const addVehicle = async (req, res) => {
             vinDecoded: toBool(vinDecoded),
         };
 
-        // Step 5 (next): calculate auctionEndDateTime --> in schema pre hook calculate it
+        if (vehicleType === 'motorcycle') {
+            MOTORCYCLE_SKIP.forEach((f) => delete vehicleData[f]);
+            vehicleData.bodyType = 'motorcycle';
+        }
 
         // check if vin auc status - sold | unsold | cancelled then not same vin created
         const existingActive = await Vehicle.findOne({
@@ -233,6 +229,14 @@ const TEXT_FIELDS = [
     'tiresCondition', 'tireBrand', 'tireSize', 'seatMaterial', 'sunroof',
     'acHeater', 'audioSystem', 'navigation', 'powerWindows', 'powerLocks', 'additionalNotes',
 ];
+
+// not included in motorcycle
+const MOTORCYCLE_SKIP = [
+    'drivetrain', 'interiorColor', 'interiorCondition', 'doors', 'seats',
+    'seatMaterial', 'sunroof', 'acHeater', 'audioSystem', 'navigation',
+    'powerWindows', 'powerLocks', 'petFriendly', 'smokeOdor', 'glassCondition',
+];
+
 const NUMBER_FIELDS = ['year', 'mileage', 'numberOfKeys'];
 
 const parseIds = (v) => {
@@ -269,7 +273,6 @@ export const sellerEditVehicle = async (req, res) => {
         const { id } = req.params;
         if (!mongoose.isValidObjectId(id)) return fail(404, 'Vehicle not found');
 
-        // ownership: sirf apni vehicle
         const vehicle = await Vehicle.findOne({ _id: id, sellerId: req.user.id }).select('+editHistory');
         if (!vehicle) return fail(404, 'Vehicle not found');
 
@@ -281,11 +284,22 @@ export const sellerEditVehicle = async (req, res) => {
         const files = req.files || {};
         const changes = [];
 
+        // motorcycle <-> car type change not allowed 
+        if (body.vehicleType !== undefined) {
+            const nextIsBike = String(body.vehicleType).trim() === 'motorcycle';
+            if (nextIsBike !== (vehicle.vehicleType === 'motorcycle')) {
+                return fail(400, 'Vehicle type cannot be changed to or from motorcycle. Please create a new listing.');
+            }
+        }
+        const isBike = vehicle.vehicleType === 'motorcycle';
+
         // ---------- text / number fields ----------
         const fields = [...TEXT_FIELDS, ...NUMBER_FIELDS];
         if (vehicle.auctionStatus === 'draft') fields.push('vin');
 
         for (const field of fields) {
+            
+            if (isBike && (field === 'bodyType' || MOTORCYCLE_SKIP.includes(field))) continue;
             if (body[field] === undefined) continue;
 
             let incoming = typeof body[field] === 'string' ? body[field].trim() : body[field];
@@ -618,7 +632,7 @@ export const getVehicleById = async (req, res) => {
     }
 };
 
-// ================================================= USER SIDE
+// ================================================= PUBLIC
 
 const PUBLIC_STATUSES = ['upcoming', 'live', 'sold', 'unsold', 'reserve-not-met']; // draft and canceled are not in public
 
@@ -701,7 +715,7 @@ export const getPublicVehicles = async (req, res) => {
         const [vehicles, total] = await Promise.all([
             Vehicle.find(filter)
                 .collation({ locale: 'en', strength: 2 })
-                .select('listingId vehicleType fuelType engineSize make model year mileage images currentBid startingBidPrice buyNowPrice priceType auctionType auctionStatus auctionStartDateTime auctionEndDateTime emirate')
+                .select('listingId vehicleType fuelType engineSize make model year mileage images currentBid startingBidPrice buyNowPrice priceType auctionType auctionStatus auctionStartDateTime auctionEndDateTime emirate transmission trim bodyType')
                 .sort({ createdAt: -1 })
                 .skip((page - 1) * limit)
                 .limit(limit)
@@ -730,6 +744,9 @@ export const getPublicVehicles = async (req, res) => {
 export const getFilterOptions = async (req, res) => {
     try {
         const base = { adminStatus: 'approved', auctionStatus: { $in: PUBLIC_STATUSES } };
+
+        const categories = csv(req.query.category);
+        if (categories.length) base.vehicleType = { $in: categories };
 
         const [makes, ranges] = await Promise.all([
             Vehicle.aggregate([

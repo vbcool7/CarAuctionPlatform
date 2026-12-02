@@ -1,4 +1,6 @@
 
+import React, { useRef } from "react";
+import { motion, useScroll, useSpring } from "framer-motion";
 import {
     Trophy,
     CreditCard,
@@ -6,7 +8,6 @@ import {
     CarFront,
     Clock,
     XCircle,
-    Circle,
 } from "lucide-react";
 
 const formatDateTime = (value) => {
@@ -28,9 +29,22 @@ const formatDateTime = (value) => {
 };
 
 function ActivityTimelineTab({ order }) {
+    const timelineRef = useRef(null);
+
+    const { scrollYProgress } = useScroll({
+        target: timelineRef,
+        offset: ["start 80%", "end 65%"],
+    });
+
+    const smoothProgress = useSpring(scrollYProgress, {
+        stiffness: 220,
+        damping: 28,
+        restDelta: 0.001,
+    });
+
     if (!order) {
         return (
-            <p className="text-sm text-slate-500 text-center py-8">
+            <p className="text-sm text-slate-500 text-center py-10">
                 Activity information is not available.
             </p>
         );
@@ -38,17 +52,18 @@ function ActivityTimelineTab({ order }) {
 
     const isPaid = order.status === "paid";
     const isPending = order.status === "pending_payment";
+    const status = String(order.status || "").toLowerCase();
+    const isClosed = ["expired", "cancelled", "canceled"].includes(status);
+    const isRefunded = !!order.refund;
+
     const handoverStatus = order.handover?.status;
     const isHandedOver = handoverStatus === "confirmed";
 
     const paymentDate =
-        order.paidAt ||
-        order.payment?.paidAt ||
-        order.paymentCompletedAt;
+        order.paidAt || order.payment?.paidAt || order.paymentCompletedAt;
 
     const handoverDate =
-        order.handover?.confirmedAt ||
-        order.handover?.completedAt;
+        order.handover?.confirmedAt || order.handover?.completedAt;
 
     const events = [
         {
@@ -61,20 +76,28 @@ function ActivityTimelineTab({ order }) {
         },
         {
             id: "payment",
-            title: isPaid ? "Payment Completed" : "Payment Pending",
+            title: isPaid
+                ? "Payment Completed"
+                : isRefunded
+                    ? "Payment Refunded"
+                    : isClosed
+                        ? "Payment Not Completed"
+                        : "Payment Pending",
             description: isPaid
                 ? "Your payment has been confirmed."
-                : "Complete your payment to proceed with the purchase.",
+                : isRefunded
+                    ? "Your payment for this order has been refunded."
+                    : isClosed
+                        ? "Payment was not completed for this order."
+                        : "Complete your payment to proceed with the purchase.",
             date: isPaid ? paymentDate : null,
-            completed: isPaid,
+            completed: isPaid || isRefunded,
             pending: isPending,
             icon: isPaid ? CheckCircle2 : CreditCard,
         },
         {
             id: "handover",
-            title: isHandedOver
-                ? "Vehicle Handed Over"
-                : "Vehicle Handover",
+            title: isHandedOver ? "Vehicle Handed Over" : "Vehicle Handover",
             description: isHandedOver
                 ? "The vehicle handover has been confirmed."
                 : isPaid
@@ -87,16 +110,10 @@ function ActivityTimelineTab({ order }) {
         },
     ];
 
-    if (
-        ["expired", "cancelled", "canceled"].includes(
-            String(order.status).toLowerCase()
-        )
-    ) {
+    if (isClosed) {
         events.push({
             id: "closed",
-            title: order.status.toLowerCase() === "expired"
-                ? "Order Expired"
-                : "Order Cancelled",
+            title: status === "expired" ? "Order Expired" : "Order Cancelled",
             description: order.reason || "This order is no longer active.",
             date: order.updatedAt,
             completed: true,
@@ -106,88 +123,136 @@ function ActivityTimelineTab({ order }) {
     }
 
     return (
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+        <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+            className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_18px_50px_-15px_rgba(11,30,61,0.12)]"
+        >
+            {/* Header */}
             <div className="mb-7">
-                <h3 className="text-base font-bold text-slate-900">
-                    Activity Timeline
+                <p className="text-xs font-medium text-[#D97706]">Activity Timeline</p>
+                <h3 className="text-lg font-bold text-[#0B1E3D] mt-0.5">
+                    Order Progress
                 </h3>
                 <p className="text-sm text-slate-500 mt-1">
                     Track the progress of your vehicle purchase.
                 </p>
             </div>
 
-            <div className="relative">
-                {events.map((event, index) => {
-                    const Icon = event.icon;
-                    const isLast = index === events.length - 1;
+            {/* Motion-Driven Timeline */}
+            <div ref={timelineRef} className="relative">
+                {/* Base Track */}
+                <div
+                    aria-hidden="true"
+                    className="absolute left-5 top-5 bottom-5 w-0.5 bg-slate-100 rounded-full"
+                />
 
-                    return (
-                        <div
-                            key={event.id}
-                            className="relative flex gap-4 pb-8 last:pb-0"
-                        >
-                            {!isLast && (
-                                <div
-                                    className={`absolute left-[19px] top-10 bottom-0 w-0.5 ${
-                                        event.completed
-                                            ? "bg-[#D97706]/40"
-                                            : "bg-slate-200"
-                                    }`}
-                                />
-                            )}
+                {/* Scroll-Linked Progress Line */}
+                <motion.div
+                    aria-hidden="true"
+                    style={{ scaleY: smoothProgress, transformOrigin: "top" }}
+                    className="absolute left-5 top-5 bottom-5 w-0.5 bg-linear-to-b from-[#D97706] via-[#F59E0B] to-[#0B1E3D] rounded-full"
+                />
 
-                            <div
-                                className={`relative z-10 w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${
-                                    event.failed
-                                        ? "bg-red-50 text-red-500"
-                                        : event.completed
-                                            ? "bg-[#D97706]/10 text-[#D97706]"
-                                            : "bg-slate-100 text-slate-400"
-                                }`}
+                <div className="space-y-7">
+                    {events.map((event, index) => {
+                        const Icon = event.icon;
+                        const formattedDate = formatDateTime(event.date);
+
+                        const nodeClasses = event.failed
+                            ? "bg-rose-50 text-rose-600"
+                            : event.completed
+                                ? "bg-linear-to-br from-[#D97706] to-[#F59E0B] text-white shadow-md shadow-[#D97706]/25"
+                                : event.pending
+                                    ? "bg-[#0B1E3D] text-white shadow-md shadow-[#0B1E3D]/20"
+                                    : "bg-slate-100 text-slate-400";
+
+                        const badgeClasses = event.failed
+                            ? "bg-rose-50 text-rose-600"
+                            : event.completed
+                                ? "bg-emerald-50 text-emerald-700"
+                                : event.pending
+                                    ? "bg-amber-50 text-[#D97706]"
+                                    : "bg-slate-100 text-slate-500";
+
+                        const badgeText = event.failed
+                            ? "Closed"
+                            : event.completed
+                                ? "Completed"
+                                : event.pending
+                                    ? "Active"
+                                    : "Pending";
+
+                        return (
+                            <motion.div
+                                key={event.id}
+                                initial={{ opacity: 0, x: -12 }}
+                                whileInView={{ opacity: 1, x: 0 }}
+                                viewport={{ once: true, amount: 0.45 }}
+                                transition={{
+                                    type: "spring",
+                                    stiffness: 280,
+                                    damping: 24,
+                                    delay: index * 0.06,
+                                }}
+                                className="relative flex items-start gap-4 sm:gap-5"
                             >
-                                <Icon size={19} />
-                            </div>
+                                {/* Node with Subtle Pulse Ring When Active */}
+                                <div className="relative z-10 shrink-0">
+                                    {event.pending && (
+                                        <motion.span
+                                            animate={{ scale: [1, 1.38, 1], opacity: [0.45, 0, 0.45] }}
+                                            transition={{
+                                                duration: 2,
+                                                repeat: Infinity,
+                                                ease: "easeInOut",
+                                            }}
+                                            className="absolute inset-0 rounded-2xl bg-[#D97706]"
+                                        />
+                                    )}
 
-                            <div className="flex-1 min-w-0 pt-0.5">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h4 className="text-sm font-semibold text-slate-900">
-                                        {event.title}
-                                    </h4>
-
-                                    <span
-                                        className={`text-[11px] font-medium px-2 py-1 rounded-full ${
-                                            event.failed
-                                                ? "bg-red-50 text-red-600"
-                                                : event.completed
-                                                    ? "bg-emerald-50 text-emerald-700"
-                                                    : "bg-slate-100 text-slate-500"
-                                        }`}
+                                    <motion.div
+                                        whileHover={{ scale: 1.07 }}
+                                        transition={{ type: "spring", stiffness: 360, damping: 20 }}
+                                        className={`relative w-10 h-10 rounded-2xl flex items-center justify-center ${nodeClasses}`}
                                     >
-                                        {event.failed
-                                            ? "Closed"
-                                            : event.completed
-                                                ? "Completed"
-                                                : "Pending"}
-                                    </span>
+                                        <Icon size={18} strokeWidth={2} />
+                                    </motion.div>
                                 </div>
 
-                                <p className="text-sm text-slate-500 leading-5 mt-1">
-                                    {event.description}
-                                </p>
+                                {/* Step Content */}
+                                <div className="flex-1 min-w-0 pt-0.5">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h4 className="text-sm font-semibold text-[#0B1E3D]">
+                                            {event.title}
+                                        </h4>
 
-                                {formatDateTime(event.date) && (
-                                    <p className="flex items-center gap-1.5 text-xs text-slate-400 mt-2">
-                                        <Clock size={13} />
-                                        {formatDateTime(event.date)}
-                                        <span>· Dubai time</span>
+                                        <span
+                                            className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${badgeClasses}`}
+                                        >
+                                            {badgeText}
+                                        </span>
+                                    </div>
+
+                                    <p className="text-sm text-slate-500 leading-relaxed mt-1">
+                                        {event.description}
                                     </p>
-                                )}
-                            </div>
-                        </div>
-                    );
-                })}
+
+                                    {formattedDate && (
+                                        <p className="flex items-center gap-1.5 text-xs text-slate-400 mt-2">
+                                            <Clock size={13} className="text-[#D97706] shrink-0" />
+                                            <span>{formattedDate}</span>
+                                            <span>· Dubai time</span>
+                                        </p>
+                                    )}
+                                </div>
+                            </motion.div>
+                        );
+                    })}
+                </div>
             </div>
-        </div>
+        </motion.div>
     );
 }
 

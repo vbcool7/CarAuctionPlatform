@@ -2,7 +2,7 @@
 import express from 'express';
 import authMiddleware from '../middlewares/authMiddleware.js';
 import {
-    getAllReviews, getReviewById, hideReview, unhideReview, featureReview, unfeatureReview,
+    getAllReviews, getSellerReviews, getReviewById, hideReview, unhideReview, featureReview, unfeatureReview,
     getOrderReview, createReview, updateReview, replyToReview,
     getHomeReviews, getSellerPublicReviews, getMyReceivedReviews, getMyGivenReviews,
 } from '../controllers/reviewController.js';
@@ -12,6 +12,7 @@ const router = express.Router();
 // ================================================= ADMIN
 
 router.get('/get-all-reviews', authMiddleware(['admin']), getAllReviews);
+router.get('/seller-reviews/:sellerId', authMiddleware(['admin']), getSellerReviews);
 router.get('/review-detail/:id', authMiddleware(['admin']), getReviewById);
 router.patch('/review-hide/:id', authMiddleware(['admin']), hideReview);
 router.patch('/review-unhide/:id', authMiddleware(['admin']), unhideReview);

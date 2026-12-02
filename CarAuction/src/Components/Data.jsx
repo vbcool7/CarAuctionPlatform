@@ -1,6 +1,8 @@
 
 import React from 'react';
-import { Radio, TrendingDown, Clock, Trophy, XCircle, MessageSquare, Tag, CreditCard, ShieldCheck } from 'lucide-react';
+import { 
+    Radio, TrendingDown, Clock, Trophy, XCircle, MessageSquare, Tag, CreditCard, ShieldCheck 
+} from 'lucide-react';
 
 export const CATEGORIES = [
     {

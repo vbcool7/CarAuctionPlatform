@@ -670,7 +670,6 @@ export const sellerForgotPass = async (req, res) => {
             return res.status(200).json({
                 success: true,
                 message: "Password reset link sent to your email.",
-                link
             });
         } catch (mailError) {
             console.error("Error in Token/Email Process:", mailError.message);

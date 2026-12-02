@@ -82,6 +82,17 @@ export const useGetVehiclesBySeller = (sellerId, page = 1, limit = 10) => {
     });
 };
 
+export const useGetSellerListingStats = (sellerId) => {
+    return useQuery({
+        queryKey: ['sellerListingStats', sellerId],
+        queryFn: async () => {
+            const res = await API.get(`/admin/seller-listing-stats/${sellerId}`);
+            return res.data;
+        },
+        enabled: !!sellerId
+    });
+};
+
 // get vehicle approval summary
 export const useGetVehicleApprovalSummary = () => {
     return useQuery({

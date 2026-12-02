@@ -1,7 +1,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HiCamera, HiOutlineCog, HiOutlineTruck, HiOutlineBeaker, HiOutlineViewGrid, HiOutlineHeart, HiViewGrid, HiViewList } from "react-icons/hi";
+import {
+  HiCamera, HiOutlineCog, HiOutlineTruck, HiOutlineBeaker, HiOutlineViewGrid, HiOutlineHeart, HiViewGrid, HiViewList,
+  HiOutlineAdjustments, HiX,
+} from "react-icons/hi";
 import { IoCalendarNumberOutline, IoCarSportOutline, IoPeopleOutline, IoTimeOutline } from 'react-icons/io5';
 import AuctionSideFilter from './SharedComponents/AuctionSideFilter';
 import UpcomingAuctionCalender from './UpcomingAuctionCalender';
@@ -11,18 +14,13 @@ import FilterDropdown from './SharedComponents/FilterDropdown';
 import { UseCountdown } from './SharedComponents/UseCountdown';
 import { formatLabel, formatPrice } from '../utils/formatters';
 import { getPaginationRange } from './utils/getPaginationRange';
+import { motion, AnimatePresence } from 'framer-motion';
 
-import { useGetPublicAuctions } from '../hook/useAuction';
+import { useGetPublicAuctions, useGetPublicAuctionStats } from '../hook/useAuction';
 import useAuthStore from '../store/useAuthStore';
 import { useGetWatchlistIds, useToggleWatchlist } from '../hook/useWatchlist';
 import { toast } from 'react-toastify';
-
-const stats = [
-  { label: 'Upcoming Auctions', value: '32', icon: <IoCalendarNumberOutline className="text-blue-600" />, bgColor: 'bg-blue-50' },
-  { label: 'Vehicles', value: '1,256', icon: <IoCarSportOutline className="text-emerald-600" />, bgColor: 'bg-emerald-50' },
-  { label: 'Registered Bidders', value: '845', icon: <IoPeopleOutline className="text-purple-600" />, bgColor: 'bg-purple-50' },
-  { label: 'Auctions Today', value: '28', icon: <IoTimeOutline className="text-orange-600" />, bgColor: 'bg-orange-50' },
-];
+import Pagination from './Pagination';
 
 const tabs = [
   { key: 'all', label: 'All Upcoming' },
@@ -31,6 +29,80 @@ const tabs = [
   { key: 'week', label: 'This Week' },
   { key: 'next', label: 'Next Week' },
 ];
+
+const whyJoinPoints = [
+  'Be the first to bid on newly listed vehicles',
+  'Get alerts when an auction begins',
+  'Set reminders and never miss an auction',
+  'Free to register and participate',
+];
+
+function WhyJoinUpcomingCard({ compactGrid = false }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16, scale: 0.985 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{ type: 'spring', stiffness: 290, damping: 24 }}
+      className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+    >
+      {/* Midnight Navy Header Strip */}
+      <div className="flex items-center justify-between gap-2 bg-[#0B1E3D] px-4 py-3.5 text-white sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <motion.span
+            animate={{ scale: [1, 1.3, 1] }}
+            transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}
+            className="h-2 w-2 shrink-0 rounded-full bg-[#D97706]"
+          />
+          <h4 className="truncate text-sm font-bold tracking-tight sm:text-base">
+            Why Join Upcoming Auctions?
+          </h4>
+        </div>
+      </div>
+
+      {/* Points Body */}
+      <div className="p-4 sm:p-5">
+        <ul
+          className={
+            compactGrid
+              ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3'
+              : 'space-y-2.5'
+          }
+        >
+          {whyJoinPoints.map((item, i) => (
+            <motion.li
+              key={item}
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{
+                type: 'spring',
+                stiffness: 310,
+                damping: 24,
+                delay: i * 0.05,
+              }}
+              whileHover={{ y: -2, x: 2 }}
+              whileTap={{ scale: 0.985 }}
+              className="group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 text-xs leading-relaxed text-slate-600 transition-colors duration-200 hover:border-[#D97706]/50 hover:bg-amber-50/40 sm:text-[13px]"
+            >
+              <motion.span
+                whileHover={{ rotate: 6, scale: 1.08 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0B1E3D] text-[11px] font-extrabold text-amber-400 shadow-2xs transition-colors group-hover:bg-[#D97706] group-hover:text-white"
+              >
+                {String(i + 1).padStart(2, '0')}
+              </motion.span>
+
+              <span className="min-w-0 flex-1 font-medium text-slate-700 transition-colors group-hover:text-[#0B1E3D] break-words">
+                {item}
+              </span>
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+    </motion.div>
+  );
+}
 
 // tabs filter helper
 const getTabRange = (tab) => {
@@ -80,13 +152,7 @@ const AuctionStartsIn = ({ auctionStartDateTime }) => {
   );
 };
 
-// sidebar filter
-const dayRange = (dateStr) => {
-  if (!dateStr) return {};
-  const from = new Date(dateStr); from.setHours(0, 0, 0, 0);
-  const to = new Date(from); to.setDate(to.getDate() + 1);
-  return { from: from.toISOString(), to: to.toISOString() };
-};
+const fmt = (v) => (v == null ? '--' : Number(v).toLocaleString());
 
 function UpcomingAuctions() {
 
@@ -100,6 +166,7 @@ function UpcomingAuctions() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filters, setFilters] = useState({ sortBy: 'starting_soon' });
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   const params = mapFiltersToParams(filters, debouncedSearch);
 
@@ -115,6 +182,7 @@ function UpcomingAuctions() {
 
   const { data: watchlistIds } = useGetWatchlistIds();
   const { mutate: toggleWatchlist, isPending, variables: pendingId } = useToggleWatchlist();
+  const { data: s } = useGetPublicAuctionStats('upcoming');
 
   const upcomingVehicles = data?.data ?? [];
   const totalPages = data?.pagination?.totalPages || 1;
@@ -135,6 +203,14 @@ function UpcomingAuctions() {
 
   if (isLoading) return <p className="p-10 text-center">Loading upcoming auctions....</p>;
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load upcoming auctions</p>;
+
+  const stats = [
+    { label: 'Upcoming Auctions', value: fmt(s?.auctions), icon: <IoCalendarNumberOutline className="text-blue-600" />, bgColor: 'bg-blue-50' },
+    { label: 'Starting Today', value: fmt(s?.startingToday), icon: <IoTimeOutline className="text-orange-600" />, bgColor: 'bg-orange-50' },
+    { label: 'Starting in 7 Days', value: fmt(s?.startingWeek), icon: <IoCarSportOutline className="text-emerald-600" />, bgColor: 'bg-emerald-50' },
+    { label: 'Sellers', value: fmt(s?.sellers), icon: <IoPeopleOutline className="text-purple-600" />, bgColor: 'bg-purple-50' },
+  ];
+  const scheduleTags = ["Schedule", "Today", "Next 7D", "Directory"];
 
   // watchlist handler
   const handleWatchlistClick = (e, vehicle) => {
@@ -159,51 +235,157 @@ function UpcomingAuctions() {
   };
 
   return (
-    <section className='w-full'>
-      <div className='max-w-6xl mx-auto px-4 md:px-5 lg:px-6 py-8'>
+    <section className="w-full overflow-x-clip bg-slate-50/40">
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-5 lg:px-6">
 
         {/* Heading */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-slate-900">Upcoming Auctions</h1>
-          <p className='text-sm text-slate-500'>Explore and bid on vehicles in upcoming auctions.</p>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 290, damping: 24 }}
+          className="mb-6 w-full min-w-0 sm:mb-8"
+        >
+          <motion.div
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 24, delay: 0.05 }}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-blue-200/80 bg-blue-50/90 px-2.5 py-1 text-[10px] font-bold tracking-wider text-blue-700 uppercase shadow-2xs sm:gap-2 sm:px-3 sm:text-[11px]"
+          >
+            <motion.span
+              animate={{ scale: [1, 1.25, 1] }}
+              transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
+              className="h-2 w-2 shrink-0 rounded-full bg-blue-600"
+            />
+            <span className="truncate">Scheduled Catalog</span>
+          </motion.div>
+
+          <div className="mt-2 flex items-center gap-2.5 sm:mt-2.5 sm:gap-3">
+            <motion.span
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 22, delay: 0.08 }}
+              className="h-6 w-1 shrink-0 origin-top rounded-full bg-[#D97706] sm:h-8"
+            />
+
+            <motion.h1
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.1 }}
+              className="min-w-0 truncate text-xl font-extrabold tracking-tight text-[#0B1E3D] sm:text-3xl"
+            >
+              Upcoming Auctions
+            </motion.h1>
+          </div>
+
+          <motion.p
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 280, damping: 26, delay: 0.15 }}
+            className="mt-1 pl-3.5 text-xs leading-relaxed text-slate-500 sm:mt-1.5 sm:pl-4 sm:text-sm md:text-[15px]"
+          >
+            Explore and bid on vehicles in upcoming auctions.
+          </motion.p>
+        </motion.div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {stats.map((stat, index) => (
-            <div
-              key={index}
-              className="group bg-white border-2 border-slate-200 p-5 rounded-2xl flex items-center gap-4 shadow-md hover:shadow-xl hover:border-slate-300 transition-all duration-300"
-            >
-              <div className={`p-3.5 ${stat.bgColor} rounded-xl text-xl transition-transform duration-300 group-hover:scale-110`}>
-                {stat.icon}
-              </div>
-              <div>
-                <p className="text-2xl font-black text-slate-900 tracking-tight">
-                  {stat.value}
-                </p>
-                <p className="text-[11px] uppercase tracking-wider text-slate-600 font-bold mt-0.5">
-                  {stat.label}
-                </p>
-              </div>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          {stats.map((stat, index) => {
+            const tagText = scheduleTags?.[index] || 'Metric';
+            const isScheduled = /upcoming|soon|today|tomorrow|week/i.test(tagText) || index === 0;
+
+            return (
+              <motion.div
+                key={stat.label}
+                initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 300,
+                  damping: 24,
+                  delay: index * 0.06,
+                }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.98 }}
+                className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition-colors duration-200 hover:border-[#D97706]/40 hover:shadow-lg hover:shadow-slate-200/60 sm:p-5"
+              >
+                {/* Top Accent Line on Hover */}
+                <motion.span
+                  initial={{ scaleX: 0 }}
+                  whileHover={{ scaleX: 1 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                  className="pointer-events-none absolute inset-x-0 top-0 h-0.5 origin-left bg-linear-to-r from-[#2563EB] via-[#D97706] to-[#0B1E3D] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                />
+
+                {/* Top Row: Icon + Schedule Tag */}
+                <div className="flex items-center justify-between gap-2">
+                  <motion.div
+                    whileHover={{ rotate: -8, scale: 1.08 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-lg md:text-xl shadow-2xs sm:h-11 sm:w-11 ${stat.bgColor}`}
+                  >
+                    {stat.icon}
+                  </motion.div>
+
+                  <motion.span
+                    whileHover={{ scale: 1.04 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                    className={`inline-flex max-w-[65%] shrink-0 items-center gap-1.5 truncate rounded-full text-[8px] px-2.5 py-1 md:text-[10px] font-bold tracking-wider uppercase ${isScheduled
+                      ? 'border border-blue-200/80 bg-blue-50 text-blue-700'
+                      : 'bg-slate-100 text-slate-600'
+                      }`}
+                  >
+                    {isScheduled && (
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />
+                    )}
+                    <span className="truncate">{tagText}</span>
+                  </motion.span>
+                </div>
+
+                {/* Bottom Row: Value + Label + Subtle Schedule Hint */}
+                <div className="mt-4 min-w-0">
+                  <motion.p
+                    initial={{ opacity: 0, y: 8 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 320,
+                      damping: 22,
+                      delay: index * 0.06 + 0.08,
+                    }}
+                    className="truncate text-2xl font-extrabold tracking-tight text-[#0B1E3D] sm:text-3xl"
+                  >
+                    {stat.value}
+                  </motion.p>
+
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-slate-400">
+                    <span className="truncate">Pre-bidding window</span>
+                    <span className="shrink-0 font-semibold text-slate-600 transition-colors group-hover:text-[#D97706]">
+                      Upcoming
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
 
         {/* Two-column layout */}
-        <div className="flex flex-col md:flex-row gap-6 mt-15">
+        <div className="mt-10 flex flex-col gap-6 md:mt-14 lg:flex-row lg:items-start">
 
           {/* =========================== Left =========================== */}
-          <div className="w-full md:w-[70%] space-y-4">
+          <div className="w-full min-w-0 space-y-4 lg:w-[70%]">
 
             {/* Tabs */}
-            <div className="border-b border-slate-200">
-              <div className="flex gap-6">
+            <div className="overflow-x-auto border-b border-slate-200">
+              <div className="flex min-w-max gap-6">
                 {tabs.map((tab) => (
                   <button
                     key={tab.key}
+                    type="button"
                     onClick={() => setActiveTab(tab.key)}
-                    className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === tab.key
+                    className={`cursor-pointer border-b-2 pb-3 text-sm font-semibold whitespace-nowrap transition-colors ${activeTab === tab.key
                       ? 'border-[#D97706] text-[#D97706]'
                       : 'border-transparent text-slate-500 hover:text-slate-700'
                       }`}
@@ -214,51 +396,86 @@ function UpcomingAuctions() {
               </div>
             </div>
 
-            {/* Search + Sort + View */}
-            <div className="flex flex-col md:flex-row gap-4 justify-between items-center mt-4">
-
-              <div className="relative w-full md:grow">
-                <SearchBar
-                  placeholder="Search by make, model, year or listing ID..."
-                  value={search}
-                  onChange={(value) => setSearch(value)}
-                />
+            {/* Search + Sort + Mobile Filter Btn + Desktop View Toggle */}
+            <div className="mt-4 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="relative w-full min-w-0 sm:flex-1">
+                {SearchBar && (
+                  <SearchBar
+                    placeholder="Search by make, model, year or listing ID..."
+                    value={search}
+                    onChange={(value) => setSearch(value)}
+                  />
+                )}
               </div>
 
-              <div className="flex items-center gap-2 w-full md:w-auto">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
                 {filterConfig.map(({ label, key, options }) => (
-                  <div key={key} className="w-full sm:w-auto">
-                    <FilterDropdown
-                      label={label}
-                      options={options}
-                      value={filters[key]}
-                      onChange={(value) => updateFilter(key, value)}
-                    />
+                  <div key={key} className="min-w-0 flex-1 sm:flex-initial">
+                    {FilterDropdown && (
+                      <FilterDropdown
+                        label={label}
+                        options={options}
+                        value={filters[key]}
+                        onChange={(value) => updateFilter(key, value)}
+                      />
+                    )}
                   </div>
                 ))}
 
-                <div className="flex border border-slate-200 rounded-lg overflow-hidden">
-                  <button
+                {/* Mobile & Tablet Filter Button */}
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                  onClick={() => setMobileFilterOpen(true)}
+                  className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-[#0B1E3D] shadow-2xs transition-colors hover:border-[#D97706] hover:bg-amber-50/60 hover:text-[#D97706] lg:hidden"
+                >
+                  <HiOutlineAdjustments size={18} className="text-[#D97706]" />
+                  <span>Filters</span>
+                </motion.button>
+
+                {/* View Toggle — hidden on mobile, visible from md up */}
+                <div className="hidden h-11 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs md:flex">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.94 }}
                     onClick={() => setView('grid')}
-                    className={`px-3 py-2.5 ${view === 'grid' ? 'bg-slate-100 text-[#D97706]' : 'text-slate-500'}`}
+                    aria-label="Grid view"
+                    className={`cursor-pointer px-3 py-2 transition-colors ${view === 'grid'
+                      ? 'bg-amber-50 text-[#D97706]'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+                      }`}
                   >
                     <HiViewGrid size={20} />
-                  </button>
-                  <button
+                  </motion.button>
+
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.94 }}
                     onClick={() => setView('list')}
-                    className={`px-3 py-2.5 border-l border-slate-200 ${view === 'list' ? 'bg-slate-100 text-[#D97706]' : 'text-slate-500'}`}
+                    aria-label="List view"
+                    className={`cursor-pointer border-l border-slate-200 px-3 py-2 transition-colors ${view === 'list'
+                      ? 'bg-amber-50 text-[#D97706]'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+                      }`}
                   >
                     <HiViewList size={20} />
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             </div>
 
-            {/* list */}
-            <div className="space-y-4 mt-2">
+            {/* List / Grid */}
+            <div className="mt-2 space-y-4">
               {upcomingVehicles.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 px-6 border border-slate-200 rounded-2xl bg-white">
-                  <div className="w-14 h-14 rounded-full bg-amber-50 flex items-center justify-center mb-4">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+                  className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-2xs"
+                >
+                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50">
                     <HiOutlineTruck className="text-[#D97706]" size={28} />
                   </div>
 
@@ -266,234 +483,285 @@ function UpcomingAuctions() {
                     No Upcoming Auctions Found
                   </h3>
 
-                  <p className="text-sm text-slate-500 text-center mt-1">
+                  <p className="mt-1 text-sm text-slate-500">
                     There are currently no upcoming auctions available.
                   </p>
-                </div>
+                </motion.div>
               ) : (
-                upcomingVehicles.map((vehicle, index) => {
+                <div
+                  className={view === 'grid' ? 'grid grid-cols-1 gap-4 md:grid-cols-2' : 'space-y-4'}>
 
-                  const isWatchlisted = !!watchlistIds?.has(vehicle._id);
-                  const isToggling = isPending && pendingId === vehicle._id;
+                  {upcomingVehicles.map((vehicle, index) => {
+                    const isWatchlisted = !!watchlistIds?.has(vehicle._id);
+                    const isToggling = isPending && pendingId === vehicle._id;
+                    const isGrid = view === 'grid';
 
-                  return (
-                    <div
-                      key={vehicle._id || index}
-                      className="flex flex-col md:flex-row gap-4 p-3 border border-slate-200 rounded-2xl bg-white w-full transition-all duration-300 hover:shadow-xl hover:border-slate-300">
+                    return (
+                      <motion.div
+                        key={vehicle._id || index}
+                        initial={{ opacity: 0, y: 14 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 'some' }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 290,
+                          damping: 24,
+                          delay: Math.min(index * 0.04, 0.2),
+                        }}
+                        whileHover={{ y: -3 }}
+                        className={`flex w-full min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs transition-all duration-300 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-200/60 ${isGrid ? 'flex-col' : 'flex-col md:flex-row'
+                          }`}
+                      >
+                        {/* Image Section */}
+                        <div
+                          className={`group relative shrink-0 overflow-hidden rounded-xl bg-slate-100 ${isGrid
+                            ? 'h-48 w-full'
+                            : 'h-52 w-full sm:h-56 md:h-48 md:w-64 lg:h-52 lg:w-72'
+                            }`}
+                        >
+                          <img
+                            src={vehicle.image}
+                            alt={`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
 
-                      <div className="relative w-full sm:w-72 h-55 rounded-xl overflow-hidden shrink-0 group">
-                        <img
-                          src={vehicle.image}
-                          alt={`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-
-                        {/* Upcoming Badge */}
-                        <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-[#2563EB] text-white text-[10px] font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white"></span>
-                          Upcoming
-                        </div>
-
-                        <div className="absolute bottom-3 right-3 bg-black/50 backdrop-blur-md text-white text-[10px] font-medium flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10">
-                          <HiCamera size={14} /> {vehicle.imageCount ?? 0} Photos
-                        </div>
-                      </div>
-
-                      {/* Details Section */}
-                      <div className="flex flex-col justify-between grow min-w-0">
-                        <div>
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="text-[#D97706] text-[9px] font-extrabold uppercase tracking-widest">Upcoming Auction</span>
-                            <span className="text-[10px] font-medium text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">{vehicle.listingId || 'NA'}</span>
+                          {/* Upcoming Badge */}
+                          <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-[#2563EB] px-2.5 py-1 text-[10px] font-semibold tracking-wider text-white uppercase shadow-md">
+                            <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                            Upcoming
                           </div>
 
-                          <h3 className="text-lg font-bold text-[#0F172A] leading-tight truncate">{`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}</h3>
+                          {/* Photo Count */}
+                          <div className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md">
+                            <HiCamera size={14} /> {vehicle.imageCount ?? 0} Photos
+                          </div>
+                        </div>
 
-                          {/* Compact Specs */}
-                          <div className="flex items-center gap-2 mt-2 text-[11px] text-slate-600 flex-wrap">
-                            {[
-                              { icon: HiOutlineCog, val: formatLabel(vehicle.transmission) },
-                              { icon: HiOutlineTruck, val: formatLabel(vehicle.bodyType) },
-                              { icon: HiOutlineBeaker, val: formatLabel(vehicle.fuelType) },
-                              { icon: HiOutlineViewGrid, val: formatLabel(vehicle.drivetrain) }
-                            ].map((spec, i) => (
-                              <div key={i} className="flex items-center gap-1 bg-slate-50 px-2 py-1 rounded border border-slate-100">
-                                <spec.icon className="text-[#D97706]" size={12} /> {spec.val}
+                        {/* Details Section */}
+                        <div className="flex min-w-0 flex-1 flex-col justify-between">
+                          <div className="min-w-0">
+                            <div className="mb-1 flex items-center justify-between gap-2">
+                              <span className="text-[9px] font-extrabold tracking-widest text-[#D97706] uppercase">
+                                Upcoming Auction
+                              </span>
+                              <span className="shrink-0 rounded border border-slate-100 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+                                {vehicle.listingId || 'NA'}
+                              </span>
+                            </div>
+
+                            <h3 className="truncate text-base font-bold leading-tight text-[#0F172A] sm:text-lg">
+                              {`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
+                            </h3>
+
+                            {/* Compact Specs */}
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                              {[
+                                { icon: HiOutlineCog, val: formatLabel(vehicle.transmission) },
+                                { icon: HiOutlineTruck, val: formatLabel(vehicle.bodyType) },
+                                { icon: HiOutlineBeaker, val: formatLabel(vehicle.fuelType) },
+                                { icon: HiOutlineViewGrid, val: formatLabel(vehicle.drivetrain) },
+                              ].map((spec, i) => {
+                                const SpecIcon = spec.icon;
+                                return (
+                                  <div
+                                    key={i}
+                                    className="flex min-w-0 items-center gap-1 rounded-md border border-slate-100 bg-slate-50 px-2 py-1"
+                                  >
+                                    <SpecIcon className="shrink-0 text-[#D97706]" size={12} />
+                                    <span className="truncate">{spec.val}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Footer */}
+                          <div className="mt-3 border-t border-slate-100 pt-3">
+                            <div className="mb-3 grid grid-cols-3 gap-x-3 gap-y-2">
+                              {/* Location */}
+                              <div className="min-w-0">
+                                <p className="text-[9px] font-semibold text-slate-400 uppercase">
+                                  Location
+                                </p>
+                                <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-800 sm:text-xs">
+                                  {formatLabel(vehicle.emirate)}
+                                </p>
                               </div>
-                            ))}
+
+                              {/* Price */}
+                              <div className="min-w-0">
+                                <p className="truncate text-[9px] font-semibold tracking-wider text-slate-400 uppercase sm:text-[10px]">
+                                  {vehicle.priceType === 'fixed_price'
+                                    ? 'Buy Now Price'
+                                    : 'Starting Bid'}
+                                </p>
+
+                                <p className="mt-0.5 truncate text-sm font-bold text-[#0F172A] sm:text-base">
+                                  {formatPrice(
+                                    vehicle.priceType === 'fixed_price'
+                                      ? vehicle.buyNowPrice
+                                      : vehicle.startingBidPrice
+                                  )}
+                                </p>
+                              </div>
+
+                              {/* Starts In */}
+                              <div className="min-w-0">
+                                <p className="text-[9px] font-semibold text-slate-400 uppercase">
+                                  Starts In
+                                </p>
+                                <div className="mt-0.5">
+                                  {AuctionStartsIn && (
+                                    <AuctionStartsIn
+                                      auctionStartDateTime={vehicle.auctionStartDateTime}
+                                    />
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="mt-3 flex items-center gap-2">
+                              <motion.button
+                                type="button"
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.96 }}
+                                transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                                onClick={() =>
+                                  navigate(`/upcoming-auction-detail/${vehicle._id}`)
+                                }
+                                className="flex-1 cursor-pointer rounded-xl bg-[#0B1E3D] px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white shadow-md transition-colors hover:bg-[#1e3a6a] hover:shadow-lg sm:flex-initial"
+                              >
+                                View Details
+                              </motion.button>
+
+                              <motion.button
+                                type="button"
+                                whileHover={{ scale: 1.06 }}
+                                whileTap={{ scale: 0.92 }}
+                                transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                                onClick={(e) => handleWatchlistClick(e, vehicle)}
+                                disabled={isToggling}
+                                aria-label="Toggle watchlist"
+                                className={`cursor-pointer rounded-xl border p-2.5 transition-colors disabled:opacity-50 ${isWatchlisted
+                                  ? 'border-rose-200 bg-rose-50 text-rose-500 hover:bg-rose-100'
+                                  : 'border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:text-rose-500'
+                                  }`}
+                              >
+                                <HiOutlineHeart
+                                  size={18}
+                                  className={isWatchlisted ? 'fill-current' : ''}
+                                />
+                              </motion.button>
+                            </div>
                           </div>
                         </div>
-
-                        {/* Footer */}
-                        <div className="mt-3 pt-3 border-t border-slate-100">
-                          <div className="grid grid-cols-3 gap-x-4 gap-y-2 mb-3">
-
-                            {/* Location */}
-                            <div>
-                              <p className="text-[9px] text-slate-400 uppercase font-semibold">
-                                Location
-                              </p>
-                              <p className="text-[11px] text-slate-800 font-semibold mt-0.5">
-                                {formatLabel(vehicle.emirate)}
-                              </p>
-                            </div>
-
-                            {/* Price */}
-                            <div className="">
-                              <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                                {vehicle.priceType === 'fixed_price'
-                                  ? 'Buy Now Price'
-                                  : 'Starting Bid'}
-                              </p>
-
-                              <p className="font-bold text-[#0F172A] text-md mt-0.5">
-                                {formatPrice(
-                                  vehicle.priceType === 'fixed_price'
-                                    ? vehicle.buyNowPrice
-                                    : vehicle.startingBidPrice
-                                )}
-                              </p>
-                            </div>
-
-                            {/* Start In */}
-                            <div>
-                              <p className="text-[9px] text-slate-400 uppercase font-semibold">
-                                StartIn:
-                              </p>
-                              <AuctionStartsIn auctionStartDateTime={vehicle.auctionStartDateTime}
-                              />
-                            </div>
-                          </div>
-
-                          <div className="flex gap-2 mt-3">
-                            <button
-                              onClick={() => navigate(`/upcoming-auction-detail/${vehicle._id}`)}
-                              className="bg-[#0B1E3D] text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition-all hover:bg-[#1e3a6a] active:scale-95 shadow-md hover:shadow-lg">
-                              View Details
-                            </button>
-
-                            <button
-                              onClick={(e) => handleWatchlistClick(e, vehicle)}
-                              disabled={isToggling}
-                              className={`p-2 border rounded-xl transition-colors 
-                                ${isWatchlisted
-                                  ? "bg-rose-50 text-rose-500 border-rose-200 hover:bg-rose-100"
-                                  : "border-slate-200 text-slate-400 hover:text-rose-500 hover:border-rose-300"
-                                }`}
-                            >
-                              <HiOutlineHeart
-                                size={18}
-                                className={isWatchlisted ? "fill-current" : ""}
-                              />
-                            </button>
-
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })
+                      </motion.div>
+                    );
+                  })}
+                </div>
               )}
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-between gap-4 px-6 py-4 border-t border-slate-200 bg-white">
-
-                  {/* Page Info */}
-                  <p className="hidden sm:block text-xs text-slate-500">
-                    Page <span className="font-semibold text-[#0B1E3D]">{page}</span> of{" "}
-                    <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
-                  </p>
-
-                  {/* Pagination */}
-                  <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-
-                    {/* Previous */}
-                    <button
-                      type="button"
-                      onClick={() => setPage((p) => p - 1)}
-                      disabled={page === 1}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                    >
-                      Previous
-                    </button>
-
-                    {/* Page Numbers */}
-                    {getPaginationRange(page, totalPages).map((num, idx) =>
-                      num === "..." ? (
-                        <span
-                          key={`dot-${idx}`}
-                          className="px-2 py-1.5 text-xs font-medium text-slate-400"
-                        >
-                          ...
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          key={num}
-                          onClick={() => setPage(num)}
-                          className={`min-w-8 h-8 px-2 rounded-lg text-xs font-semibold border transition-all
-                                                              ${page === num
-                              ? "bg-[#D97706] text-white border-[#D97706] shadow-sm"
-                              : "bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-[#D97706] hover:border-amber-200"
-                            }`}
-                        >
-                          {num}
-                        </button>
-                      )
-                    )}
-
-                    {/* Next */}
-                    <button
-                      type="button"
-                      onClick={() => setPage((p) => p + 1)}
-                      disabled={page === totalPages}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                    >
-                      Next
-                    </button>
-
-                  </div>
-                </div>
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  setPage={setPage}
+                />
               )}
             </div>
           </div>
 
-          {/* =========================== Right =========================== */}
-          <div className="w-full md:w-[30%] space-y-4">
-
-            {/* auction filter */}
-            <AuctionSideFilter variant="upcoming" onApply={setSidebarFilters} />
-
-            {/* upcoming auction calender */}
-            <UpcomingAuctionCalender />
-
-            {/* ── Why Join ── */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-              <h4 className="text-sm font-bold text-slate-900 mb-3">Why Join Upcoming Auctions?</h4>
-              <ul className="space-y-2.5">
-                {[
-                  'Be the first to bid on newly listed vehicles',
-                  'Get alerts when an auction begins',
-                  'Set reminders and never miss an auction',
-                  'Free to register and participate',
-                ].map((item, i) => (
-                  <li
-                    key={i}
-                    className="flex items-start gap-2 text-[12px] text-slate-600">
-                    <span className="text-[#D97706] mt-0.5">✓</span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
+          {/* =========================== Mobile / Tablet Calendar + Why Join =========================== */}
+          <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:hidden">
+            {UpcomingAuctionCalender && (
+              <div className="min-w-0">
+                <UpcomingAuctionCalender />
+              </div>
+            )}
+            <div className="min-w-0">
+              <WhyJoinUpcomingCard compactGrid={false} />
             </div>
+          </div>
+
+          {/* =========================== Right (Desktop Sidebar) =========================== */}
+          <div className="hidden w-full min-w-0 space-y-4 lg:block lg:w-[30%]">
+            {/* Auction Filter */}
+            {AuctionSideFilter && (
+              <AuctionSideFilter variant="upcoming" onApply={setSidebarFilters} />
+            )}
+
+            {/* Upcoming Auction Calendar */}
+            {UpcomingAuctionCalender && <UpcomingAuctionCalender />}
+
+            {/* Why Join */}
+            <WhyJoinUpcomingCard />
           </div>
         </div>
       </div>
 
-      <AuctionBottomFeaturesBar />
+      {/* =========================== Mobile / Tablet Filter Drawer =========================== */}
+      <AnimatePresence>
+        {mobileFilterOpen && (
+          <div className="fixed inset-0 z-50 flex justify-end lg:hidden">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileFilterOpen(false)}
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+            />
+
+            {/* Drawer Panel */}
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 340, damping: 30 }}
+              className="relative z-10 flex h-full w-full max-w-sm flex-col bg-slate-50 shadow-2xl"
+            >
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
+                <div className="flex items-center gap-2">
+                  <HiOutlineAdjustments size={20} className="text-[#D97706]" />
+                  <h2 className="text-base font-bold text-[#0B1E3D]">
+                    Filter Upcoming Auctions
+                  </h2>
+                </div>
+
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => setMobileFilterOpen(false)}
+                  aria-label="Close filters"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                >
+                  <HiX size={18} />
+                </motion.button>
+              </div>
+
+              {/* Drawer Body */}
+              <div className="flex-1 overflow-y-auto p-4">
+                {AuctionSideFilter && (
+                  <AuctionSideFilter
+                    variant="upcoming"
+                    onApply={(appliedFilters) => {
+                      setSidebarFilters(appliedFilters);
+                      setMobileFilterOpen(false);
+                    }}
+                  />
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {AuctionBottomFeaturesBar && <AuctionBottomFeaturesBar />}
     </section>
-  )
+  );
 }
 
 export default UpcomingAuctions;

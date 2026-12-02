@@ -1,9 +1,10 @@
 
-import React from 'react';
-import { ChevronRight, Eye, Copy, User, ChevronLeft, Phone, Mail, CarFront, CalendarDays, Fingerprint, Gavel, CircleDollarSign, Tag, Clock3 } from 'lucide-react';
+import React, { useState } from 'react';
+import { 
+    ChevronRight, Eye, Copy, User, ChevronLeft, Phone, Mail, CarFront, CalendarDays, Fingerprint, Gavel, CircleDollarSign, Tag, Clock3 
+} from 'lucide-react';
 import { useGetBidDetail } from '../../hooks/useBid';
 import { formatDateTime, formatPrice, formatLabel } from '../utils/formatter';
-import { useState } from 'react';
 
 const getBidderDisplay = (bidderType, bidder) => ({
     name:

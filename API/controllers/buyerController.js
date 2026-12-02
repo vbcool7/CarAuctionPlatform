@@ -301,7 +301,6 @@ export const buyerForgotPass = async (req, res) => {
             return res.status(200).json({
                 success: true,
                 message: "Password reset link sent to your email.",
-                link
             });
         } catch (mailError) {
             console.error("Error in Token/Email Process:", mailError.message);
@@ -574,40 +573,40 @@ export const reuploadBuyerDocs = async (req, res) => {
 export const buyerChangePassword = async (req, res) => {
     try {
         const { currentPassword, newPassword, confirmPassword } = req.body;
- 
+
         const allStrings = [currentPassword, newPassword, confirmPassword]
             .every((v) => typeof v === 'string' && v.length > 0);
- 
+
         if (!allStrings) {
             return res.status(400).json({
                 success: false,
                 message: "All fields are required"
             });
         }
- 
+
         if (newPassword !== confirmPassword) {
             return res.status(400).json({
                 success: false,
                 message: "New password and confirm password do not match"
             });
         }
- 
+
         if (newPassword === currentPassword) {
             return res.status(400).json({
                 success: false,
                 message: "New password must be different from current password"
             });
         }
- 
+
         const buyer = await Buyer.findById(req.user.id).select('+password');
- 
+
         if (!buyer) {
             return res.status(404).json({
                 success: false,
                 message: "Buyer not found"
             });
         }
- 
+
         const isMatch = await bcrypt.compare(currentPassword, buyer.password);
         if (!isMatch) {
             return res.status(400).json({
@@ -615,16 +614,16 @@ export const buyerChangePassword = async (req, res) => {
                 message: "Current password is incorrect"
             });
         }
- 
+
         const hashedPassword = await bcrypt.hash(newPassword, 10);
- 
+
         await Buyer.updateOne({ _id: buyer._id }, { $set: { password: hashedPassword } });
- 
+
         return res.status(200).json({
             success: true,
             message: "Password changed successfully"
         });
- 
+
     } catch (err) {
         console.error("Buyer change password error:", err);
         return res.status(500).json({
@@ -633,12 +632,12 @@ export const buyerChangePassword = async (req, res) => {
         });
     }
 };
- 
-// update profile (buyer) - sirf phone + profile photo
+
+// update profile (buyer) - only phone + profile photo
 export const updateBuyerProfile = async (req, res) => {
 
     const hasUpload = !!req.files?.['profileImage']?.length;
- 
+
     const discardUpload = async () => {
         if (!hasUpload) return;
         try {
@@ -647,12 +646,12 @@ export const updateBuyerProfile = async (req, res) => {
             console.error("Profile upload cleanup failed:", cleanupErr);
         }
     };
- 
+
     try {
         const newImageUrl = req.files?.['profileImage']?.[0]?.path;
- 
+
         const buyer = await Buyer.findById(req.user.id).select('mobile profileImageUrl');
- 
+
         if (!buyer) {
             await discardUpload();
             return res.status(404).json({
@@ -660,12 +659,12 @@ export const updateBuyerProfile = async (req, res) => {
                 message: "Buyer not found"
             });
         }
- 
+
         const updates = {};
- 
+
         if (req.body.mobile !== undefined) {
             const mobile = String(req.body.mobile).trim();
- 
+
             if (mobile !== buyer.mobile) {
                 if (!/^\d{10}$/.test(mobile)) {
                     await discardUpload();
@@ -674,7 +673,7 @@ export const updateBuyerProfile = async (req, res) => {
                         message: "Mobile number must be 10 digits"
                     });
                 }
- 
+
                 const taken = await Buyer.exists({ mobile, _id: { $ne: buyer._id } });
                 if (taken) {
                     await discardUpload();
@@ -683,16 +682,16 @@ export const updateBuyerProfile = async (req, res) => {
                         message: "This mobile number is already registered"
                     });
                 }
- 
+
                 updates.mobile = mobile;
-                updates.isMobileVerified = false;  
+                updates.isMobileVerified = false;
             }
         }
- 
+
         if (newImageUrl) {
             updates.profileImageUrl = newImageUrl;
         }
- 
+
         if (Object.keys(updates).length === 0) {
             await discardUpload();
             return res.status(400).json({
@@ -700,13 +699,13 @@ export const updateBuyerProfile = async (req, res) => {
                 message: "No changes to save"
             });
         }
- 
+
         const updated = await Buyer.findByIdAndUpdate(
             buyer._id,
             { $set: updates },
             { new: true }
         ).select('-password');
- 
+
         if (newImageUrl && buyer.profileImageUrl) {
             try {
                 await deleteOldFileFromCloudinary(buyer.profileImageUrl);
@@ -714,23 +713,23 @@ export const updateBuyerProfile = async (req, res) => {
                 console.error("Old profile photo delete failed (non-fatal):", delErr);
             }
         }
- 
+
         return res.status(200).json({
             success: true,
             message: "Profile updated successfully",
             data: updated
         });
- 
+
     } catch (err) {
         await discardUpload();
- 
+
         if (err.code === 11000) {
             return res.status(409).json({
                 success: false,
                 message: "This mobile number is already registered"
             });
         }
- 
+
         console.error("Update buyer profile error:", err);
         return res.status(500).json({
             success: false,
@@ -748,7 +747,7 @@ export const getBuyerDashboardStats = async (req, res) => {
             Bid.countDocuments({
                 bidderId: buyerId,
                 bidderType: 'Buyer',
-                status: { $in: ['active', 'outbid', 'won'] },
+                status: { $ne: 'archived' },
             }),
 
             Watchlist.findOne({

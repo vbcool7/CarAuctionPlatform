@@ -42,6 +42,7 @@ const buttonItem = {
 };
 
 function Hero() {
+
   const navigate = useNavigate();
   const { user, token } = useAuthStore();
 
@@ -148,11 +149,9 @@ function Hero() {
                   navigate('/seller-registration');
                   return;
                 }
-
                 navigate('/seller-dashboard');
               }}
-              className="border border-white/30 bg-white/10 backdrop-blur-md text-white px-6 md:px-10 py-3 md:py-4 rounded-full font-semibold hover:bg-white hover:text-[#0F172A] transition-colors duration-300 cursor-pointer"
-            >
+              className="border border-white/30 bg-white/10 backdrop-blur-md text-white px-6 md:px-10 py-3 md:py-4 rounded-full font-semibold hover:bg-white hover:text-[#0F172A] transition-colors duration-300 cursor-pointer">
               Sell Your Car
             </motion.button>
           )}

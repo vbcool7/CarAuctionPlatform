@@ -32,8 +32,8 @@ export const useGetAllBuyers = (page = 1, limit = 10, filters = {}) => {
         queryFn: async () => {
             const params = new URLSearchParams({ page, limit });
 
-            if(filters.search) params.append('search', filters.search);
-            if(filters.isEmailVerified !== undefined) params.append('isEmailVerified', filters.isEmailVerified);
+            if (filters.search) params.append('search', filters.search);
+            if (filters.isEmailVerified !== undefined) params.append('isEmailVerified', filters.isEmailVerified);
             if (filters.accountStatus) params.append('accountStatus', filters.accountStatus);
             if (filters.status) params.append('status', filters.status);
             if (filters.startDate) params.append('startDate', filters.startDate);
@@ -129,10 +129,22 @@ export const useReactivateBuyer = () => {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['buyers'] });
-            queryClient.invalidateQueries({ queryKey: ['buyerStats'] }); 
+            queryClient.invalidateQueries({ queryKey: ['buyerStats'] });
         },
         onError: (err) => {
             console.error('Reactivate buyer failed:', err);
         },
+    });
+};
+
+// buyeractivity stats
+export const useGetBuyerActivityStats = (buyerId) => {
+    return useQuery({
+        queryKey: ['buyerActivityStats', buyerId],
+        queryFn: async () => {
+            const res = await API.get(`/admin/buyer-activity-stats/${buyerId}`);
+            return res.data;
+        },
+        enabled: !!buyerId
     });
 };

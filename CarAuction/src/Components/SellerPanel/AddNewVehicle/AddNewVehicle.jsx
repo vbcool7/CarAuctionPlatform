@@ -1,10 +1,63 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Car, CarFront, Check, CheckCircle2, ClipboardCheck, Gauge, ImagePlus, Images, Info, LockKeyhole, Mail, MapPin, Pencil, Settings, ShieldCheck, SlidersHorizontal, Tag, Upload, X, FileText, Loader2 } from 'lucide-react';
-import { toast } from 'react-toastify';
+import {
+    ArrowLeft, ArrowRight, CarFront, Check, CheckCircle2, ClipboardCheck, Gauge, ImagePlus, Images, Info,
+    LockKeyhole, Mail, MapPin, Pencil, Settings, ShieldCheck, SlidersHorizontal, Tag, Upload, X, FileText, Loader2
+} from 'lucide-react';
 import confetti from 'canvas-confetti';
 import FormInputFields from '../../SellerRegistration/FormInputFields';
+import { toast } from 'react-toastify';
+import { makeLabel } from '../../../utils/makeLabels';
+
 import { useAddVehicle, useDecodeVin } from '../../../hook/useVehicle';
+import { formatDateTime, formatLabel, formatPrice } from '../../../utils/formatters';
+
+// not included in motorcycle 
+const MOTORCYCLE_SKIP = [
+    'drivetrain', 'interiorColor', 'interiorCondition', 'doors', 'seats',
+    'seatMaterial', 'sunroof', 'acHeater', 'audioSystem', 'navigation',
+    'powerWindows', 'powerLocks', 'petFriendly', 'smokeOdor', 'glassCondition',
+];
+
+const CAR_MAKES = [
+    { label: "Toyota", value: "toyota" },
+    { label: "Nissan", value: "nissan" },
+    { label: "Honda", value: "honda" },
+    { label: "Mercedes-Benz", value: "mercedes" },
+    { label: "BMW", value: "bmw" },
+    { label: "Land Rover", value: "land_rover" },
+    { label: "Lexus", value: "lexus" },
+    { label: "Mitsubishi", value: "mitsubishi" },
+    { label: "Hyundai", value: "hyundai" },
+    { label: "Kia", value: "kia" },
+    { label: "Audi", value: "audi" },
+    { label: "Ford", value: "ford" },
+    { label: "Chevrolet", value: "chevrolet" },
+    { label: "Porsche", value: "porsche" },
+    { label: "Volkswagen", value: "volkswagen" },
+    { label: "GMC", value: "gmc" },
+    { label: "Jeep", value: "jeep" },
+    { label: "Mazda", value: "mazda" },
+    { label: "Tesla", value: "tesla" },
+    { label: "Ferrari", value: "ferrari" },
+    { label: "Lamborghini", value: "lamborghini" },
+    { label: "Bentley", value: "bentley" },
+    { label: "Other", value: "other" },
+];
+
+const BIKE_MAKES = [
+    { label: "Harley-Davidson", value: "harley_davidson" },
+    { label: "Ducati", value: "ducati" },
+    { label: "Yamaha", value: "yamaha" },
+    { label: "Kawasaki", value: "kawasaki" },
+    { label: "Suzuki", value: "suzuki" },
+    { label: "KTM", value: "ktm" },
+    { label: "Triumph", value: "triumph" },
+    { label: "Royal Enfield", value: "royal_enfield" },
+    { label: "Honda", value: "honda" },
+    { label: "BMW", value: "bmw" },
+    { label: "Other", value: "other" },
+];
 
 const steps = [
     { label: "Vehicle Details", },
@@ -92,6 +145,9 @@ function AddNewVehicle({ setCurrentPage }) {
         autoRelist: false,
     });
 
+    const isBike = formData.vehicleType === 'motorcycle';
+    const makeOptions = isBike ? BIKE_MAKES : CAR_MAKES;
+
     // stepper
     useEffect(() => {
         const element = stepRefs.current[currentStep - 1];
@@ -108,6 +164,23 @@ function AddNewVehicle({ setCurrentPage }) {
     const handleChange = (e) => {
         const { name, value } = e.target;
 
+        if (name === 'vehicleType') {
+            const bike = value === 'motorcycle';
+            const allowed = (bike ? BIKE_MAKES : CAR_MAKES).map((m) => m.value);
+
+            setFormData((prev) => {
+                const next = {
+                    ...prev,
+                    vehicleType: value,
+                    make: allowed.includes(prev.make) ? prev.make : '',
+                    bodyType: bike ? 'motorcycle' : (prev.bodyType === 'motorcycle' ? '' : prev.bodyType),
+                };
+                if (bike) MOTORCYCLE_SKIP.forEach((f) => { next[f] = ''; });
+                return next;
+            });
+            return;
+        }
+
         if (name === 'priceType') {
             setFormData((prev) => ({
                 ...prev,
@@ -121,27 +194,6 @@ function AddNewVehicle({ setCurrentPage }) {
 
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
-
-    const makeOptions = [
-        { label: "Toyota", value: "toyota" },
-        { label: "Nissan", value: "nissan" },
-        { label: "Honda", value: "honda" },
-        { label: "Mercedes-Benz", value: "mercedes" },
-        { label: "BMW", value: "bmw" },
-        { label: "Land Rover", value: "land_rover" },
-        { label: "Lexus", value: "lexus" },
-        { label: "Mitsubishi", value: "mitsubishi" },
-        { label: "Hyundai", value: "hyundai" },
-        { label: "Kia", value: "kia" },
-        { label: "Audi", value: "audi" },
-        { label: "Ford", value: "ford" },
-        { label: "Chevrolet", value: "chevrolet" },
-        { label: "Porsche", value: "porsche" },
-        { label: "Volkswagen", value: "volkswagen" },
-        { label: "GMC", value: "gmc" },
-        { label: "Jeep", value: "jeep" },
-        { label: "Other", value: "other" },
-    ];
 
     // images handler
     const handleFileSelect = (e) => {
@@ -297,9 +349,9 @@ function AddNewVehicle({ setCurrentPage }) {
                     formData.mileage &&
                     formData.transmission &&
                     formData.fuelType &&
-                    formData.drivetrain &&
+                    (isBike || formData.drivetrain) &&
                     formData.exteriorColor &&
-                    formData.interiorColor &&
+                    (isBike || formData.interiorColor) &&
                     formData.vehicleDescription &&
                     formData.emirate &&
                     formData.city &&
@@ -310,14 +362,14 @@ function AddNewVehicle({ setCurrentPage }) {
                 return (
                     formData.overallCondition &&
                     formData.mechanicalCondition &&
-                    formData.interiorCondition &&
+                    (isBike || formData.interiorCondition) &&
                     formData.exteriorCondition &&
-                    formData.doors &&
-                    formData.seats &&
+                    (isBike || formData.doors) &&
+                    (isBike || formData.seats) &&
                     formData.engineSize
                 );
             case 3:
-                return images.length > 0; // at least 1 image, matches backend rule
+                return images.length > 0;
             case 4:
                 return true; // documents optional
             case 5:
@@ -439,7 +491,7 @@ function AddNewVehicle({ setCurrentPage }) {
                         </div>
                         <div className="flex justify-between">
                             <span className="text-slate-500">Mileage</span>
-                            <span className="text-[#0B1E3D] font-medium">{formData.mileage} miles</span>
+                            <span className="text-[#0B1E3D] font-medium">{formData.mileage} km</span>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-slate-500">Fuel Type</span>
@@ -449,18 +501,26 @@ function AddNewVehicle({ setCurrentPage }) {
                             <span className="text-slate-500">Transmission</span>
                             <span className="text-[#0B1E3D] font-medium">{formData.transmission}</span>
                         </div>
-                        <div className="flex justify-between">
-                            <span className="text-slate-500">Drivetrain</span>
-                            <span className="text-[#0B1E3D] font-medium">{formData.drivetrain}</span>
-                        </div>
+
+                        {!isBike && (
+                            <div className="flex justify-between">
+                                <span className="text-slate-500">Drivetrain</span>
+                                <span className="text-[#0B1E3D] font-medium">{formData.drivetrain}</span>
+                            </div>
+                        )}
+
                         <div className="flex justify-between">
                             <span className="text-slate-500">Exterior Color</span>
                             <span className="text-[#0B1E3D] font-medium">{formData.exteriorColor || "---"}</span>
                         </div>
-                        <div className="flex justify-between">
-                            <span className="text-slate-500">Interior Color</span>
-                            <span className="text-[#0B1E3D] font-medium">{formData.interiorColor || "---"}</span>
-                        </div>
+
+                        {!isBike && (
+                            <div className="flex justify-between">
+                                <span className="text-slate-500">Interior Color</span>
+                                <span className="text-[#0B1E3D] font-medium">{formData.interiorColor || "---"}</span>
+                            </div>
+                        )}
+
                         <div className="flex justify-between">
                             <span className="text-slate-500">Location</span>
                             <span className="text-[#0B1E3D] font-medium">{formData.city}, {formData.emirate}</span>
@@ -490,7 +550,8 @@ function AddNewVehicle({ setCurrentPage }) {
                 const normalizedMake = (d.make || "")
                     .toLowerCase().trim()
                     .replace(/mercedes[-\s]?benz/, "mercedes")
-                    .replace(/land[-\s]?rover/, "land_rover");
+                    .replace(/[-\s]+/g, "_");
+
                 const matchedMake = makeOptions.find((m) => m.value === normalizedMake);
 
                 setFormData((prev) => ({
@@ -581,25 +642,19 @@ function AddNewVehicle({ setCurrentPage }) {
                             <div
                                 key={stepNumber}
                                 ref={(el) => (stepRefs.current[index] = el)}
-                                onClick={() =>
-                                    isCompleted && onStepChange(stepNumber)
-                                }
-                                className={`flex items-start ${isCompleted
-                                    ? "cursor-pointer"
-                                    : "cursor-default"
-                                    }`}
-                            >
+                                onClick={() => isCompleted && onStepChange(stepNumber)}
+                                className={`flex items-start ${isCompleted ? "cursor-pointer" : "cursor-default"}`}>
+
                                 {/* Step */}
                                 <div className="flex flex-col items-center w-24 sm:w-28">
                                     {/* Circle */}
-                                    <div
-                                        className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 transition-all duration-300
+                                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 transition-all duration-300
                                 ${isCompleted
-                                                ? "bg-green-600 text-white shadow-sm"
-                                                : isActive
-                                                    ? "bg-[#D97706] text-white shadow-md shadow-orange-200 ring-4 ring-orange-50"
-                                                    : "bg-white text-slate-500 border-2 border-slate-200"
-                                            }
+                                            ? "bg-green-600 text-white shadow-sm"
+                                            : isActive
+                                                ? "bg-[#D97706] text-white shadow-md shadow-orange-200 ring-4 ring-orange-50"
+                                                : "bg-white text-slate-500 border-2 border-slate-200"
+                                        }
                             `}
                                     >
                                         {isCompleted ? (
@@ -743,27 +798,29 @@ function AddNewVehicle({ setCurrentPage }) {
                                     />
 
                                     {/* Body Type */}
-                                    <FormInputFields
-                                        label="Body Type"
-                                        type="select"
-                                        name="bodyType"
-                                        value={formData.bodyType}
-                                        onChange={handleChange}
-                                        required
-                                        options={[
-                                            { label: "Sedan", value: "sedan" },
-                                            { label: "SUV", value: "suv" },
-                                            { label: "Hatchback", value: "hatchback" },
-                                            { label: "Coupe", value: "coupe" },
-                                            { label: "Convertible", value: "convertible" },
-                                            { label: "Wagon", value: "wagon" },
-                                            { label: "Pickup Truck", value: "pickup_truck" },
-                                            { label: "Van", value: "van" },
-                                            { label: "Minivan", value: "minivan" },
-                                            { label: "Roadster", value: "roadster" },
-                                            { label: "Crossover", value: "crossover" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Body Type"
+                                            type="select"
+                                            name="bodyType"
+                                            value={formData.bodyType}
+                                            onChange={handleChange}
+                                            required
+                                            options={[
+                                                { label: "Sedan", value: "sedan" },
+                                                { label: "SUV", value: "suv" },
+                                                { label: "Hatchback", value: "hatchback" },
+                                                { label: "Coupe", value: "coupe" },
+                                                { label: "Convertible", value: "convertible" },
+                                                { label: "Wagon", value: "wagon" },
+                                                { label: "Pickup Truck", value: "pickup_truck" },
+                                                { label: "Van", value: "van" },
+                                                { label: "Minivan", value: "minivan" },
+                                                { label: "Roadster", value: "roadster" },
+                                                { label: "Crossover", value: "crossover" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Mileage */}
                                     <FormInputFields
@@ -773,7 +830,7 @@ function AddNewVehicle({ setCurrentPage }) {
                                         onChange={handleChange}
                                         required
                                         placeholder="Enter Mileage"
-                                        helperText="In miles"
+                                        helperText="In km"
                                     />
 
                                     {/* Transmission */}
@@ -812,20 +869,22 @@ function AddNewVehicle({ setCurrentPage }) {
                                     />
 
                                     {/* Drivetrain */}
-                                    <FormInputFields
-                                        label="Drivetrain"
-                                        type="select"
-                                        name="drivetrain"
-                                        value={formData.drivetrain}
-                                        onChange={handleChange}
-                                        required
-                                        options={[
-                                            { label: "Front-Wheel Drive (FWD)", value: "fwd" },
-                                            { label: "Rear-Wheel Drive (RWD)", value: "rwd" },
-                                            { label: "All-Wheel Drive (AWD)", value: "awd" },
-                                            { label: "Four-Wheel Drive (4WD)", value: "4wd" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Drivetrain"
+                                            type="select"
+                                            name="drivetrain"
+                                            value={formData.drivetrain}
+                                            onChange={handleChange}
+                                            required
+                                            options={[
+                                                { label: "Front-Wheel Drive (FWD)", value: "fwd" },
+                                                { label: "Rear-Wheel Drive (RWD)", value: "rwd" },
+                                                { label: "All-Wheel Drive (AWD)", value: "awd" },
+                                                { label: "Four-Wheel Drive (4WD)", value: "4wd" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Exterior Color */}
                                     <FormInputFields
@@ -849,30 +908,48 @@ function AddNewVehicle({ setCurrentPage }) {
                                             { label: "Orange", value: "orange" },
                                             { label: "Yellow", value: "yellow" },
                                             { label: "Purple", value: "purple" },
+                                            { label: "Charcoal", value: "charcoal" },
+                                            { label: "Navy", value: "navy" },
+                                            { label: "Maroon", value: "maroon" },
+                                            { label: "Burgundy", value: "burgundy" },
+                                            { label: "Bronze", value: "bronze" },
+                                            { label: "Champagne", value: "champagne" },
+                                            { label: "Cream", value: "cream" },
+                                            { label: "Pearl White", value: "pearl_white" },
+                                            { label: "Metallic Grey", value: "metallic_grey" },
+                                            { label: "Matte Black", value: "matte_black" },
                                             { label: "Other", value: "other" },
                                         ]}
                                     />
 
                                     {/* Interior Color */}
-                                    <FormInputFields
-                                        label="Interior Color"
-                                        type="select"
-                                        name="interiorColor"
-                                        value={formData.interiorColor}
-                                        onChange={handleChange}
-                                        required
-                                        options={[
-                                            { label: "Black", value: "black" },
-                                            { label: "White", value: "white" },
-                                            { label: "Grey", value: "grey" },
-                                            { label: "Beige", value: "beige" },
-                                            { label: "Brown", value: "brown" },
-                                            { label: "Tan", value: "tan" },
-                                            { label: "Red", value: "red" },
-                                            { label: "Blue", value: "blue" },
-                                            { label: "Other", value: "other" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Interior Color"
+                                            type="select"
+                                            name="interiorColor"
+                                            value={formData.interiorColor}
+                                            onChange={handleChange}
+                                            required
+                                            options={[
+                                                { label: "Black", value: "black" },
+                                                { label: "White", value: "white" },
+                                                { label: "Grey", value: "grey" },
+                                                { label: "Beige", value: "beige" },
+                                                { label: "Brown", value: "brown" },
+                                                { label: "Tan", value: "tan" },
+                                                { label: "Red", value: "red" },
+                                                { label: "Blue", value: "blue" },
+                                                { label: "Cream", value: "cream" },
+                                                { label: "Burgundy", value: "burgundy" },
+                                                { label: "Camel", value: "camel" },
+                                                { label: "Ivory", value: "ivory" },
+                                                { label: "Charcoal", value: "charcoal" },
+                                                { label: "Two Tone", value: "two_tone" },
+                                                { label: "Other", value: "other" },
+                                            ]}
+                                        />
+                                    )}
 
                                 </div>
 
@@ -1094,20 +1171,22 @@ function AddNewVehicle({ setCurrentPage }) {
                                     />
 
                                     {/* Interior Condition */}
-                                    <FormInputFields
-                                        label="Interior Condition"
-                                        type="select"
-                                        name="interiorCondition"
-                                        value={formData.interiorCondition}
-                                        onChange={handleChange}
-                                        required
-                                        options={[
-                                            { label: "Excellent", value: "excellent" },
-                                            { label: "Good", value: "good" },
-                                            { label: "Fair", value: "fair" },
-                                            { label: "Poor", value: "poor" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Interior Condition"
+                                            type="select"
+                                            name="interiorCondition"
+                                            value={formData.interiorCondition}
+                                            onChange={handleChange}
+                                            required
+                                            options={[
+                                                { label: "Excellent", value: "excellent" },
+                                                { label: "Good", value: "good" },
+                                                { label: "Fair", value: "fair" },
+                                                { label: "Poor", value: "poor" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Exterior Condition */}
                                     <FormInputFields
@@ -1137,40 +1216,44 @@ function AddNewVehicle({ setCurrentPage }) {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
                                     {/* Doors */}
-                                    <FormInputFields
-                                        label="Doors"
-                                        type="select"
-                                        name="doors"
-                                        value={formData.doors}
-                                        onChange={handleChange}
-                                        required
-                                        options={[
-                                            { label: "2 Doors", value: "2" },
-                                            { label: "3 Doors", value: "3" },
-                                            { label: "4 Doors", value: "4" },
-                                            { label: "5 Doors", value: "5" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Doors"
+                                            type="select"
+                                            name="doors"
+                                            value={formData.doors}
+                                            onChange={handleChange}
+                                            required
+                                            options={[
+                                                { label: "2 Doors", value: "2" },
+                                                { label: "3 Doors", value: "3" },
+                                                { label: "4 Doors", value: "4" },
+                                                { label: "5 Doors", value: "5" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Seats */}
-                                    <FormInputFields
-                                        label="Seats"
-                                        type="select"
-                                        name="seats"
-                                        value={formData.seats}
-                                        onChange={handleChange}
-                                        required
-                                        options={[
-                                            { label: "2 Seats", value: "2" },
-                                            { label: "3 Seats", value: "3" },
-                                            { label: "4 Seats", value: "4" },
-                                            { label: "5 Seats", value: "5" },
-                                            { label: "6 Seats", value: "6" },
-                                            { label: "7 Seats", value: "7" },
-                                            { label: "8 Seats", value: "8" },
-                                            { label: "9 Seats", value: "9" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Seats"
+                                            type="select"
+                                            name="seats"
+                                            value={formData.seats}
+                                            onChange={handleChange}
+                                            required
+                                            options={[
+                                                { label: "2 Seats", value: "2" },
+                                                { label: "3 Seats", value: "3" },
+                                                { label: "4 Seats", value: "4" },
+                                                { label: "5 Seats", value: "5" },
+                                                { label: "6 Seats", value: "6" },
+                                                { label: "7 Seats", value: "7" },
+                                                { label: "8 Seats", value: "8" },
+                                                { label: "9 Seats", value: "9" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Engine Size */}
                                     <FormInputFields
@@ -1189,15 +1272,25 @@ function AddNewVehicle({ setCurrentPage }) {
                                         name="cylinders"
                                         value={formData.cylinders}
                                         onChange={handleChange}
-                                        options={[
-                                            { label: "Select Cylinders", value: "" },
-                                            { label: "3 Cylinder", value: "3" },
-                                            { label: "4 Cylinder", value: "4" },
-                                            { label: "6 Cylinder", value: "6" },
-                                            { label: "8 Cylinder", value: "8" },
-                                            { label: "10 Cylinder", value: "10" },
-                                            { label: "12 Cylinder", value: "12" },
-                                        ]}
+                                        options={
+                                            isBike
+                                                ? [
+                                                    { label: "Select Cylinders", value: "" },
+                                                    { label: "1 Cylinder", value: "1" },
+                                                    { label: "2 Cylinder", value: "2" },
+                                                    { label: "3 Cylinder", value: "3" },
+                                                    { label: "4 Cylinder", value: "4" },
+                                                    { label: "6 Cylinder", value: "6" },
+                                                ]
+                                                : [
+                                                    { label: "Select Cylinders", value: "" },
+                                                    { label: "3 Cylinder", value: "3" },
+                                                    { label: "4 Cylinder", value: "4" },
+                                                    { label: "6 Cylinder", value: "6" },
+                                                    { label: "8 Cylinder", value: "8" },
+                                                    { label: "10 Cylinder", value: "10" },
+                                                    { label: "12 Cylinder", value: "12" },
+                                                ]}
                                     />
 
                                     {/* Key Type */}
@@ -1271,32 +1364,36 @@ function AddNewVehicle({ setCurrentPage }) {
                                     />
 
                                     {/* Smoke Odor */}
-                                    <FormInputFields
-                                        label="Smoke Odor"
-                                        type="select"
-                                        name="smokeOdor"
-                                        value={formData.smokeOdor}
-                                        onChange={handleChange}
-                                        options={[
-                                            { label: "Select", value: "" },
-                                            { label: "Yes", value: "yes" },
-                                            { label: "No", value: "no" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Smoke Odor"
+                                            type="select"
+                                            name="smokeOdor"
+                                            value={formData.smokeOdor}
+                                            onChange={handleChange}
+                                            options={[
+                                                { label: "Select", value: "" },
+                                                { label: "Yes", value: "yes" },
+                                                { label: "No", value: "no" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Pet Friendly */}
-                                    <FormInputFields
-                                        label="Pet Friendly"
-                                        type="select"
-                                        name="petFriendly"
-                                        value={formData.petFriendly}
-                                        onChange={handleChange}
-                                        options={[
-                                            { label: "Select", value: "" },
-                                            { label: "Yes", value: "yes" },
-                                            { label: "No", value: "no" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Pet Friendly"
+                                            type="select"
+                                            name="petFriendly"
+                                            value={formData.petFriendly}
+                                            onChange={handleChange}
+                                            options={[
+                                                { label: "Select", value: "" },
+                                                { label: "Yes", value: "yes" },
+                                                { label: "No", value: "no" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Paint Type */}
                                     <FormInputFields
@@ -1313,18 +1410,20 @@ function AddNewVehicle({ setCurrentPage }) {
                                     />
 
                                     {/* Glass Condition */}
-                                    <FormInputFields
-                                        label="Glass Condition"
-                                        type="select"
-                                        name="glassCondition"
-                                        value={formData.glassCondition}
-                                        onChange={handleChange}
-                                        options={[
-                                            { label: "No Cracks", value: "no_cracks" },
-                                            { label: "Minor Cracks", value: "minor_cracks" },
-                                            { label: "Major Cracks", value: "major_cracks" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Glass Condition"
+                                            type="select"
+                                            name="glassCondition"
+                                            value={formData.glassCondition}
+                                            onChange={handleChange}
+                                            options={[
+                                                { label: "No Cracks", value: "no_cracks" },
+                                                { label: "Minor Cracks", value: "minor_cracks" },
+                                                { label: "Major Cracks", value: "major_cracks" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Tires Condition */}
                                     <FormInputFields
@@ -1361,93 +1460,107 @@ function AddNewVehicle({ setCurrentPage }) {
                                     />
 
                                     {/* Seat Material */}
-                                    <FormInputFields
-                                        label="Seat Material"
-                                        type="select"
-                                        name="seatMaterial"
-                                        value={formData.seatMaterial}
-                                        onChange={handleChange}
-                                        options={[
-                                            { label: "Fabric", value: "fabric" },
-                                            { label: "Leather", value: "leather" },
-                                            { label: "Synthetic Leather", value: "synthetic_leather" },
-                                            { label: "Suede", value: "suede" },
-                                            { label: "Alcantara", value: "alcantara" },
-                                            { label: "Vinyl", value: "vinyl" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Seat Material"
+                                            type="select"
+                                            name="seatMaterial"
+                                            value={formData.seatMaterial}
+                                            onChange={handleChange}
+                                            options={[
+                                                { label: "Fabric", value: "fabric" },
+                                                { label: "Leather", value: "leather" },
+                                                { label: "Synthetic Leather", value: "synthetic_leather" },
+                                                { label: "Suede", value: "suede" },
+                                                { label: "Alcantara", value: "alcantara" },
+                                                { label: "Vinyl", value: "vinyl" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Sunroof */}
-                                    <FormInputFields
-                                        label="Sunroof"
-                                        type="select"
-                                        name="sunroof"
-                                        value={formData.sunroof}
-                                        onChange={handleChange}
-                                        options={[
-                                            { label: "Yes", value: "yes" },
-                                            { label: "No", value: "no" },
-                                            { label: "Panoramic", value: "panoramic" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Sunroof"
+                                            type="select"
+                                            name="sunroof"
+                                            value={formData.sunroof}
+                                            onChange={handleChange}
+                                            options={[
+                                                { label: "Yes", value: "yes" },
+                                                { label: "No", value: "no" },
+                                                { label: "Panoramic", value: "panoramic" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* AC/Heater */}
-                                    <FormInputFields
-                                        label="AC/Heater"
-                                        name="acHeater"
-                                        value={formData.acHeater}
-                                        onChange={handleChange}
-                                        placeholder="e.g. AC Dual Zone"
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="AC/Heater"
+                                            name="acHeater"
+                                            value={formData.acHeater}
+                                            onChange={handleChange}
+                                            placeholder="e.g. AC Dual Zone"
+                                        />
+                                    )}
 
                                     {/* Audio System */}
-                                    <FormInputFields
-                                        label="Audio System"
-                                        name="audioSystem"
-                                        value={formData.audioSystem}
-                                        onChange={handleChange}
-                                        placeholder="e.g. Harman Kardon"
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Audio System"
+                                            name="audioSystem"
+                                            value={formData.audioSystem}
+                                            onChange={handleChange}
+                                            placeholder="e.g. Harman Kardon"
+                                        />
+                                    )}
 
                                     {/* Navigation */}
-                                    <FormInputFields
-                                        label="Navigation"
-                                        type="select"
-                                        name="navigation"
-                                        value={formData.navigation}
-                                        onChange={handleChange}
-                                        options={[
-                                            { label: "Yes", value: "yes" },
-                                            { label: "No", value: "no" },
-                                            { label: "Built In", value: "built_in" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Navigation"
+                                            type="select"
+                                            name="navigation"
+                                            value={formData.navigation}
+                                            onChange={handleChange}
+                                            options={[
+                                                { label: "Yes", value: "yes" },
+                                                { label: "No", value: "no" },
+                                                { label: "Built In", value: "built_in" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Power Windows */}
-                                    <FormInputFields
-                                        label="Power Windows"
-                                        type="select"
-                                        name="powerWindows"
-                                        value={formData.powerWindows}
-                                        onChange={handleChange}
-                                        options={[
-                                            { label: "Yes", value: "yes" },
-                                            { label: "No", value: "no" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Power Windows"
+                                            type="select"
+                                            name="powerWindows"
+                                            value={formData.powerWindows}
+                                            onChange={handleChange}
+                                            options={[
+                                                { label: "Yes", value: "yes" },
+                                                { label: "No", value: "no" },
+                                            ]}
+                                        />
+                                    )}
 
                                     {/* Power Locks */}
-                                    <FormInputFields
-                                        label="Power Locks"
-                                        type="select"
-                                        name="powerLocks"
-                                        value={formData.powerLocks}
-                                        onChange={handleChange}
-                                        options={[
-                                            { label: "Yes", value: "yes" },
-                                            { label: "No", value: "no" },
-                                        ]}
-                                    />
+                                    {!isBike && (
+                                        <FormInputFields
+                                            label="Power Locks"
+                                            type="select"
+                                            name="powerLocks"
+                                            value={formData.powerLocks}
+                                            onChange={handleChange}
+                                            options={[
+                                                { label: "Yes", value: "yes" },
+                                                { label: "No", value: "no" },
+                                            ]}
+                                        />
+                                    )}
 
                                 </div>
 
@@ -1815,7 +1928,8 @@ function AddNewVehicle({ setCurrentPage }) {
                                                 { label: "3 Days", value: "3_days" },
                                                 { label: "5 Days", value: "5_days" },
                                                 { label: "7 Days", value: "7_days" },
-                                                { label: "14 Days", value: "14_days" },
+                                                { value: "21_days", label: "21 Days" },
+                                                { value: "30_days", label: "30 Days" },
                                             ]}
                                         />
                                         <p className="mt-1 text-[12px] text-slate-500">Duration of the auction</p>
@@ -1876,17 +1990,29 @@ function AddNewVehicle({ setCurrentPage }) {
                                     </button>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-3 gap-x-6 text-sm">
-                                    <div><span className="text-slate-500">Vehicle Type: </span><span className="text-[#0B1E3D] font-medium">{formData.vehicleType || "---"}</span></div>
-                                    <div><span className="text-slate-500">Make / Model: </span><span className="text-[#0B1E3D] font-medium">{formData.make} / {formData.model}</span></div>
+                                    <div><span className="text-slate-500">Vehicle Type: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.vehicleType || "---")}</span></div>
+                                    <div><span className="text-slate-500">Make / Model: </span><span className="text-[#0B1E3D] font-medium">{makeLabel(formData.make)} / {formData.model}</span></div>
                                     <div><span className="text-slate-500">Year: </span><span className="text-[#0B1E3D] font-medium">{formData.year}</span></div>
-                                    <div><span className="text-slate-500">Body Type: </span><span className="text-[#0B1E3D] font-medium">{formData.bodyType}</span></div>
+
+                                    {!isBike && (
+                                        <div><span className="text-slate-500">Body Type: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.bodyType)}</span></div>
+                                    )}
+
                                     <div><span className="text-slate-500">VIN: </span><span className="text-[#0B1E3D] font-medium">{formData.vin}</span></div>
-                                    <div><span className="text-slate-500">Trim: </span><span className="text-[#0B1E3D] font-medium">{formData.trim}</span></div>
-                                    <div><span className="text-slate-500">Mileage: </span><span className="text-[#0B1E3D] font-medium">{formData.mileage}</span></div>
-                                    <div><span className="text-slate-500">Transmission: </span><span className="text-[#0B1E3D] font-medium">{formData.transmission}</span></div>
-                                    <div><span className="text-slate-500">Fuel Type: </span><span className="text-[#0B1E3D] font-medium">{formData.fuelType}</span></div>
-                                    <div><span className="text-slate-500">Drivetrain: </span><span className="text-[#0B1E3D] font-medium">{formData.drivetrain}</span></div>
-                                    <div><span className="text-slate-500">Exterior Color: </span><span className="text-[#0B1E3D] font-medium">{formData.exteriorColor}</span></div>
+                                    <div><span className="text-slate-500">Trim: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.trim)}</span></div>
+
+                                    {!isBike && (
+                                        <div><span className="text-slate-500">Mileage: </span><span className="text-[#0B1E3D] font-medium">{formData.mileage}</span></div>
+                                    )}
+
+                                    <div><span className="text-slate-500">Transmission: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.transmission)}</span></div>
+                                    <div><span className="text-slate-500">Fuel Type: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.fuelType)}</span></div>
+
+                                    {!isBike && (
+                                        <div><span className="text-slate-500">Drivetrain: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.drivetrain)}</span></div>
+                                    )}
+
+                                    <div><span className="text-slate-500">Exterior Color: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.exteriorColor)}</span></div>
                                 </div>
                             </div>
 
@@ -1899,19 +2025,29 @@ function AddNewVehicle({ setCurrentPage }) {
                                     </button>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-3 gap-x-6 text-sm">
-                                    <div><span className="text-slate-500">Overall Condition: </span><span className="text-[#0B1E3D] font-medium">{formData.overallCondition}</span></div>
-                                    <div><span className="text-slate-500">Mechanical Condition: </span><span className="text-[#0B1E3D] font-medium">{formData.mechanicalCondition}</span></div>
-                                    <div><span className="text-slate-500">Interior Condition: </span><span className="text-[#0B1E3D] font-medium">{formData.interiorCondition}</span></div>
-                                    <div><span className="text-slate-500">Exterior Condition: </span><span className="text-[#0B1E3D] font-medium">{formData.exteriorCondition}</span></div>
-                                    <div><span className="text-slate-500">Title Status: </span><span className="text-[#0B1E3D] font-medium">{formData.titleStatus}</span></div>
-                                    <div><span className="text-slate-500">Accident History: </span><span className="text-[#0B1E3D] font-medium">{formData.accidentHistory}</span></div>
-                                    <div><span className="text-slate-500">Doors: </span><span className="text-[#0B1E3D] font-medium">{formData.doors}</span></div>
-                                    <div><span className="text-slate-500">Seats: </span><span className="text-[#0B1E3D] font-medium">{formData.seats}</span></div>
+                                    <div><span className="text-slate-500">Overall Condition: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.overallCondition)}</span></div>
+                                    <div><span className="text-slate-500">Mechanical Condition: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.mechanicalCondition)}</span></div>
+
+                                    {!isBike && (
+                                        <div><span className="text-slate-500">Interior Condition: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.interiorCondition)}</span></div>
+                                    )}
+
+                                    <div><span className="text-slate-500">Exterior Condition: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.exteriorCondition)}</span></div>
+                                    <div><span className="text-slate-500">Title Status: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.titleStatus)}</span></div>
+                                    <div><span className="text-slate-500">Accident History: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.accidentHistory)}</span></div>
+
+                                    {!isBike && (
+                                        <>
+                                            <div><span className="text-slate-500">Doors: </span><span className="text-[#0B1E3D] font-medium">{formData.doors}</span></div>
+                                            <div><span className="text-slate-500">Seats: </span><span className="text-[#0B1E3D] font-medium">{formData.seats}</span></div>
+                                        </>
+                                    )}
+
                                     <div><span className="text-slate-500">Engine Size: </span><span className="text-[#0B1E3D] font-medium">{formData.engineSize}</span></div>
                                     <div><span className="text-slate-500">Cylinders: </span><span className="text-[#0B1E3D] font-medium">{formData.cylinders}</span></div>
-                                    <div><span className="text-slate-500">Key Type: </span><span className="text-[#0B1E3D] font-medium">{formData.keyType}</span></div>
+                                    <div><span className="text-slate-500">Key Type: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.keyType)}</span></div>
                                     <div className="sm:col-span-3"><span className="text-slate-500">Additional Features: </span><span className="text-[#0B1E3D] font-medium">{formData.additionalFeatures}</span></div>
-                                    <div className="sm:col-span-3"><span className="text-slate-500">Location: </span><span className="text-[#0B1E3D] font-medium">{formData.city}, {formData.emirate}</span></div>
+                                    <div className="sm:col-span-3"><span className="text-slate-500">Location: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.city)}, {formatLabel(formData.emirate)}</span></div>
                                 </div>
                             </div>
 
@@ -1944,19 +2080,30 @@ function AddNewVehicle({ setCurrentPage }) {
                             <div className="border border-slate-200 rounded-xl p-5">
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="text-sm font-bold text-[#0B1E3D]">Pricing & Auction</h3>
-                                    <button type="button" onClick={() => setCurrentStep(4)} className="text-xs font-medium text-[#D97706] hover:underline">
+                                    <button
+                                        type="button"
+                                        onClick={() => setCurrentStep(5)}
+                                        className="text-xs font-medium text-[#D97706] hover:underline">
                                         Edit
                                     </button>
                                 </div>
+
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-3 gap-x-6 text-sm">
-                                    <div><span className="text-slate-500">Starting Bid Price: </span><span className="text-[#0B1E3D] font-medium">${formData.startingBidPrice}</span></div>
-                                    <div><span className="text-slate-500">Buy Now Price: </span><span className="text-[#0B1E3D] font-medium">${formData.buyNowPrice}</span></div>
-                                    <div><span className="text-slate-500">Reserve Price: </span><span className="text-[#0B1E3D] font-medium">${formData.reservePrice}</span></div>
-                                    <div><span className="text-slate-500">Price Type: </span><span className="text-[#0B1E3D] font-medium">{formData.priceType}</span></div>
-                                    <div><span className="text-slate-500">Auction Type: </span><span className="text-[#0B1E3D] font-medium">{formData.auctionType}</span></div>
-                                    <div><span className="text-slate-500">Auction Starts: </span><span className="text-[#0B1E3D] font-medium">{formData.auctionStartDate} at {formData.auctionStartTime}</span></div>
-                                    <div><span className="text-slate-500">Auction Duration: </span><span className="text-[#0B1E3D] font-medium">{formData.auctionDuration}</span></div>
-                                    <div><span className="text-slate-500">Time Extension: </span><span className="text-[#0B1E3D] font-medium">{formData.timeExtension}</span></div>
+
+                                    {formData.priceType === 'reserve_price' && (
+                                        <>
+                                            <div><span className="text-slate-500">Starting Bid Price: </span><span className="text-[#0B1E3D] font-medium">{formatPrice(formData.startingBidPrice)}</span></div>
+                                            <div><span className="text-slate-500">Reserve Price: </span><span className="text-[#0B1E3D] font-medium">{formatPrice(formData.reservePrice)}</span></div>
+                                        </>
+                                    )}
+                                    {formData.priceType === 'fixed_price' && (
+                                        <div><span className="text-slate-500">Buy Now Price: </span><span className="text-[#0B1E3D] font-medium">{formatPrice(formData.buyNowPrice)}</span></div>
+                                    )}
+
+                                    <div><span className="text-slate-500">Price Type: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.priceType)}</span></div>
+                                    <div><span className="text-slate-500">Auction Type: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.auctionType)}</span></div>
+                                    <div><span className="text-slate-500">Auction Starts: </span><span className="text-[#0B1E3D] font-medium">{formatDateTime(formData.auctionStartDate)} at {formData.auctionStartTime}</span></div>
+                                    <div><span className="text-slate-500">Auction Duration: </span><span className="text-[#0B1E3D] font-medium">{formatLabel(formData.auctionDuration)}</span></div>
                                 </div>
                             </div>
                         </div>

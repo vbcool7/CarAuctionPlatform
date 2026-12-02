@@ -1,19 +1,17 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
-import Breadcrumbs from '../Components/Breadcrumbs';
 import ContactMainImg from '../assets/Images/ContactMainImg.png';
 import { SiWhatsapp } from 'react-icons/si';
 import {
     Headset, Clock, Mail, User, Phone, BookOpen, MessageSquare, MapPin, ParkingCircle, Lock, ChevronDown, ChevronUp, CheckCircle2,
 } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { motion, AnimatePresence } from 'framer-motion';
 
 import { Turnstile } from '@marsidev/react-turnstile';
 import { useGetPublicSettings } from '../hook/useSiteSetting';
 import { useCreateContact, getApiError } from '../hook/useContact';
-import { useRef } from 'react';
 
 const SUBJECTS = [
     { value: 'general_inquiry', label: 'General Inquiry' },
@@ -57,7 +55,7 @@ function ContactUs() {
     const [openIndex, setOpenIndex] = useState(null);
     const [form, setForm] = useState(EMPTY);
     const [privacy, setPrivacy] = useState(false);
-    const [honeypot, setHoneypot] = useState('');   // bots bharte hain, humans ko dikhta nahi
+    const [honeypot, setHoneypot] = useState('');
     const [captchaToken, setCaptchaToken] = useState('');
     const [errors, setErrors] = useState({});
     const [formError, setFormError] = useState('');
@@ -165,11 +163,6 @@ function ContactUs() {
         { icon: SiWhatsapp, title: "WhatsApp", info: "+971 50 123 4567", sub: hours },
     ];
 
-    const breadcrumbItems = [
-        { label: 'Home', path: '/' },
-        { label: 'Contact Us', path: '/contact' }
-    ];
-
     const toggleFAQ = (index) => {
         setOpenIndex(openIndex === index ? null : index);
     };
@@ -178,306 +171,610 @@ function ContactUs() {
         <section>
 
             {/* top banner */}
-            <div className='relative w-full flex items-center overflow-hidden'>
-                <div className='absolute inset-0 z-0'>
-                    <img
+            <div className="relative w-full overflow-hidden bg-linear-to-br from-slate-50 via-white to-amber-50/75 xl:bg-white">
+
+                {/* Mobile & Tablet */}
+                <div
+                    aria-hidden="true"
+                    className="xl:hidden pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full bg-amber-200/30 blur-3xl"
+                />
+                <div
+                    aria-hidden="true"
+                    className="xl:hidden pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-slate-200/55 blur-3xl"
+                />
+
+                <div className="hidden xl:block relative w-full h-115 2xl:h-127.5">
+                    <motion.img
+                        initial={{ scale: 1.05, opacity: 0.9 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ duration: 0.85, ease: "easeOut" }}
                         src={ContactMainImg}
                         alt="Contact Us BidDrive"
-                        className='w-full h-full object-cover'
+                        className="h-full w-full object-cover object-right"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-linear-to-r from-white via-white/65 to-white/15"
                     />
                 </div>
 
-                {/* Content Overlay */}
-                <div className='relative z-10 max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 w-full py-3'>
-                    <div className='flex flex-col lg:flex-row items-center justify-between gap-12'>
+                {/* Content Container */}
+                <div className="relative xl:absolute xl:inset-0 z-10 flex items-center py-12 sm:py-16 xl:py-0">
+                    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 lg:gap-10">
+                            <motion.div
+                                initial="hidden"
+                                animate="visible"
+                                variants={{
+                                    hidden: { opacity: 0 },
+                                    visible: {
+                                        opacity: 1,
+                                        transition: { staggerChildren: 0.1, delayChildren: 0.08 },
+                                    },
+                                }}
+                                className="w-full max-w-xl lg:max-w-2xl xl:max-w-xl"
+                            >
+                                {/* Eyebrow Pill */}
+                                <motion.div
+                                    variants={{
+                                        hidden: { opacity: 0, y: 12 },
+                                        visible: { opacity: 1, y: 0, transition: { duration: 0.45 } },
+                                    }}
+                                    className="mb-3.5"
+                                >
+                                    <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#B45309] bg-amber-50 border border-amber-200/90 px-3.5 py-1 rounded-full shadow-2xs">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+                                        DEDICATED SUPPORT TEAM
+                                    </span>
+                                </motion.div>
 
-                        {/* Content */}
-                        <div className='flex-1'>
-                            <div className='mb-6'>
-                                <Breadcrumbs items={breadcrumbItems} />
-                            </div>
+                                {/* Two-Tone Heading */}
+                                <motion.h1
+                                    variants={{
+                                        hidden: { opacity: 0, y: 16 },
+                                        visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+                                    }}
+                                    className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.12] mb-3"
+                                >
+                                    <span className="text-[#0B1E3D]">Contact </span>
+                                    <span className="text-[#D97706]">Us</span>
+                                </motion.h1>
 
-                            <h1 className="text-5xl font-bold text-[#0B1E3D] mb-4">Contact Us</h1>
-                            <h3 className="text-xl font-semibold text-[#D97706] mb-4">We're here to help!</h3>
-                            <p className="text-slate-700 text-md mb-8 max-w-lg">
-                                Have a question or need assistance? Our team is ready to help you with anything you need.
-                            </p>
+                                {/* Left-Bordered Subcopy */}
+                                <motion.div
+                                    variants={{
+                                        hidden: { opacity: 0, y: 16 },
+                                        visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+                                    }}
+                                    className="border-l-[3px] border-[#D97706] pl-4 mb-7"
+                                >
+                                    <p className="text-[#D97706] font-bold text-sm sm:text-base mb-1">
+                                        We&apos;re here to help!
+                                    </p>
+                                    <p className="text-slate-600 text-xs sm:text-sm md:text-[15px] leading-relaxed">
+                                        Have a question or need assistance? Our <strong className="font-bold text-[#0B1E3D]">BidDrive</strong> team is ready to help you with anything you need.
+                                    </p>
+                                </motion.div>
 
-                            <div className="space-y-8">
-                                <div className="flex items-start gap-4">
-                                    <div className="p-3 bg-[#0B1E3D]/10 rounded-xl text-[#D97706]">
-                                        <Headset size={28} />
-                                    </div>
-                                    <div>
-                                        <h4 className="font-bold text-[#0B1E3D]">Quick Support</h4>
-                                        <p className="text-slate-600 text-sm">Get fast and helpful responses from our team.</p>
-                                    </div>
-                                </div>
-                                <div className="flex items-start gap-4">
-                                    <div className="p-3 bg-[#0B1E3D]/10 rounded-xl text-[#D97706]">
-                                        <Clock size={28} />
-                                    </div>
-                                    <div>
-                                        <h4 className="font-bold text-[#0B1E3D]">We're Here for You</h4>
-                                        <p className="text-slate-600 text-sm">Available 7 days a week to assist you.</p>
-                                    </div>
-                                </div>
-                            </div>
+                                {/* Support Highlights Grid */}
+                                <motion.div
+                                    variants={{
+                                        hidden: { opacity: 0, y: 16 },
+                                        visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+                                    }}
+                                    className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4"
+                                >
+                                    <motion.div
+                                        whileHover={{ y: -3 }}
+                                        transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                                        className="group flex items-start gap-3.5 rounded-2xl bg-white border border-slate-200/80 hover:border-[#D97706]/50 p-4 shadow-2xs hover:shadow-md transition-all duration-200"
+                                    >
+                                        <div className="shrink-0 w-11 h-11 rounded-xl bg-amber-50 group-hover:bg-[#D97706] text-[#D97706] group-hover:text-white flex items-center justify-center ring-2 ring-amber-200/60 transition-colors duration-200">
+                                            <Headset size={22} />
+                                        </div>
+                                        <div>
+                                            <h2 className="text-xs sm:text-sm font-bold text-[#0B1E3D] group-hover:text-[#D97706] transition-colors">
+                                                Quick Support
+                                            </h2>
+                                            <p className="text-slate-500 text-xs leading-relaxed mt-0.5">
+                                                Get fast and helpful responses from our team.
+                                            </p>
+                                        </div>
+                                    </motion.div>
+
+                                    <motion.div
+                                        whileHover={{ y: -3 }}
+                                        transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                                        className="group flex items-start gap-3.5 rounded-2xl bg-white border border-slate-200/80 hover:border-[#D97706]/50 p-4 shadow-2xs hover:shadow-md transition-all duration-200"
+                                    >
+                                        <div className="shrink-0 w-11 h-11 rounded-xl bg-amber-50 group-hover:bg-[#D97706] text-[#D97706] group-hover:text-white flex items-center justify-center ring-2 ring-amber-200/60 transition-colors duration-200">
+                                            <Clock size={22} />
+                                        </div>
+                                        <div>
+                                            <h2 className="text-xs sm:text-sm font-bold text-[#0B1E3D] group-hover:text-[#D97706] transition-colors">
+                                                We&apos;re Here for You
+                                            </h2>
+                                            <p className="text-slate-500 text-xs leading-relaxed mt-0.5">
+                                                Available 7 days a week to assist you.
+                                            </p>
+                                        </div>
+                                    </motion.div>
+                                </motion.div>
+                            </motion.div>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* features */}
-            <div className="w-full py-12">
+            <section className="w-full py-10 sm:py-14">
                 <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 bg-white p-8 rounded-2xl border border-slate-100 shadow-md">
+                    <motion.div
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={{ once: true, amount: 0.2 }}
+                        variants={{
+                            hidden: { opacity: 0 },
+                            visible: {
+                                opacity: 1,
+                                transition: { staggerChildren: 0.1, delayChildren: 0.06 },
+                            },
+                        }}
+                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"
+                    >
                         {contactMethods.map((method, index) => (
-                            <div key={index} className={`flex items-start gap-4 ${index !== contactMethods.length - 1 ? 'lg:border-r border-slate-100' : ''}`}>
-                                <div className="w-12 h-12 rounded-full bg-[#0B1E3D]/5 flex items-center justify-center text-[#0B1E3D] shrink-0">
+                            <motion.div
+                                key={index}
+                                variants={{
+                                    hidden: { opacity: 0, y: 18 },
+                                    visible: {
+                                        opacity: 1,
+                                        y: 0,
+                                        transition: { type: "spring", stiffness: 270, damping: 22 },
+                                    },
+                                }}
+                                whileHover={{ y: -5 }}
+                                className="group bg-white rounded-2xl shadow-lg hover:shadow-[0_18px_36px_-12px_rgba(11,30,61,0.18)] p-5 sm:p-6 flex flex-col items-start transition-shadow duration-300"
+                            >
+                                <div className="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-[#0B1E3D] text-[#0B1E3D] group-hover:text-white flex items-center justify-center mb-4 transition-colors duration-200 shadow-2xs">
                                     <method.icon size={22} />
                                 </div>
-                                <div>
-                                    <h4 className="font-bold text-[#0B1E3D] mb-1">{method.title}</h4>
-                                    <p className="text-[#D97706] font-semibold text-sm mb-1">{method.info}</p>
-                                    <p className="text-slate-500 text-xs">{method.sub}</p>
-                                </div>
-                            </div>
+
+                                <h3 className="text-xs sm:text-sm font-bold text-[#0B1E3D] mb-1">
+                                    {method.title}
+                                </h3>
+                                <p className="text-[#D97706] font-bold text-xs sm:text-sm mb-1.5 wrap-break-word">
+                                    {method.info}
+                                </p>
+                                <p className="text-slate-500 text-xs leading-relaxed">
+                                    {method.sub}
+                                </p>
+                            </motion.div>
                         ))}
-                    </div>
+                    </motion.div>
                 </div>
-            </div>
+            </section>
 
-            <div className="w-full py-16">
-                <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 flex flex-col md:flex-row gap-8">
-
-                    {/* Form Section */}
-                    <div className='w-full md:w-1/2 bg-white p-8 rounded-2xl border border-slate-100 shadow-sm'>
-                        <h2 className="text-2xl font-bold text-[#0B1E3D] mb-6">
-                            Send Us a Message
-                        </h2>
-
-                        <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-
-                            {/* honeypot */}
-                            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', height: 0, overflow: 'hidden' }}>
-                                <label>
-                                    Website
-                                    <input
-                                        type="text"
-                                        name="website"
-                                        tabIndex={-1}
-                                        autoComplete="off"
-                                        value={honeypot}
-                                        onChange={(e) => setHoneypot(e.target.value)}
-                                    />
-                                </label>
-                            </div>
-
-                            <div>
-                                <div className="relative">
-                                    <User className="absolute left-3 top-3 text-slate-400" size={18} />
-                                    <input type="text" name="fullName" placeholder="Full Name" maxLength={120}
-                                        value={form.fullName} onChange={onChange} className={inputCls(errors.fullName)} />
-                                </div>
-                                {errors.fullName && <p className="mt-1 text-xs text-red-500">{errors.fullName}</p>}
-                            </div>
-
-                            <div>
-                                <div className="relative">
-                                    <Mail className="absolute left-3 top-3 text-slate-400" size={18} />
-                                    <input type="email" name="email" placeholder="Email Address" maxLength={254}
-                                        value={form.email} onChange={onChange} className={inputCls(errors.email)} />
-                                </div>
-                                {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email}</p>}
-                            </div>
-
-                            <div>
-                                <div className="relative">
-                                    <Phone className="absolute left-3 top-3 text-slate-400" size={18} />
-                                    <input type="tel" name="phone" placeholder="Phone Number" maxLength={30}
-                                        value={form.phone} onChange={onChange} className={inputCls(errors.phone)} />
-                                </div>
-                                {errors.phone && <p className="mt-1 text-xs text-red-500">{errors.phone}</p>}
-                            </div>
-
-                            <div>
-                                <div className="relative">
-                                    <BookOpen className="absolute left-3 top-3 text-slate-400" size={18} />
-                                    <select name="subject" value={form.subject} onChange={onChange}
-                                        className={`${inputCls(errors.subject)} ${form.subject ? 'text-slate-800' : 'text-slate-500'}`}>
-                                        <option value="">Subject</option>
-                                        {SUBJECTS.map((s) => (
-                                            <option key={s.value} value={s.value}>{s.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                                {errors.subject && <p className="mt-1 text-xs text-red-500">{errors.subject}</p>}
-                            </div>
-
-                            <div>
-                                <div className="relative">
-                                    <MessageSquare className="absolute left-3 top-3 text-slate-400" size={18} />
-                                    <textarea name="message" placeholder="Your Message" rows="4" maxLength={5000}
-                                        value={form.message} onChange={onChange}
-                                        className={`${inputCls(errors.message)} resize-none`} />
-                                </div>
-                                <div className="flex justify-between">
-                                    <p className="mt-1 text-xs text-red-500">{errors.message}</p>
-                                    <p className="mt-1 text-[10px] text-slate-400">{form.message.length}/5000</p>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="flex items-center gap-2 text-sm text-slate-600">
-                                    <input type="checkbox" checked={privacy}
-                                        onChange={(e) => {
-                                            setPrivacy(e.target.checked);
-                                            if (errors.privacyAccepted) setErrors((p) => ({ ...p, privacyAccepted: undefined }));
-                                        }}
-                                        className="accent-[#D97706]" />
-                                    <span>
-                                        I agree to the{' '}
-                                        <Link to="/page/privacy-policy" target="_blank" className="text-[#D97706] font-semibold hover:underline">
-                                            Privacy Policy
-                                        </Link>
-                                    </span>
-                                </label>
-                                {errors.privacyAccepted && <p className="mt-1 text-xs text-red-500">{errors.privacyAccepted}</p>}
-                            </div>
-
-                            <Turnstile
-                                ref={turnstileRef}
-                                siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
-                                options={{ theme: 'light' }}
-                                onSuccess={setCaptchaToken}
-                                onExpire={() => setCaptchaToken('')}
-                                onError={() => setCaptchaToken('')}
-                            />
-
-                            {formError && (
-                                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{formError}</p>
-                            )}
-
-                            <button
-                                type="submit"
-                                disabled={isPending || !captchaToken}
-                                className="w-full bg-[#0B1E3D] text-white py-3 rounded-lg font-semibold hover:bg-[#0B1E3D]/90 transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
-                                {isPending ? 'Sending...' : 'Send Message →'}
-                            </button>
-                        </form>
-
-                        <p className="flex items-center justify-center gap-2 text-xs text-slate-400 mt-4">
-                            <Lock size={12} /> Your information is safe with us and will never be shared.
-                        </p>
-                    </div>
-
-                    {/* Map & Office Info Section */}
-                    <div className="w-full md:w-1/2 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col">
-                        <h2 className="text-2xl font-bold text-[#0B1E3D] p-8 pb-4">
-                            Our Headquarters
-                        </h2>
-
-                        <div className="h-72 sm:h-90 w-full bg-slate-200 overflow-hidden">
-                            <iframe
-                                title="Dubai Map"
-                                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d28884.928991405835!2d55.25122002068421!3d25.1824366112278!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e5f682def25f457%3A0x3dd4c4097970950e!2sBusiness%20Bay%20-%20Dubai%20-%20United%20Arab%20Emirates!5e0!3m2!1sen!2sin!4v1794823513502!5m2!1sen!2sin"
-                                className="w-full h-full border-0"
-                                loading="lazy"
-                                allowFullScreen
-                                referrerPolicy="no-referrer-when-downgrade"
-                            />
-                        </div>
-
-                        <div className="p-8 space-y-6">
-                            <div className="flex gap-4">
-                                <MapPin className="text-[#D97706] shrink-0" size={24} />
-                                <div>
-                                    <h4 className="font-bold text-[#0B1E3D]">BidDrive Car Auctions FZ-LLC</h4>
-                                    <p className="text-slate-600 text-sm">{s.address}</p>
-                                </div>
-                            </div>
-                            <div className="flex gap-4">
-                                <ParkingCircle className="text-[#D97706] shrink-0" size={24} />
-                                <div>
-                                    <h4 className="font-bold text-[#0B1E3D]">Free Parking Available</h4>
-                                    <p className="text-slate-600 text-sm">
-                                        Visitor parking is available at our office.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* faqs */}
-            <div className="w-full py-16 bg-slate-50">
+            {/* form section */}
+            <section className="w-full py-10 sm:py-12 lg:py-20">
                 <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
-                    {/* Header */}
-                    <div className="flex justify-between items-center mb-8">
-                        <h2 className="text-2xl font-bold text-[#0B1E3D]">Frequently Asked Questions</h2>
+                        {/* Form Card */}
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: 0.15 }}
+                            transition={{ type: "spring", stiffness: 250, damping: 24 }}
+                            className="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-[0_12px_32px_-12px_rgba(11,30,61,0.1)] p-5 sm:p-7 lg:p-8"
+                        >
+                            <div className="mb-6">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#B45309] bg-amber-50 border border-amber-200/80 px-3 py-1 rounded-full mb-2.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+                                    Direct Inquiry
+                                </span>
+                                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1E3D] tracking-tight">
+                                    Send Us a <span className="text-[#D97706]">Message</span>
+                                </h2>
+                                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                                    Share your question and our team will get back to you promptly.
+                                </p>
+                            </div>
 
-                        <button
-                            onClick={() => navigate('/faq')}
-                            className="text-[#0B1E3D] font-semibold flex items-center gap-1 hover:text-[#D97706] transition">
-                            View All FAQs →
-                        </button>
-                    </div>
+                            <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+                                {/* honeypot */}
+                                <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', height: 0, overflow: 'hidden' }}>
+                                    <label>
+                                        Website
+                                        <input
+                                            type="text"
+                                            name="website"
+                                            tabIndex={-1}
+                                            autoComplete="off"
+                                            value={honeypot}
+                                            onChange={(e) => setHoneypot(e.target.value)}
+                                        />
+                                    </label>
+                                </div>
 
-                    {/* FAQ Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {faqs.map((faq, index) => (
-                            <div key={index} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                                <button
-                                    onClick={() => toggleFAQ(index)}
-                                    className="w-full flex justify-between items-center text-[#0B1E3D] font-semibold"
-                                >
-                                    {faq.q}
-                                    {openIndex === index ? <ChevronUp size={20} className="text-[#D97706]" /> : <ChevronDown size={20} />}
-                                </button>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <div className="relative">
+                                            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
+                                            <input
+                                                type="text"
+                                                name="fullName"
+                                                placeholder="Full Name"
+                                                maxLength={120}
+                                                value={form.fullName}
+                                                onChange={onChange}
+                                                className={`${inputCls(errors.fullName)} pl-10 text-xs sm:text-sm`}
+                                            />
+                                        </div>
+                                        {errors.fullName && <p className="mt-1 text-xs text-red-500">{errors.fullName}</p>}
+                                    </div>
 
-                                {openIndex === index && (
-                                    <p className="mt-3 text-slate-600 text-sm border-t border-slate-100 pt-3">
-                                        {faq.a}
+                                    <div>
+                                        <div className="relative">
+                                            <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
+                                            <input
+                                                type="tel"
+                                                name="phone"
+                                                placeholder="Phone Number"
+                                                maxLength={30}
+                                                value={form.phone}
+                                                onChange={onChange}
+                                                className={`${inputCls(errors.phone)} pl-10 text-xs sm:text-sm`}
+                                            />
+                                        </div>
+                                        {errors.phone && <p className="mt-1 text-xs text-red-500">{errors.phone}</p>}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div className="relative">
+                                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
+                                        <input
+                                            type="email"
+                                            name="email"
+                                            placeholder="Email Address"
+                                            maxLength={254}
+                                            value={form.email}
+                                            onChange={onChange}
+                                            className={`${inputCls(errors.email)} pl-10 text-xs sm:text-sm`}
+                                        />
+                                    </div>
+                                    {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email}</p>}
+                                </div>
+
+                                <div>
+                                    <div className="relative">
+                                        <BookOpen className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
+                                        <select
+                                            name="subject"
+                                            value={form.subject}
+                                            onChange={onChange}
+                                            className={`${inputCls(errors.subject)} pl-10 text-xs sm:text-sm ${form.subject ? 'text-slate-800' : 'text-slate-500'}`}
+                                        >
+                                            <option value="">Subject</option>
+                                            {SUBJECTS.map((s) => (
+                                                <option key={s.value} value={s.value}>{s.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    {errors.subject && <p className="mt-1 text-xs text-red-500">{errors.subject}</p>}
+                                </div>
+
+                                <div>
+                                    <div className="relative">
+                                        <MessageSquare className="absolute left-3.5 top-3.5 text-slate-400 pointer-events-none" size={17} />
+                                        <textarea
+                                            name="message"
+                                            placeholder="Your Message"
+                                            rows="4"
+                                            maxLength={5000}
+                                            value={form.message}
+                                            onChange={onChange}
+                                            className={`${inputCls(errors.message)} pl-10 text-xs sm:text-sm resize-none`}
+                                        />
+                                    </div>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <p className="mt-1 text-xs text-red-500">{errors.message}</p>
+                                        <p className="mt-1 text-[11px] text-slate-400 shrink-0">{form.message.length}/5000</p>
+                                    </div>
+                                </div>
+
+                                <div className="pt-0.5">
+                                    <label className="flex items-start sm:items-center gap-2.5 text-xs text-slate-600 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={privacy}
+                                            onChange={(e) => {
+                                                setPrivacy(e.target.checked);
+                                                if (errors.privacyAccepted) setErrors((p) => ({ ...p, privacyAccepted: undefined }));
+                                            }}
+                                            className="mt-0.5 sm:mt-0 accent-[#D97706] rounded cursor-pointer"
+                                        />
+                                        <span>
+                                            I agree to the{' '}
+                                            <Link to="/page/privacy-policy" target="_blank" className="text-[#D97706] font-semibold hover:underline">
+                                                Privacy Policy
+                                            </Link>
+                                        </span>
+                                    </label>
+                                    {errors.privacyAccepted && <p className="mt-1 text-xs text-red-500">{errors.privacyAccepted}</p>}
+                                </div>
+
+                                <div className="overflow-x-auto pt-1">
+                                    <Turnstile
+                                        ref={turnstileRef}
+                                        siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
+                                        options={{ theme: 'light' }}
+                                        onSuccess={setCaptchaToken}
+                                        onExpire={() => setCaptchaToken('')}
+                                        onError={() => setCaptchaToken('')}
+                                    />
+                                </div>
+
+                                {formError && (
+                                    <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs sm:text-sm text-red-600">
+                                        {formError}
                                     </p>
                                 )}
+
+                                <motion.button
+                                    type="submit"
+                                    disabled={isPending || !captchaToken}
+                                    whileHover={isPending || !captchaToken ? undefined : { scale: 1.01, y: -1 }}
+                                    whileTap={isPending || !captchaToken ? undefined : { scale: 0.98 }}
+                                    className="w-full bg-[#0B1E3D] hover:bg-[#132c56] text-white text-xs sm:text-sm py-3.5 px-6 rounded-xl font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-md shadow-[#0B1E3D]/15 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                    <span>{isPending ? 'Sending...' : 'Send Message'}</span>
+                                    <span aria-hidden="true">→</span>
+                                </motion.button>
+                            </form>
+
+                            <p className="flex items-center justify-center gap-1.5 text-[11px] sm:text-xs text-slate-400 mt-4 text-center">
+                                <Lock size={12} className="shrink-0" />
+                                <span>Your information is safe with us and will never be shared.</span>
+                            </p>
+                        </motion.div>
+
+                        {/* Map & Office Info Card */}
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: 0.15 }}
+                            transition={{ type: "spring", stiffness: 250, damping: 24, delay: 0.08 }}
+                            className="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-[0_12px_32px_-12px_rgba(11,30,61,0.1)] overflow-hidden flex flex-col"
+                        >
+                            <div className="p-5 sm:p-7 lg:p-8 pb-4 sm:pb-5">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0B1E3D] bg-slate-100 border border-slate-200/80 px-3 py-1 rounded-full mb-2.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+                                    Visit Us in Dubai
+                                </span>
+                                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1E3D] tracking-tight">
+                                    Our <span className="text-[#D97706]">Headquarters</span>
+                                </h2>
+                                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                                    Stop by Business Bay for seller onboarding, inspections, and support.
+                                </p>
                             </div>
-                        ))}
+
+                            <div className="h-64 sm:h-72 lg:h-80 w-full bg-slate-100 border-y border-slate-100 overflow-hidden">
+                                <iframe
+                                    title="Dubai Map"
+                                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d28884.928991405835!2d55.25122002068421!3d25.1824366112278!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e5f682def25f457%3A0x3dd4c4097970950e!2sBusiness%20Bay%20-%20Dubai%20-%20United%20Arab%20Emirates!5e0!3m2!1sen!2sin!4v1794823513502!5m2!1sen!2sin"
+                                    className="w-full h-full border-0"
+                                    loading="lazy"
+                                    allowFullScreen
+                                    referrerPolicy="no-referrer-when-downgrade"
+                                />
+                            </div>
+
+                            <div className="p-5 sm:p-7 space-y-3">
+                                <div className="group flex items-start gap-3.5 sm:gap-4 rounded-xl bg-slate-50/80 p-3.5 sm:p-4 transition-colors hover:bg-amber-50/40">
+                                    <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
+                                        <MapPin size={20} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h3 className="text-xs sm:text-sm font-bold text-[#0B1E3D]">BidDrive Car Auctions FZ-LLC</h3>
+                                        <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mt-0.5 wrap-break-word">{s.address}</p>
+                                    </div>
+                                </div>
+
+                                <div className="group flex items-start gap-3.5 sm:gap-4 rounded-xl bg-slate-50/80 p-3.5 sm:p-4 transition-colors hover:bg-amber-50/40">
+                                    <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
+                                        <ParkingCircle size={20} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h3 className="text-xs sm:text-sm font-bold text-[#0B1E3D]">Free Parking Available</h3>
+                                        <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mt-0.5">
+                                            Visitor parking is available at our office.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </motion.div>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            {/* footer */}
-            <div className="w-full py-8 bg-[#0B1E3D]">
-                <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6">
+            {/* faqs */}
+            <section className="w-full py-12 sm:py-16 lg:py-20 bg-slate-50 relative overflow-hidden">
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-24 right-10 w-72 h-72 rounded-full bg-amber-200/20 blur-3xl"
+                />
 
-                    {/* Main Footer Container */}
-                    <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 relative z-10">
 
+                    {/* Header */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 16 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.3 }}
+                        transition={{ duration: 0.45, ease: "easeOut" }}
+                        className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10"
+                    >
+                        <div>
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#B45309] bg-amber-50 border border-amber-200/80 px-3 py-1 rounded-full mb-2.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+                                Quick Answers
+                            </span>
+                            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0B1E3D] tracking-tight">
+                                Frequently Asked <span className="text-[#D97706]">Questions</span>
+                            </h2>
+                        </div>
+
+                        <motion.button
+                            type="button"
+                            whileHover={{ x: 3 }}
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => navigate("/faq")}
+                            className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#0B1E3D] hover:text-[#D97706] bg-white hover:bg-amber-50/50 border border-slate-200/90 hover:border-[#D97706]/40 px-4 py-2.5 rounded-xl shadow-2xs transition-colors duration-200 cursor-pointer shrink-0"
+                        >
+                            <span>View All FAQs</span>
+                            <span aria-hidden="true">→</span>
+                        </motion.button>
+                    </motion.div>
+
+                    {/* FAQ Grid */}
+                    <motion.div
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={{ once: true, amount: 0.15 }}
+                        variants={{
+                            hidden: { opacity: 0 },
+                            visible: {
+                                opacity: 1,
+                                transition: { staggerChildren: 0.08, delayChildren: 0.06 },
+                            },
+                        }}
+                        className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 items-start"
+                    >
+                        {faqs.map((faq, index) => {
+                            const isOpen = openIndex === index;
+
+                            return (
+                                <motion.div
+                                    key={index}
+                                    variants={{
+                                        hidden: { opacity: 0, y: 16 },
+                                        visible: {
+                                            opacity: 1,
+                                            y: 0,
+                                            transition: { type: "spring", stiffness: 270, damping: 22 },
+                                        },
+                                    }}
+                                    className={`rounded-2xl bg-white border transition-all duration-200 overflow-hidden ${isOpen
+                                        ? "border-[#D97706]/60 shadow-[0_12px_28px_-12px_rgba(11,30,61,0.14)]"
+                                        : "border-slate-200/80 hover:border-slate-300 shadow-2xs hover:shadow-md"
+                                        }`}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleFAQ(index)}
+                                        aria-expanded={isOpen}
+                                        className="w-full p-4 sm:p-5 flex justify-between items-center gap-4 text-left font-bold text-xs sm:text-sm text-[#0B1E3D] hover:text-[#D97706] transition-colors cursor-pointer"
+                                    >
+                                        <span className="leading-snug">{faq.q}</span>
+                                        <span
+                                            className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-200 ${isOpen
+                                                ? "bg-[#D97706]/12 text-[#D97706]"
+                                                : "bg-slate-100 text-[#0B1E3D]"
+                                                }`}
+                                        >
+                                            {isOpen ? (
+                                                <ChevronUp size={17} className="text-[#D97706]" />
+                                            ) : (
+                                                <ChevronDown size={17} />
+                                            )}
+                                        </span>
+                                    </button>
+
+                                    <AnimatePresence initial={false}>
+                                        {isOpen && (
+                                            <motion.div
+                                                key="content"
+                                                initial={{ height: 0, opacity: 0 }}
+                                                animate={{ height: "auto", opacity: 1 }}
+                                                exit={{ height: 0, opacity: 0 }}
+                                                transition={{ duration: 0.25, ease: "easeInOut" }}
+                                                className="overflow-hidden"
+                                            >
+                                                <p className="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 text-slate-600 text-xs sm:text-sm leading-relaxed border-t border-slate-100">
+                                                    {faq.a}
+                                                </p>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </motion.div>
+                            );
+                        })}
+                    </motion.div>
+
+                </div>
+            </section>
+
+            {/* support cta banner */}
+            <section className="w-full py-10 sm:py-14 bg-[#0B1E3D] relative overflow-hidden">
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-20 -right-16 w-64 h-64 rounded-full bg-[#D97706]/15 blur-3xl"
+                />
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-sky-400/10 blur-3xl"
+                />
+
+                <div className="max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 relative z-10">
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.25 }}
+                        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                        className="rounded-2xl sm:rounded-3xl bg-white/5 backdrop-blur-md border border-white/15 p-5 sm:p-7 lg:p-8 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6"
+                    >
                         {/* Left Content */}
-                        <div className="flex items-center gap-6">
-                            <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center text-white">
-                                <Headset size={32} />
+                        <motion.div
+                            initial={{ opacity: 0, x: -14 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true, amount: 0.3 }}
+                            transition={{ duration: 0.45, ease: "easeOut" }}
+                            className="flex flex-col sm:flex-row items-center sm:items-start md:items-center text-center sm:text-left gap-4 sm:gap-5"
+                        >
+                            <div className="shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#D97706]/15 border border-[#D97706]/30 flex items-center justify-center text-[#F59E0B] shadow-inner">
+                                <Headset size={28} />
                             </div>
+
                             <div>
-                                <h2 className="text-2xl font-bold text-white mb-1">Still Need Help?</h2>
-                                <p className="text-slate-300 text-sm">
+                                <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#F59E0B] mb-1">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
+                                    Live Assistance
+                                </span>
+                                <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight mb-1">
+                                    Still Need <span className="text-[#F59E0B]">Help?</span>
+                                </h2>
+                                <p className="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-lg">
                                     Our support team is ready to assist you with any questions.
                                 </p>
                             </div>
-                        </div>
+                        </motion.div>
 
                         {/* Action Button */}
-                        <button className="bg-[#D97706] text-white px-8 py-3 rounded-xl font-semibold hover:bg-[#b86405] transition flex items-center justify-center gap-2 w-full md:w-auto">
+                        <motion.button
+                            type="button"
+                            whileHover={{ scale: 1.03, y: -2 }}
+                            whileTap={{ scale: 0.97 }}
+                            className="w-full md:w-auto shrink-0 bg-linear-to-r from-[#D97706] to-[#B45309] hover:from-[#c26805] hover:to-[#9a4407] text-white text-xs sm:text-sm px-6 sm:px-7 py-3.5 rounded-xl font-semibold transition-all duration-200 flex items-center justify-center gap-2.5 shadow-lg shadow-[#D97706]/25 cursor-pointer"
+                        >
                             <MessageSquare size={18} />
-                            Start Live Chat
-                        </button>
-
-                    </div>
+                            <span>Start Live Chat</span>
+                        </motion.button>
+                    </motion.div>
                 </div>
-            </div>
+            </section>
 
         </section>
     );

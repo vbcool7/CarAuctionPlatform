@@ -6,6 +6,7 @@ import FilterDropdown from '../SellerSharedComponents/FilterDropdown';
 
 import { useSellerVehicles, useVehicleStats } from '../../../hook/useVehicle';
 import { getPaginationRange } from '../../../utils/getPaginationRange';
+import { formatLabel } from '../../../utils/formatters';
 
 const filterConfig = [
     {
@@ -278,7 +279,7 @@ function MyVehicles({ setCurrentPage, setSelectedMyVehicleId }) {
                                                 </div>
                                                 <div className="min-w-0 flex-1">
                                                     <h4 className="truncate text-sm font-bold text-[#0B1E3D]">
-                                                        {vehicle.year} {vehicle.make} {vehicle.model}
+                                                        {vehicle.year} {formatLabel(vehicle.make)} {formatLabel(vehicle.model)}
                                                     </h4>
                                                     <p className="mt-0.5 text-xs font-medium text-slate-400 tracking-tight">
                                                         {vehicle.vin}

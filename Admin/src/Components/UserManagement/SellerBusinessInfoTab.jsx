@@ -1,6 +1,20 @@
 
 import React from 'react';
 import InputField from './Shared/InputField';
+import { motion } from "framer-motion";
+
+const sectionVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: "spring",
+      stiffness: 300,
+      damping: 24,
+    },
+  },
+};
 
 function SellerBusinessInfoTab({ data, isEditing, updateField }) {
 
@@ -31,41 +45,54 @@ function SellerBusinessInfoTab({ data, isEditing, updateField }) {
   return (
     <div>
       {/* business company detail */}
-      <div className="md:mb-8">
-        <h3 className="font-bold text-slate-900 mb-4">
+      <motion.div
+        variants={sectionVariants}
+        initial="hidden"
+        animate="visible"
+        className="mb-6 w-full min-w-0 md:mb-8"
+      >
+        <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
           Business / Company Details
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
           {businessInformation.map((item, i) => (
-            <div key={i}>
+            <div key={item.name || item.label || i} className="min-w-0">
               {isEditing ? (
                 <InputField
                   label={item.label}
                   name={item.name}
-                  value={item.value || ''}
+                  value={item.value || ""}
                   onChange={updateField}
                 />
               ) : (
-                <>
-                  <p className="text-xs text-slate-500 uppercase">{item.label}</p>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-slate-700">{formatEnumValue(item.value) || '---'}</p>
+                <div className="min-w-0">
+                  <p className="text-xs uppercase text-slate-500">{item.label}</p>
+                  <div className="mt-1 flex min-w-0 items-center gap-2">
+                    <p className="min-w-0 wrap-break-word text-xs font-semibold text-slate-700 sm:text-sm">
+                      {formatEnumValue(item.value) || "---"}
+                    </p>
                   </div>
-                </>
+                </div>
               )}
             </div>
           ))}
         </div>
-      </div>
+      </motion.div>
 
-      <hr className="my-4 md:my-6 border-slate-100" />
+      <hr className="my-4 border-slate-100 md:my-6" />
 
       {/* business desc */}
-      <div className="md:mb-8">
-        <h3 className="font-bold text-slate-900 mb-4">
+      <motion.div
+        variants={sectionVariants}
+        initial="hidden"
+        animate="visible"
+        transition={{ delay: 0.05 }}
+        className="w-full min-w-0 md:mb-8"
+      >
+        <h3 className="mb-4 text-sm font-bold text-slate-900 sm:text-base">
           Business Description
         </h3>
-        <>
+        <div className="w-full min-w-0">
           {isEditing ? (
             <InputField
               label={businessDescription.label}
@@ -75,17 +102,17 @@ function SellerBusinessInfoTab({ data, isEditing, updateField }) {
               type="textarea"
             />
           ) : (
-            <>
-              <p className="text-xs text-slate-500 uppercase">
+            <div className="min-w-0">
+              <p className="text-xs uppercase text-slate-500">
                 {businessDescription.label}
               </p>
-              <p className="text-sm font-semibold text-slate-700">
+              <p className="mt-1 wrap-break-word text-xs font-semibold leading-relaxed text-slate-700 sm:text-sm">
                 {businessDescription.value || "No Business Description Available"}
               </p>
-            </>
+            </div>
           )}
-        </>
-      </div>
+        </div>
+      </motion.div>
     </div>
   )
 }

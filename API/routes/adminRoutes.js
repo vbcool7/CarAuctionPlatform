@@ -5,9 +5,9 @@ import authMiddleware from '../middlewares/authMiddleware.js';
 import requirePermission from '../middlewares/requirePermission.js';
 import {
     adminSignup, login, adminGet, adminLogout,
-    addNewBuyer, getAllBuyers, toggleBuyerVerification, getBuyerById, buyerDocVerification, suspendBuyer, reactivateBuyer, getBuyerStats, updateBuyer,
+    addNewBuyer, getAllBuyers, toggleBuyerVerification, getBuyerById, buyerDocVerification, suspendBuyer, reactivateBuyer, getBuyerStats, updateBuyer, getBuyerActivityStats, 
     addNewSeller, getAllSellers, toggleSellerVerification, getSellerById, sellerDocVerification, suspendSeller, reactivateSeller, getSellerStats, updateSeller,
-    getAllVehicles, getVehiclesBySeller, getVehicleById, reviewVehicle, getVehicleApprovalSummary, getDistinctMakes, adminEditVehicle,
+    getAllVehicles, getVehiclesBySeller, getSellerListingStats, getVehicleById, reviewVehicle, getVehicleApprovalSummary, getDistinctMakes, adminEditVehicle,
     getAllAuctions, getAuctionDetail, getAllAuctionStats, getUpcomingAuctionsCalendar, getLiveAuctionStats, getUpcomingAuctionStats, getCompletedAuctionStats, getCanceledAuctionStats, rescheduleAuction,
     getAllBids, getBidDetail, getBidStats, getTopBidders,
     addManager, getAllManagers, getManagerById, editManagerPermissions, toggleManagerStatus,
@@ -75,6 +75,7 @@ router.post('/add-new-buyer', authMiddleware(['admin', 'auctionManager']), requi
 router.get('/all-buyers-list', authMiddleware(['admin', 'auctionManager']), requirePermission('manageUsers'), getAllBuyers);
 router.patch('/toggle-buyer-verification/:buyerId', authMiddleware(['admin', 'auctionManager']), requirePermission('manageUsers'), toggleBuyerVerification);
 router.get('/get-buyer/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageUsers'), getBuyerById);
+router.get('/buyer-activity-stats/:buyerId', authMiddleware(['admin', 'auctionManager']), requirePermission('manageUsers'), getBuyerActivityStats);
 router.patch('/buyer-document-verification/:id/:group', authMiddleware(['admin', 'auctionManager']), requirePermission('manageUsers'), buyerDocVerification);
 router.patch('/suspend-buyer/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageUsers'), suspendBuyer);
 router.patch('/reactivate-buyer/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageUsers'), reactivateBuyer);
@@ -125,6 +126,7 @@ router.patch('/update-seller/:id', authMiddleware(['admin', 'auctionManager']), 
 router.get('/distinct-makes', authMiddleware(['admin', 'auctionManager']), requirePermission('manageVehicles'), getDistinctMakes);
 router.get('/all-vehicles-list', authMiddleware(['admin', 'auctionManager']), requirePermission('manageVehicles'), getAllVehicles);
 router.get('/get-seller-vehicles/:sellerId', authMiddleware(['admin', 'auctionManager']), requirePermission('manageVehicles'), getVehiclesBySeller);
+router.get('/seller-listing-stats/:sellerId', authMiddleware(['admin', 'auctionManager']), requirePermission('manageVehicles'), getSellerListingStats);
 router.get('/get-vehicle/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageVehicles'), getVehicleById);
 router.patch('/vehicle-review/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageVehicles'), reviewVehicle);
 router.get('/vehicle-approval-summary', authMiddleware(['admin', 'auctionManager']), requirePermission('manageVehicles'), getVehicleApprovalSummary);

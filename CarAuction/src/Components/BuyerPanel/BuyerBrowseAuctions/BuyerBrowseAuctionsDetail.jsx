@@ -4,13 +4,13 @@ import { Share2, ShoppingBag, Gavel, Heart, Tag, TrendingUp, Users, ArrowUpRight
 import AuctionGallery from '../BuyerSharedComponents/AuctionGallery';
 import { formatLabel } from '../../../utils/formatters';
 import { UseCountDown } from '../BuyerSharedComponents/UseCountDown';
+import InspectionTab from '../../InspectionTab';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'react-toastify';
 
 import { useGetBuyerAuctionDetail } from '../../../hook/useAuction';
 import { useBidSocket } from '../../../socket/listeners/useBidSocket';
-import InspectionTab from '../../InspectionTab';
-import { useQueryClient } from '@tanstack/react-query';
 import { useWithdrawBid } from '../../../hook/useBid';
-import { toast } from 'react-toastify';
 import { useToggleWatchlist } from '../../../hook/useWatchlist';
 
 const tabs = [
@@ -84,6 +84,7 @@ const getAuctionStatusStyles = (status) => {
 };
 
 function BidTimeSection({ vehicle }) {
+
     const { auctionStatus, priceType } = vehicle;
     const isCountdownStatus = auctionStatus === 'live' || auctionStatus === 'upcoming';
     const isUpcoming = auctionStatus === 'upcoming';
@@ -92,10 +93,15 @@ function BidTimeSection({ vehicle }) {
     const targetDateTime = isUpcoming ? vehicle.auctionStartDateTime : vehicle.auctionEndDateTime;
     const { days, hours, mins } = UseCountDown(isCountdownStatus ? targetDateTime : null);
 
-    const priceLabel = isFixedPrice ? 'Buy Now Price' : (isUpcoming ? 'Starting Bid' : 'Current Bid');
+    const hasBid = vehicle.currentBid != null;
+
+    const priceLabel = isFixedPrice
+        ? 'Buy Now Price'
+        : (isUpcoming || !hasBid ? 'Starting Bid' : 'Current Bid');
+
     const priceAmount = isFixedPrice
         ? vehicle.buyNowPrice
-        : (isUpcoming ? vehicle.startingBidPrice : (vehicle.currentBid ?? vehicle.startingBidPrice));
+        : (!isUpcoming && hasBid ? vehicle.currentBid : vehicle.startingBidPrice);
 
     const endedDateTime = auctionStatus === 'canceled' ? vehicle.canceledAt : vehicle.auctionEndDateTime;
 
@@ -571,10 +577,8 @@ function BuyerBrowseAuctionsDetail({ setCurrentPage, selectedVehicleId, previous
                             vehicle={vehicle}
                             onWatchlistClick={handleWatchlistClick}
                             onPlaceBidClick={() => openBidModal(vehicle._id, 'browse-auctions-detail')}
-                            // onBuyNow={handleBuyNow}
                             onWithdrawClick={handleWithdraw}
                         />
-
                     </div>
                 </div>
             </div>
@@ -584,6 +588,7 @@ function BuyerBrowseAuctionsDetail({ setCurrentPage, selectedVehicleId, previous
 
                 {/* ================== LEFT ================= */}
                 <div className="lg:col-span-2 space-y-6 ">
+
                     {/* tabs */}
                     <div className='bg-white rounded-xl border border-gray-200'>
                         <div className='flex gap-4 border-b border-gray-200 px-5 overflow-x-auto '>
@@ -676,16 +681,6 @@ function BuyerBrowseAuctionsDetail({ setCurrentPage, selectedVehicleId, previous
                                                                     ? `AED ${vehicle.startingBidPrice.toLocaleString()}`
                                                                     : '-'
                                                             }
-                                                        />
-
-                                                        <DetailRow
-                                                            label="Reserve Price"
-                                                            value={
-                                                                vehicle?.reservePrice != null
-                                                                    ? `AED ${vehicle.reservePrice.toLocaleString()}`
-                                                                    : '-'
-                                                            }
-                                                            highlight
                                                         />
 
                                                         <DetailRow
@@ -997,8 +992,6 @@ function BuyerBrowseAuctionsDetail({ setCurrentPage, selectedVehicleId, previous
 
                 </div>
             </div>
-
-
         </div>
     )
 }

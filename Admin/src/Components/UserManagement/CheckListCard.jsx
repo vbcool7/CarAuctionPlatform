@@ -1,31 +1,80 @@
 
 import React from 'react';
+import { motion } from 'framer-motion';
 import { CheckCircle2, XCircle } from 'lucide-react';
 
-function CheckListCard({ title, items, iconColor = 'green' }) {
-  
+const listVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      delayChildren: 0.04,
+      staggerChildren: 0.045,
+    },
+  },
+};
+
+const rowVariants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: 'spring',
+      stiffness: 320,
+      damping: 24,
+    },
+  },
+};
+
+function CheckListCard({ title, items = [], iconColor = 'green' }) {
   const Icon = iconColor === 'green' ? CheckCircle2 : XCircle;
   const colorClass = iconColor === 'green' ? 'text-green-600' : 'text-red-500';
 
   return (
-    <div className="w-full bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-      <h3 className="font-bold text-slate-900 text-lg mb-4">{title}</h3>
-      <div className="space-y-3">
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+      className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5 md:p-6"
+    >
+      <h3 className="mb-3.5 text-base font-bold text-slate-900 sm:mb-4 sm:text-lg">
+        {title}
+      </h3>
+
+      <motion.div
+        variants={listVariants}
+        initial="hidden"
+        animate="visible"
+        className="space-y-2.5 sm:space-y-3"
+      >
         {items.map((item, index) => (
-          <div
-            key={index}
-            className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Icon size={18} className={`${colorClass} shrink-0 mt-0.5`} />
-              <p className="text-sm text-slate-700">{item.label}</p>
+          <motion.div
+            key={item.label || index}
+            variants={rowVariants}
+            whileHover={{ x: 2 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+            className="flex min-w-0 items-start justify-between gap-3"
+          >
+            <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+              <Icon
+                size={16}
+                className={`${colorClass} mt-0.5 shrink-0 sm:h-4.5 sm:w-4.5`}
+              />
+              <p className="min-w-0 wrap-break-word text-xs leading-relaxed text-slate-700 sm:text-sm">
+                {item.label}
+              </p>
             </div>
+
             {item.value !== undefined && (
-              <span className="text-sm font-semibold text-slate-900 shrink-0">{item.value}</span>
+              <span className="max-w-[45%] shrink-0 truncate text-right text-xs font-semibold text-slate-900 sm:text-sm">
+                {item.value}
+              </span>
             )}
-          </div>
+          </motion.div>
         ))}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
