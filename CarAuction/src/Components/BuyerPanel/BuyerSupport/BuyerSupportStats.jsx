@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
-import { HelpCircle, FileText, MessageCircle, Phone, ArrowRight, Search, Eye, Ticket, Clock, CheckCircle } from 'lucide-react';
+import { HelpCircle, FileText, MessageCircle, Phone, ArrowRight, Search, Eye } from 'lucide-react';
+import TicketDetailModal from '../../SharedComponents/TicketDetailModal';
 
 import { getPaginationRange } from '../../utils/getPaginationRange';
 import { useGetMySupportTickets, useGetMyCallRequests } from '../../../hook/useSupport';
@@ -79,6 +80,7 @@ function BuyerSupportStats({ setSupportPage }) {
     const [sortBy, setSortBy] = useState("newest");
     const [activeTab, setActiveTab] = useState(0);
     const [activeList, setActiveList] = useState("tickets");
+    const [viewId, setViewId] = useState(null);
 
     const [callPage, setCallPage] = useState(1);
     const [callSearch, setCallSearch] = useState("");
@@ -93,6 +95,7 @@ function BuyerSupportStats({ setSupportPage }) {
     const { data, isLoading, isError } = useGetMySupportTickets({ page, limit: 10, status, search, sortBy, });
 
     const tickets = data?.tickets || [];
+    const viewTicket = tickets.find((t) => t._id === viewId);
     const totalPages = data?.pagination?.totalPages || 1;
 
     const {
@@ -314,6 +317,7 @@ function BuyerSupportStats({ setSupportPage }) {
                                                     <td className="px-4 py-4 text-right">
                                                         <button
                                                             type="button"
+                                                            onClick={() => setViewId(ticket._id)}
                                                             className="inline-flex items-center gap-1.5 text-slate-700 bg-white border border-slate-200 text-xs font-semibold rounded-xl px-3 py-1.5 hover:bg-amber-50 hover:text-[#D97706] hover:border-amber-200 transition-all shadow-2xs cursor-pointer"
                                                         >
                                                             <Eye size={13} /> View
@@ -486,6 +490,16 @@ function BuyerSupportStats({ setSupportPage }) {
                         )}
                     </div>
                 </>
+            )}
+
+            {/* detail modal */}
+            {viewTicket && (
+                <TicketDetailModal
+                    ticket={viewTicket}
+                    statusLabel={formatStatus(viewTicket.status)}
+                    formatDate={formatDate}
+                    onClose={() => setViewId(null)}
+                />
             )}
         </div>
     );

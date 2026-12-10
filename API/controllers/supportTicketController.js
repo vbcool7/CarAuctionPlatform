@@ -171,6 +171,7 @@ export const getMySupportTickets = async (req, res) => {
             resolvedTickets,
         ] = await Promise.all([
             SupportTicket.find(filter)
+             .select("-replies.senderId")
                 .sort({ createdAt: sortOrder })
                 .skip(skip)
                 .limit(limit)

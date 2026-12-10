@@ -1,6 +1,6 @@
 
 import React from 'react'
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useParams } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -36,6 +36,17 @@ import SellerInfoDetail from './Components/SellerInfoDetail';
 import Blogs from './Components/Blogs';
 import BlogDetail from './Components/BlogDetail';
 import PageDetail from './Components/PageDetail';
+import VehicleChat from './Components/SharedComponents/VehicleChatBot';
+
+const WithChat = ({ children }) => {
+  const { id } = useParams();
+  return (
+    <>
+      {children}
+      <VehicleChat vehicleId={id} />
+    </>
+  );
+};
 
 function App() {
   return (
@@ -64,13 +75,13 @@ function App() {
           <Route path='/vehicle-list' element={<VehicleListingPage />} />
 
           <Route path='/live-auctions' element={<LiveAuctions />} />
-          <Route path='/live-auction-detail/:id' element={<LiveAuctionsDetail />} />
+          <Route path='/live-auction-detail/:id' element={<WithChat><LiveAuctionsDetail /></WithChat>} />
 
           <Route path='/upcoming-auctions' element={<UpcomingAuctions />} />
-          <Route path='/upcoming-auction-detail/:id' element={<UpcomingAuctionsDetail />} />
+          <Route path='/upcoming-auction-detail/:id' element={<WithChat><UpcomingAuctionsDetail /></WithChat>} />
 
           <Route path='/ended-auctions' element={<EndedAuctions />} />
-          <Route path='/ended-auction-detail/:id' element={<EndedAuctionsDetail />} />
+          <Route path='/ended-auction-detail/:id' element={<WithChat><EndedAuctionsDetail /></WithChat>} />
 
           <Route path='/seller/:sellerId' element={<SellerInfoDetail />} />
 

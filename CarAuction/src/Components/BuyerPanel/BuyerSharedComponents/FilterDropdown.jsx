@@ -1,7 +1,7 @@
 
-
 import React, { useState, useRef, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
+
 import { formatLabel } from "../../../utils/formatters";
 
 function FilterDropdown({ label, options, value, onChange }) {

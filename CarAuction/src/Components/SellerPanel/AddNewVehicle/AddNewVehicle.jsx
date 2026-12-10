@@ -1,16 +1,18 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    ArrowLeft, ArrowRight, CarFront, Check, CheckCircle2, ClipboardCheck, Gauge, ImagePlus, Images, Info,
+    ArrowLeft, ArrowRight, CarFront, Check, CheckCircle2, ClipboardCheck, Gauge, ImagePlus, Images, Info, Sparkles,
     LockKeyhole, Mail, MapPin, Pencil, Settings, ShieldCheck, SlidersHorizontal, Tag, Upload, X, FileText, Loader2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import FormInputFields from '../../SellerRegistration/FormInputFields';
 import { toast } from 'react-toastify';
-import { makeLabel } from '../../../utils/makeLabels';
+import { motion } from 'framer-motion';
 
-import { useAddVehicle, useDecodeVin } from '../../../hook/useVehicle';
 import { formatDateTime, formatLabel, formatPrice } from '../../../utils/formatters';
+import { makeLabel } from '../../../utils/makeLabels';
+import { useAddVehicle, useDecodeVin } from '../../../hook/useVehicle';
+import { useGenerateVehicleDescription } from '../../../hook/useAi';
 
 // not included in motorcycle 
 const MOTORCYCLE_SKIP = [
@@ -74,6 +76,7 @@ function AddNewVehicle({ setCurrentPage }) {
 
     const { mutate: addVehicle, isPending: isContinue } = useAddVehicle();
     const { mutate: decodeVin, isPending: isDecoding } = useDecodeVin();
+    const { mutate: generateDescription, isPending: isGenerating } = useGenerateVehicleDescription();
 
     const [currentStep, setCurrentStep] = useState(1);
 
@@ -601,13 +604,34 @@ function AddNewVehicle({ setCurrentPage }) {
         }
     }, [isSubmitModalOpen]);
 
-    const yearOptions = Array.from({ length: 2026 - 1980 + 1 }, (_, i) => {
-        const year = 2026 - i;
-        return {
-            label: year.toString(),
-            value: year.toString(),
-        };
+    const maxYear = new Date().getFullYear() + 1;
+    const yearOptions = Array.from({ length: maxYear - 1980 + 1 }, (_, i) => {
+        const year = maxYear - i;
+        return { label: year.toString(), value: year.toString() };
     });
+
+    // description desc
+    const handleGenerateDescription = () => {
+
+        // don't overwrite seller's text without confirming
+        if (formData.vehicleDescription?.trim() &&
+            !window.confirm('This will replace your current description. Continue?')) return;
+
+        const { images, documents, vin, ...rest } = formData;
+
+        generateDescription(
+            { ...rest, make: makeLabel(formData.make) },   // "ktm" -> "KTM"
+            {
+                onSuccess: (res) => {
+                    setFormData((prev) => ({ ...prev, vehicleDescription: res.data.description.slice(0, 2000) }));
+                    toast.success('Description generated. Please review and edit it.');
+                },
+                onError: (err) => {
+                    toast.error(err.response?.data?.message || 'Could not generate description');
+                },
+            }
+        );
+    };
 
     return (
         <div className='pb-6'>
@@ -952,26 +976,6 @@ function AddNewVehicle({ setCurrentPage }) {
                                     )}
 
                                 </div>
-
-                                {/* vehicle description */}
-                                <div className="mt-5">
-                                    <FormInputFields
-                                        label="Vehicle Description"
-                                        type="textarea"
-                                        name="vehicleDescription"
-                                        value={formData.vehicleDescription}
-                                        onChange={handleChange}
-                                        placeholder="Enter description about vehicles"
-                                        rows={4}
-                                        required
-                                    />
-
-                                    <div className="flex justify-end mt-1">
-                                        <span className="text-[10px] text-slate-400">
-                                            {formData.additionalFeatures?.length || 0}/300
-                                        </span>
-                                    </div>
-                                </div>
                             </div>
 
                             {/* ======== Location ======== */}
@@ -1124,6 +1128,105 @@ function AddNewVehicle({ setCurrentPage }) {
 
                                 </div>
                             </div>
+
+                            {/* vehicle description */}
+                            <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.35, ease: "easeOut" }}
+                                className="mt-5 rounded-2xl bg-slate-50/90 p-4 sm:p-5 transition-all duration-300"
+                            >
+                                <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-amber-50 text-[#D97706] shrink-0">
+                                            <Sparkles size={13} strokeWidth={2.2} />
+                                        </span>
+                                        <span className="text-xs font-medium text-slate-600 truncate">
+                                            Need help writing? Let AI draft it from vehicle specs
+                                        </span>
+                                    </div>
+
+                                    <motion.button
+                                        type="button"
+                                        onClick={handleGenerateDescription}
+                                        disabled={isGenerating}
+                                        whileHover={isGenerating ? {} : { scale: 1.03, y: -1 }}
+                                        whileTap={isGenerating ? {} : { scale: 0.97 }}
+                                        transition={{ type: "spring", stiffness: 360, damping: 22 }}
+                                        className="group relative overflow-hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-linear-to-r from-[#0B1E3D] via-[#15315E] to-[#0B1E3D] shadow-md shadow-[#0B1E3D]/20 hover:shadow-lg hover:shadow-[#D97706]/25 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer transition-shadow duration-300"
+                                    >
+
+                                        {!isGenerating && (
+                                            <motion.span
+                                                aria-hidden="true"
+                                                initial={{ x: "-120%" }}
+                                                animate={{ x: "220%" }}
+                                                transition={{
+                                                    repeat: Infinity,
+                                                    repeatDelay: 2.8,
+                                                    duration: 1.4,
+                                                    ease: "easeInOut",
+                                                }}
+                                                className="pointer-events-none absolute inset-y-0 w-1/2 bg-linear-to-r from-transparent via-[#F59E0B]/30 to-transparent skew-x-12"
+                                            />
+                                        )}
+
+                                        {isGenerating && (
+                                            <span
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute inset-0 bg-linear-to-r from-[#D97706]/25 via-[#F59E0B]/30 to-[#D97706]/25 animate-pulse"
+                                            />
+                                        )}
+
+                                        <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-md bg-linear-to-br from-[#D97706] to-[#F59E0B] text-white shadow-2xs">
+                                            {isGenerating ? (
+                                                <Loader2 size={12} className="animate-spin" />
+                                            ) : (
+                                                <Sparkles
+                                                    size={12}
+                                                    className="transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"
+                                                />
+                                            )}
+                                        </span>
+
+                                        <span className="relative z-10 tracking-wide">
+                                            {isGenerating ? "Writing with AI..." : "Generate with AI"}
+                                        </span>
+                                    </motion.button>
+                                </div>
+
+                                {/* Textarea Field Wrapper */}
+                                <div className={`relative rounded-xl bg-white p-1 shadow-2xs transition-opacity duration-200 
+                                    ${isGenerating ? "opacity-75" : ""}`}>
+                                    <FormInputFields
+                                        label="Vehicle Description"
+                                        type="textarea"
+                                        name="vehicleDescription"
+                                        value={formData.vehicleDescription}
+                                        onChange={handleChange}
+                                        placeholder="Enter description about vehicles"
+                                        rows={6}
+                                        maxLength={2000}
+                                        disabled={isGenerating}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 px-0.5">
+                                    <span className="text-[11px] text-slate-400">
+                                        AI can make mistakes. Check every detail before submitting.
+                                    </span>
+
+                                    <span
+                                        className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white shadow-2xs 
+                                            ${(formData.vehicleDescription?.length || 0) > 1850
+                                                ? "text-[#D97706]"
+                                                : "text-slate-500"
+                                            }`}>
+                                        {formData.vehicleDescription?.length || 0} / 2000
+                                    </span>
+                                </div>
+                            </motion.div>
                         </div>
                     )}
 

@@ -68,7 +68,7 @@ const vehicleSchema = new mongoose.Schema(
             ],
             required: notMotorcycle
         },
-        vehicleDescription: { type: String, required: true },
+        vehicleDescription: { type: String, required: true, trim: true, maxlength: 2000 },
         country: {
             type: String,
             enum: ['united_arab_emirates'],

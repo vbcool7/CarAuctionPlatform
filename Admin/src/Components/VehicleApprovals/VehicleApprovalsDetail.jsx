@@ -1,13 +1,44 @@
 
 import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2, ChevronRight, FileText, XCircle, Circle, Pencil } from 'lucide-react';
+import {
+    ArrowLeft, CheckCircle2, ChevronRight, FileText, XCircle, Circle, Pencil, Sparkles, Loader2, RefreshCw, AlertTriangle
+} from 'lucide-react';
 import NotesSection from '../SharedComponents/NotesSection';
 import DocumentPreviewModal from "./DocumentPreviewModal";
 import toast from 'react-hot-toast';
+import { motion, AnimatePresence } from 'framer-motion';
 import { makeLabel } from '../utils/makeLabels';
 import { formatLabel, formatDateTime } from '../utils/formatter';
 
 import { useGetVehicleById, useReviewVehicle } from '../../hooks/useVehicle';
+import { useAiVehicleReview } from '../../hooks/useAi';
+
+const SELLER_TEXT_FIELDS = [
+    { key: 'vehicleDescription', label: 'Description' },
+    { key: 'additionalFeatures', label: 'Additional Features' },
+    { key: 'additionalNotes', label: 'Additional Notes' },
+];
+
+const SEVERITY_STYLE = {
+    high: { label: 'High', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+    medium: { label: 'Medium', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+    low: { label: 'Low', cls: 'bg-slate-50 text-slate-600 border-slate-200' },
+};
+
+const ISSUE_FIELD_LABEL = {
+    vehicleDescription: 'Description',
+    additionalFeatures: 'Additional Features',
+    additionalNotes: 'Additional Notes',
+    images: 'Images',
+    documents: 'Documents',
+    priceType: 'Price Type',
+    reservePrice: 'Reserve Price',
+    buyNowPrice: 'Buy Now Price',
+    auctionStartDateTime: 'Auction Start',
+    year: 'Year',
+    mileage: 'Mileage',
+    overallCondition: 'Overall Condition',
+};
 
 function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle }) {
 
@@ -24,6 +55,10 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
     const [activeTab, setActiveTab] = useState('overview');
     const [previewDoc, setPreviewDoc] = useState(null);
 
+    const aiReview = useAiVehicleReview();
+    const [aiResult, setAiResult] = useState(null);
+    const shownAi = aiResult?.forId === vehicle?._id ? aiResult : null;
+
     const vehicleStatus = vehicle?.adminStatus?.toLowerCase() || "pending";
 
     const overviewData = [
@@ -36,6 +71,7 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
         { label: "Exterior Color", value: vehicle?.exteriorColor || "---" },
         { label: "Interior Color", value: vehicle?.interiorColor || "---", bikeHide: true },
         { label: "Engine", value: vehicle?.engineSize || "---" },
+        { label: "Cylinders", value: vehicle?.cylinders || "---" },
         { label: "Transmission", value: vehicle?.transmission || "---" },
         { label: "Mileage", value: vehicle?.mileage ? `${Number(vehicle.mileage).toLocaleString()} km` : "---" },
         { label: "Fuel Type", value: vehicle?.fuelType || "---" },
@@ -150,6 +186,13 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
                 }
             }
         );
+    };
+
+    const onAiCheck = () => {
+        aiReview.mutate(vehicle._id, {
+            onSuccess: (res) => setAiResult({ forId: vehicle._id, ...res.data }),
+            onError: (err) => toast.error(err?.response?.data?.message || 'AI check failed'),
+        });
     };
 
     if (isLoading) return <p className="p-10 text-center">Loading vehicle details....</p>;
@@ -384,6 +427,18 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
                                             </p>
                                         </div>
                                     ))}
+                            </div>
+
+                            <h3 className="text-[13px] font-semibold text-[#0B1E3D] mt-6 mb-3">Seller's Text</h3>
+                            <div className="space-y-3">
+                                {SELLER_TEXT_FIELDS.map(({ key, label }) => (
+                                    <div key={key}>
+                                        <p className="text-[11px] text-gray-500">{label}</p>
+                                        <p className="text-[12px] md:text-[13px] text-[#0B1E3D] leading-5 whitespace-pre-line break-words">
+                                            {vehicle?.[key]?.trim() || '---'}
+                                        </p>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     )}
@@ -836,6 +891,187 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
                     <NotesSection message="Internal notes are visible only to admin users. Sellers will not be able to see admin notes." />
                 )}
             </div>
+
+            {/* Listing check: sirf issues dikhata hai, approve/reject kabhi nahi karta */}
+            <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
+                className="mt-6 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-[0_18px_50px_-15px_rgba(11,30,61,0.12)]"
+            >
+                {/* Header & AI Trigger Button */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="flex items-start gap-3 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#D97706] shadow-2xs">
+                            <Sparkles size={18} strokeWidth={2} />
+                        </div>
+
+                        <div className="min-w-0">
+                            <p className="text-base font-bold text-[#0B1E3D]">
+                                Listing Check
+                            </p>
+                            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 leading-relaxed">
+                                Rule checks plus an AI read of the seller's text. It never approves or rejects.
+                            </p>
+                        </div>
+                    </div>
+
+                    <motion.button
+                        type="button"
+                        onClick={onAiCheck}
+                        disabled={aiReview.isPending}
+                        whileHover={aiReview.isPending ? {} : { scale: 1.03, y: -1 }}
+                        whileTap={aiReview.isPending ? {} : { scale: 0.97 }}
+                        transition={{ type: "spring", stiffness: 360, damping: 22 }}
+                        className="group relative overflow-hidden w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#0B1E3D] via-[#15315E] to-[#0B1E3D] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-[#0B1E3D]/20 hover:shadow-lg hover:shadow-[#D97706]/25 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer transition-shadow duration-300"
+                    >
+                        {/* Subtle AI Shimmer Sweep */}
+                        {!aiReview.isPending && (
+                            <motion.span
+                                aria-hidden="true"
+                                initial={{ x: "-120%" }}
+                                animate={{ x: "220%" }}
+                                transition={{
+                                    repeat: Infinity,
+                                    repeatDelay: 2.8,
+                                    duration: 1.4,
+                                    ease: "easeInOut",
+                                }}
+                                className="pointer-events-none absolute inset-y-0 w-1/2 bg-linear-to-r from-transparent via-[#F59E0B]/30 to-transparent skew-x-12"
+                            />
+                        )}
+
+                        {/* Active Checking Pulse Glow */}
+                        {aiReview.isPending && (
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 bg-linear-to-r from-[#D97706]/25 via-[#F59E0B]/30 to-[#D97706]/25 animate-pulse"
+                            />
+                        )}
+
+                        <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-md bg-linear-to-br from-[#D97706] to-[#F59E0B] text-white shadow-2xs">
+                            {aiReview.isPending ? (
+                                <Loader2 size={12} className="animate-spin" />
+                            ) : shownAi ? (
+                                <RefreshCw
+                                    size={12}
+                                    className="transition-transform duration-300 group-hover:-rotate-90"
+                                />
+                            ) : (
+                                <Sparkles
+                                    size={12}
+                                    className="transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"
+                                />
+                            )}
+                        </span>
+
+                        <span className="relative z-10">
+                            {aiReview.isPending
+                                ? "Checking..."
+                                : shownAi
+                                    ? "Check again"
+                                    : "Check with AI"}
+                        </span>
+                    </motion.button>
+                </div>
+
+                {/* Results Area */}
+                <AnimatePresence mode="wait">
+                    {shownAi && (
+                        <motion.div
+                            key={shownAi.checkedAt || "ai-check-results"}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
+                            transition={{ duration: 0.3, ease: "easeOut" }}
+                            className="mt-5 space-y-3"
+                        >
+                            {shownAi.aiError && (
+                                <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50/90 p-3.5 text-xs text-amber-800 shadow-2xs">
+                                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-[#D97706] shadow-2xs">
+                                        <AlertTriangle size={14} />
+                                    </div>
+                                    <span className="leading-relaxed pt-0.5">
+                                        AI check failed ({shownAi.aiError}). Only rule checks are shown.
+                                    </span>
+                                </div>
+                            )}
+
+                            {!shownAi.aiChecked && !shownAi.aiError && (
+                                <div className="rounded-2xl bg-slate-50/90 px-4 py-3 text-xs text-slate-500">
+                                    The seller has not written any text, so only rule checks ran.
+                                </div>
+                            )}
+
+                            {shownAi.issues.length === 0 ? (
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.98 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className="flex items-center gap-2.5 rounded-2xl bg-emerald-50/90 p-3.5 text-sm font-medium text-emerald-700 shadow-2xs"
+                                >
+                                    <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+                                    <span>No issues found.</span>
+                                </motion.div>
+                            ) : (
+                                <motion.div
+                                    initial="hidden"
+                                    animate="visible"
+                                    variants={{
+                                        hidden: { opacity: 0 },
+                                        visible: {
+                                            opacity: 1,
+                                            transition: { staggerChildren: 0.05 },
+                                        },
+                                    }}
+                                    className="space-y-2.5"
+                                >
+                                    {shownAi.issues.map((issue, idx) => {
+                                        const sev = SEVERITY_STYLE[issue.severity] || SEVERITY_STYLE.low;
+                                        return (
+                                            <motion.div
+                                                key={idx}
+                                                variants={{
+                                                    hidden: { opacity: 0, y: 8 },
+                                                    visible: {
+                                                        opacity: 1,
+                                                        y: 0,
+                                                        transition: { type: "spring", stiffness: 300, damping: 24 },
+                                                    },
+                                                }}
+                                                className="flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-3 rounded-2xl bg-slate-50/95 p-3.5 sm:p-4 shadow-2xs"
+                                            >
+                                                <span
+                                                    className={`self-start shrink-0 px-2.5 py-0.5 rounded-full text-xs font-medium border-0 ${sev.cls}`}
+                                                >
+                                                    {sev.label}
+                                                </span>
+
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-sm text-[#0B1E3D] leading-relaxed wrap-break-word">
+                                                        {issue.message}
+                                                    </p>
+                                                    {issue.quote &&
+                                                        <p className="text-[12px] italic text-slate-500 mt-0.5 wrap-break-word">"{issue.quote}"</p>
+                                                    }
+
+                                                    <p className="text-xs text-slate-400 mt-1">
+                                                        {ISSUE_FIELD_LABEL[issue.field] || issue.field} ·{" "}
+                                                        {issue.source === "ai" ? "AI" : "Rule"}
+                                                    </p>
+                                                </div>
+                                            </motion.div>
+                                        );
+                                    })}
+                                </motion.div>
+                            )}
+
+                            <p className="text-xs text-slate-400 pt-1 leading-relaxed">
+                                AI can make mistakes. Compare each AI issue with the Seller's Text above. Checked: {formatDateTime(shownAi.checkedAt)}
+                            </p>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </motion.div>
 
             {/* Action Buttons */}
             {vehicleStatus === "pending" && (

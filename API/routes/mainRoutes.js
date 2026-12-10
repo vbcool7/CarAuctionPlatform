@@ -24,6 +24,7 @@ import contactRoutes from './contactRoutes.js';
 import faqRoutes from './faqRoutes.js';
 import siteSettingRoutes from './siteSettingRoutes.js';
 import pageRoutes from './pageRoutes.js';
+import aiRoutes from './aiRoutes.js';
 
 const rootRouter = express.Router();
 
@@ -51,5 +52,6 @@ rootRouter.use('/contact', contactRoutes);
 rootRouter.use('/faq', faqRoutes);
 rootRouter.use('/site-setting', siteSettingRoutes);
 rootRouter.use('/page', pageRoutes);
+rootRouter.use('/ai', aiRoutes);
 
 export default rootRouter;

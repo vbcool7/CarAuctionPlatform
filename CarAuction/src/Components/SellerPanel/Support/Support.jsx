@@ -1,8 +1,13 @@
 
 import React, { useState } from 'react';
-import { Plus, Ticket, Clock, CheckCircle, Headphones, MessageSquare, Phone, Mail, ChevronRight, ShieldAlert, Edit, PhoneCall, Hourglass, PhoneForwarded, CheckCircle2 } from 'lucide-react';
+import {
+    Plus, Ticket, Clock, CheckCircle, Headphones, MessageSquare, Phone, Mail, ChevronRight, ShieldAlert, Edit,
+    PhoneCall, Hourglass, PhoneForwarded, CheckCircle2, LifeBuoy
+} from 'lucide-react';
 import FilterDropdown from '../SellerSharedComponents/FilterDropdown';
 import SearchBar from '../SellerSharedComponents/SearchBar';
+import TicketDetailModal from '../../SharedComponents/TicketDetailModal';
+import { motion } from 'framer-motion';
 
 import { getPaginationRange } from '../../../utils/getPaginationRange';
 import { useGetMySupportTickets, useGetMyCallRequests } from '../../../hook/useSupport';
@@ -49,6 +54,19 @@ const statsData = [
         icon: Clock,
         iconBg: "bg-amber-50",
         iconColor: "text-[#D97706]",
+    },
+];
+
+const TABS = [
+    {
+        id: 'tickets',
+        label: 'Support Tickets',
+        icon: LifeBuoy,
+    },
+    {
+        id: 'calls',
+        label: 'Call Requests',
+        icon: PhoneCall,
     },
 ];
 
@@ -142,7 +160,16 @@ const mapFiltersToParams = (filters, search) => {
     return params;
 };
 
-function Support({ setCurrentPage, setSelectedTicketId }) {
+// view modal
+const STATUS_LABELS = { open: "Open", in_progress: "In Progress", resolved: "Resolved", closed: "Closed" };
+
+const formatDate = (date) => new Date(date).toLocaleString("en-GB", {
+    timeZone: "Asia/Dubai",
+    dateStyle: "medium",
+    timeStyle: "short",
+});
+
+function Support({setCurrentPage}) {
 
     const [page, setPage] = useState(1);
     const [activeList, setActiveList] = useState('tickets');
@@ -160,6 +187,7 @@ function Support({ setCurrentPage, setSelectedTicketId }) {
         status: "all",
         sortBy: "newest",
     });
+    const [viewId, setViewId] = useState(null);
 
     const params = mapFiltersToParams(filters, debouncedSearch);
 
@@ -173,6 +201,7 @@ function Support({ setCurrentPage, setSelectedTicketId }) {
     });
 
     const tickets = data?.tickets || [];
+    const viewTicket = tickets.find((t) => t._id === viewId);
     const totalPages = data?.pagination?.totalPages || 1;
 
     const callRequests = callRequestsData?.callRequests || [];
@@ -238,21 +267,65 @@ function Support({ setCurrentPage, setSelectedTicketId }) {
             </div>
 
             {/* tabs */}
-            <div className="flex gap-2 border-b border-slate-200">
-                <button
-                    type="button"
-                    onClick={() => setActiveList("tickets")}
-                    className={`px-4 py-2 text-sm font-semibold transition-colors ${activeList === "tickets" ? "border-b-2 border-[#D97706] text-[#D97706]" : "text-slate-500 hover:text-slate-700"}`}>
-                    Support Tickets
-                </button>
-                <button
-                    type="button"
-                    onClick={() => setActiveList("calls")}
-                    className={`px-4 py-2 text-sm font-semibold transition-colors ${activeList === "calls" ? "border-b-2 border-[#D97706] text-[#D97706]" : "text-slate-500 hover:text-slate-700"}`}>
-                    Call Requests
-                </button>
+            <div
+                role="tablist"
+                aria-label="Support sections"
+                className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar border-b border-slate-200/90"
+            >
+                {TABS.map((tab) => {
+                    const Icon = tab.icon;
+                    const isActive = activeList === tab.id;
+
+                    return (
+                        <motion.button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            whileHover={{ y: isActive ? 0 : -1 }}
+                            whileTap={{ scale: 0.97 }}
+                            transition={{ duration: 0.14 }}
+                            onClick={() => setActiveList(tab.id)}
+                            className={`relative flex shrink-0 items-center gap-2 rounded-t-xl px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]/40 ${isActive
+                                    ? 'text-[#D97706]'
+                                    : 'text-slate-500 hover:bg-slate-50/80 hover:text-slate-800'
+                                }`}
+                        >
+                            <Icon
+                                size={15}
+                                className={`shrink-0 transition-colors ${isActive ? 'text-[#D97706]' : 'text-slate-400'
+                                    }`}
+                            />
+                            <span className="whitespace-nowrap">{tab.label}</span>
+
+                            {typeof tab.count === 'number' && (
+                                <span
+                                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums transition-colors ${isActive
+                                            ? 'bg-amber-100/90 text-[#B45309]'
+                                            : 'bg-slate-100 text-slate-600'
+                                        }`}
+                                >
+                                    {tab.count}
+                                </span>
+                            )}
+
+                            {isActive && (
+                                <motion.span
+                                    layoutId="support-active-tab-underline"
+                                    transition={{
+                                        type: 'spring',
+                                        stiffness: 460,
+                                        damping: 34,
+                                    }}
+                                    className="absolute inset-x-0 -bottom-px h-[2.5px] rounded-full bg-linear-to-r from-[#E5850B] to-[#D97706]"
+                                />
+                            )}
+                        </motion.button>
+                    );
+                })}
             </div>
 
+            {/* ================================ tickets list ================================ */}
             {activeList === "tickets" && (
                 <>
                     {/* stats */}
@@ -424,12 +497,8 @@ function Support({ setCurrentPage, setSelectedTicketId }) {
                                                         <td className="px-6 py-4">
                                                             <button
                                                                 type="button"
-                                                                onClick={() => {
-                                                                    setCurrentPage("support-detail");
-                                                                    setSelectedTicketId(ticket._id);
-                                                                }}
-                                                                className="px-4 py-1.5 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50"
-                                                            >
+                                                                onClick={() => setViewId(ticket._id)}
+                                                                className="px-4 py-1.5 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50">
                                                                 View
                                                             </button>
                                                         </td>
@@ -574,7 +643,7 @@ function Support({ setCurrentPage, setSelectedTicketId }) {
                                             </div>
                                             <div>
                                                 <div className="font-semibold text-slate-900 text-sm">Call Us</div>
-                                                <div className="text-xs text-slate-400 mt-0.5">+971 4 123 4567 (Mon - Fri, 9AM - 6PM)</div>
+                                                <div className="text-xs text-slate-400 mt-0.5">+971 4123 4567 (Mon - Fri, 9AM - 6PM)</div>
                                             </div>
                                         </div>
                                         <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
@@ -615,6 +684,7 @@ function Support({ setCurrentPage, setSelectedTicketId }) {
                 </>
             )}
 
+            {/* ================================ request calls list ================================ */}
             {activeList === "calls" && (
                 <>
                     {/* stats */}
@@ -802,6 +872,16 @@ function Support({ setCurrentPage, setSelectedTicketId }) {
                         )}
                     </div>
                 </>
+            )}
+
+            {/* view modal */}
+            {viewTicket && (
+                <TicketDetailModal
+                    ticket={viewTicket}
+                    statusLabel={STATUS_LABELS[viewTicket.status] || viewTicket.status}
+                    formatDate={formatDate}
+                    onClose={() => setViewId(null)}
+                />
             )}
         </div>
     )

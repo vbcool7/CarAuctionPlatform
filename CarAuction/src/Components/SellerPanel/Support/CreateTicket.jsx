@@ -87,6 +87,7 @@ function CreateTicket({ setCurrentPage }) {
 
         createTicket(formData, {
             onSuccess: (response) => {
+                setCurrentPage('support');
                 toast.success(response?.message || 'Support ticket submitted successfully!');
 
                 setSubject('');

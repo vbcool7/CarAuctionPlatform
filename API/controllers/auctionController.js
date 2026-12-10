@@ -64,7 +64,6 @@ const notifySafe = async (payload) => {
 export const runAuctionEndUpdate = async () => {
 
     const now = new Date();
-    const admin = await Admin.findOne();
 
     const candidates = await Vehicle.find({
         auctionStatus: 'live',

@@ -1,11 +1,17 @@
 
-import React from 'react';
-import { ChevronRight, ArrowLeft, UserRound, Mail, Phone, CalendarDays, Ticket, Tag, Clock, CheckCircle2, AlertCircle, Paperclip, FileText, Image as ImageIcon, ExternalLink, Download, LoaderCircle, RefreshCw, Save } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+    ChevronRight, ArrowLeft, UserRound, Mail, Phone, CalendarDays, Ticket, Tag, Clock, CheckCircle2, AlertCircle,
+    Paperclip, FileText, Image as ImageIcon, ExternalLink, Download, LoaderCircle, RefreshCw, Save, Sparkles,
+    MessageSquareReply, Send, Lock, AlertTriangle, Info, Inbox,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
+import { motion, AnimatePresence } from 'framer-motion';
 
 import { formatLabel, formatDateTime } from '../utils/formatter';
-import { useGetSupportTicketById, useUpdateSupportTicketStatus } from '../../hooks/useSupport';
-import { useState } from 'react';
+import { useGetSupportTicketById, useUpdateSupportTicketStatus, useAddSupportTicketReply } from '../../hooks/useSupport';
+import { useDraftTicketReply } from '../../hooks/useAi';
+
 
 const statusStyles = {
     open: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -23,9 +29,14 @@ const priorityStyles = {
 function AllTicketsDetail({ ticketId, setCurrentPage }) {
 
     const [selectedStatus, setSelectedStatus] = useState('');
+    const [reply, setReply] = useState('');
 
     const { data: ticketData, isLoading, isError, refetch, } = useGetSupportTicketById(ticketId);
     const updateStatusMutation = useUpdateSupportTicketStatus();
+    const replyMutation = useAddSupportTicketReply();
+    const draftMutation = useDraftTicketReply();
+
+    const hasCheck = /\[CHECK/i.test(reply);
 
     const ticket = ticketData?.ticket;
 
@@ -79,6 +90,43 @@ function AllTicketsDetail({ ticketId, setCurrentPage }) {
                 onError: (error) => {
                     toast.error(error?.response?.data?.message || 'Failed to update ticket status.');
                 },
+            }
+        );
+    };
+
+    // AI draft
+    const handleDraft = () => {
+        if (!ticket?._id || draftMutation.isPending) return;
+        if (reply.trim() && !window.confirm('Replace your current reply with an AI draft?')) return;
+
+        draftMutation.mutate(ticket._id, {
+            onSuccess: (res) => {
+                setReply((res?.data?.draft || '').slice(0, 2000));
+                toast.success('Draft ready. Review it before sending.');
+            },
+            onError: (error) => toast.error(error?.response?.data?.message || 'Could not generate a draft.'),
+        });
+    };
+
+    // handle reply
+    const handleReply = () => {
+
+        const message = reply.trim();
+        if (!message || replyMutation.isPending) return;
+
+        if (/\[CHECK/i.test(message)) {
+            toast.error('Replace every [CHECK: ...] with real information before sending.');
+            return;
+        }
+
+        replyMutation.mutate(
+            { supportId: ticket.supportId, message },
+            {
+                onSuccess: () => {
+                    toast.success('Reply sent.');
+                    setReply('');
+                },
+                onError: (error) => toast.error(error?.response?.data?.message || 'Failed to send reply.'),
             }
         );
     };
@@ -439,6 +487,233 @@ function AllTicketsDetail({ ticketId, setCurrentPage }) {
                             )}
                         </div>
                     </div>
+
+                    {/* reply */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                        className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs"
+                    >
+                        {/* Card Header */}
+                        <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/90 via-white to-amber-50/30 px-4 py-3.5 sm:px-5 sm:py-4">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#D97706] ring-1 ring-inset ring-amber-200/80">
+                                    <MessageSquareReply size={16} />
+                                </span>
+                                <div className="min-w-0">
+                                    <h3 className="text-sm sm:text-base font-bold tracking-tight text-[#0B1E3D] truncate">
+                                        Replies
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500 truncate">
+                                        Official responses sent to the user
+                                    </p>
+                                </div>
+                            </div>
+
+                            {ticket.replies?.length > 0 && (
+                                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
+                                    {ticket.replies.length} {ticket.replies.length === 1 ? 'reply' : 'replies'}
+                                </span>
+                            )}
+                        </div>
+
+                        {/* Body */}
+                        <div className="space-y-5 p-4 sm:p-5">
+                            {/* Replies Thread */}
+                            <AnimatePresence initial={false}>
+                                {ticket.replies?.length ? (
+                                    <div className="space-y-3">
+                                        {ticket.replies.map((r, idx) => (
+                                            <motion.div
+                                                key={r._id}
+                                                layout
+                                                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                transition={{
+                                                    type: 'spring',
+                                                    stiffness: 400,
+                                                    damping: 28,
+                                                    delay: idx * 0.04,
+                                                }}
+                                                className="rounded-xl border border-slate-200/75 bg-gradient-to-br from-slate-50/95 to-white p-3.5 sm:p-4 shadow-2xs"
+                                            >
+                                                <p className="whitespace-pre-wrap wrap-break-word text-xs sm:text-sm leading-relaxed text-slate-700">
+                                                    {r.message}
+                                                </p>
+                                                <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                                                    <Clock size={12} className="shrink-0" />
+                                                    <span>{formatDateTime(r.createdAt)}</span>
+                                                </div>
+                                            </motion.div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <motion.div
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
+                                        className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center"
+                                    >
+                                        <Inbox size={20} className="text-slate-400 mb-1.5" />
+                                        <p className="text-xs sm:text-sm font-medium text-slate-600">
+                                            No replies yet
+                                        </p>
+                                        <p className="mt-0.5 text-[11px] text-slate-400">
+                                            Write a response below or generate a starting draft with AI.
+                                        </p>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            {/* Closed State vs Reply Composer */}
+                            {ticket.status === 'closed' ? (
+                                <div className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-3 text-xs text-slate-600">
+                                    <Lock size={14} className="shrink-0 text-slate-400" />
+                                    <span>This ticket is closed. Reopen it to send a reply.</span>
+                                </div>
+                            ) : (
+                                <div className="border-t border-slate-100 pt-4 space-y-3">
+                                    {/* Composer Toolbar */}
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <label
+                                            htmlFor="ticket-reply-textarea"
+                                            className="text-xs font-semibold text-slate-700"
+                                        >
+                                            Compose Response
+                                        </label>
+
+                                        <motion.button
+                                            type="button"
+                                            onClick={handleDraft}
+                                            disabled={draftMutation.isPending}
+                                            whileHover={draftMutation.isPending ? {} : { scale: 1.03, y: -1 }}
+                                            whileTap={draftMutation.isPending ? {} : { scale: 0.97 }}
+                                            transition={{ type: "spring", stiffness: 360, damping: 22 }}
+                                            className="group relative overflow-hidden w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#0B1E3D] via-[#15315E] to-[#0B1E3D] px-3.5 py-2 text-xs font-semibold text-white shadow-md shadow-[#0B1E3D]/20 hover:shadow-lg hover:shadow-[#D97706]/25 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer transition-shadow duration-300"
+                                        >
+                                            {/* Subtle AI Shimmer Sweep */}
+                                            {!draftMutation.isPending && (
+                                                <motion.span
+                                                    aria-hidden="true"
+                                                    initial={{ x: "-120%" }}
+                                                    animate={{ x: "220%" }}
+                                                    transition={{
+                                                        repeat: Infinity,
+                                                        repeatDelay: 2.8,
+                                                        duration: 1.4,
+                                                        ease: "easeInOut",
+                                                    }}
+                                                    className="pointer-events-none absolute inset-y-0 w-1/2 bg-linear-to-r from-transparent via-[#F59E0B]/30 to-transparent skew-x-12"
+                                                />
+                                            )}
+
+                                            {/* Active Drafting Pulse Glow */}
+                                            {draftMutation.isPending && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="pointer-events-none absolute inset-0 bg-linear-to-r from-[#D97706]/25 via-[#F59E0B]/30 to-[#D97706]/25 animate-pulse"
+                                                />
+                                            )}
+
+                                            <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-md bg-linear-to-br from-[#D97706] to-[#F59E0B] text-white shadow-2xs">
+                                                {draftMutation.isPending ? (
+                                                    <LoaderCircle size={12} className="animate-spin" />
+                                                ) : (
+                                                    <Sparkles
+                                                        size={12}
+                                                        className="transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"
+                                                    />
+                                                )}
+                                            </span>
+
+                                            <span className="relative z-10">
+                                                {draftMutation.isPending ? "Drafting..." : "Draft with AI"}
+                                            </span>
+                                        </motion.button>
+                                    </div>
+
+                                    {/* Textarea */}
+                                    <div className="relative">
+                                        <textarea
+                                            id="ticket-reply-textarea"
+                                            value={reply}
+                                            onChange={(e) => setReply(e.target.value)}
+                                            maxLength={2000}
+                                            rows={4}
+                                            disabled={draftMutation.isPending}
+                                            placeholder="Write a clear, complete reply..."
+                                            className={`w-full rounded-xl border bg-slate-50/40 p-3 sm:p-3.5 text-xs sm:text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 outline-none transition-all duration-150 focus:bg-white resize-y min-h-[112px] disabled:opacity-60 ${hasCheck
+                                                    ? 'border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15'
+                                                    : 'border-slate-200 focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20'
+                                                }`}
+                                        />
+                                    </div>
+
+                                    {/* Helper & Character Counter */}
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[11px] text-slate-500">
+                                        <span>
+                                            The user cannot reply here and sent replies cannot be edited. Write a complete answer.
+                                        </span>
+                                        <span
+                                            className={`shrink-0 font-medium tabular-nums ${reply.length > 1850 ? 'text-amber-600' : 'text-slate-400'
+                                                }`}
+                                        >
+                                            {reply.length}/2000
+                                        </span>
+                                    </div>
+
+                                    {/* Animated Placeholder Check Warning */}
+                                    <AnimatePresence>
+                                        {hasCheck && (
+                                            <motion.div
+                                                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                                                transition={{ duration: 0.18 }}
+                                                className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50/90 px-3 py-2.5 text-xs font-medium text-red-700"
+                                            >
+                                                <AlertTriangle size={14} className="shrink-0 text-red-500 mt-0.5" />
+                                                <span>
+                                                    Replace every <code className="rounded bg-red-100 px-1 py-0.5 font-mono text-[11px]">[CHECK: ...]</code> placeholder with real information before sending.
+                                                </span>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+
+                                    {/* Footer Action Bar */}
+                                    <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+                                        <div className="flex items-start gap-1.5 text-[11px] leading-snug text-slate-400">
+                                            <Info size={13} className="shrink-0 mt-0.5 text-slate-400" />
+                                            <span>
+                                                AI drafts can be wrong. Check every policy, amount and date before sending.
+                                            </span>
+                                        </div>
+
+                                        <motion.button
+                                            type="button"
+                                            whileHover={{ y: -1 }}
+                                            whileTap={{ scale: 0.97 }}
+                                            onClick={handleReply}
+                                            disabled={!reply.trim() || replyMutation.isPending || hasCheck}
+                                            className="w-full sm:w-auto inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#132C54] to-[#0B1E3D] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-slate-900/15 hover:from-[#19386B] hover:to-[#0B1E3D] transition-all disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                                        >
+                                            {replyMutation.isPending ? (
+                                                <>
+                                                    <LoaderCircle size={15} className="animate-spin" />
+                                                    <span>Sending...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Send size={14} />
+                                                    <span>Send Reply</span>
+                                                </>
+                                            )}
+                                        </motion.button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </motion.div>
                 </div>
 
                 {/* ------------------------ RIGHT ------------------------- */}

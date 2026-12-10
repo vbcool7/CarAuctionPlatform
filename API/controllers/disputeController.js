@@ -14,6 +14,7 @@ import { deleteCloudinaryFiles } from "../utils/cloudinaryUtils.js";
 import { notifyParty, notifyStaff } from "../utils/disputeNotify.js";
 import { DISPUTE_ICON_KEYS, DEFAULT_DISPUTE_ICON } from "../utils/disputeIcons.js";
 import { cancelAndRefundCore } from "../utils/orderRefund.js";
+import { disputeFingerprint } from "../utils/disputeFingerprint.js";
 import { DISPUTE_STATUSES, OPEN_DISPUTE_STATUSES } from "../models/disputeModelSchema.js";
 import { createNotification } from "../services/notificationService.js";
 
@@ -409,6 +410,13 @@ export const getDisputeDetail = async (req, res) => {
                     canRefund: d.status === 'under_review' && isAdmin && refundPossible,
                 },
                 viewerRole: req.user.role,
+                aiSummary: d.aiSummary?.text
+                    ? {
+                        text: d.aiSummary.text,
+                        generatedAt: d.aiSummary.generatedAt,
+                        outdated: d.aiSummary.basedOn !== disputeFingerprint(d),
+                    }
+                    : null,
             },
         });
 

@@ -11,21 +11,15 @@ import { initSocket } from './sockets/socketServer.js';
 import { stripeWebhook } from './controllers/paymentController.js';
 
 const app = express();
-
 app.set('trust proxy', 1);
 
 // Create the server instance
 const server = http.createServer(app);
 
-// const ALLOWED_ORIGINS = [
-//     "https://codezens.com",
-//     "https://www.codezens.com",
-//     "http://localhost:5173",
-//     "http://localhost:5174"
-// ];
-
-const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174')
-    .split(',').map((s) => s.trim()).filter(Boolean);
+const ALLOWED_ORIGINS = [
+    ...(process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
+    ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:5173', 'http://localhost:5174'] : []),
+];
 
 app.use(cors({
     origin: ALLOWED_ORIGINS,

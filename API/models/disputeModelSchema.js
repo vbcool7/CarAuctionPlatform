@@ -47,7 +47,7 @@ const historySchema = new mongoose.Schema(
 
 const disputeSchema = new mongoose.Schema(
     {
-        disputeId: { type: String, required: true, unique: true }, 
+        disputeId: { type: String, required: true, unique: true },
 
         orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true },
         orderNumber: { type: String },
@@ -72,17 +72,17 @@ const disputeSchema = new mongoose.Schema(
             evidence: { type: [evidenceSchema], default: [] },
             at: { type: Date },
         },
- 
+
         status: { type: String, enum: DISPUTE_STATUSES, default: 'open' },
 
         isOpen: { type: Boolean, default: true },
- 
+
         reviewedBy: { type: personSchema },
         reviewStartedAt: { type: Date },
- 
+
         resolution: {
-            outcome: { type: String, enum: ['refund_buyer', 'release_seller'] },   
-            note: { type: String },                                                
+            outcome: { type: String, enum: ['refund_buyer', 'release_seller'] },
+            note: { type: String },
             by: { type: personSchema },
             at: { type: Date },
         },
@@ -96,8 +96,17 @@ const disputeSchema = new mongoose.Schema(
             }],
             default: [],
         },
- 
-        history: { type: [historySchema], default: [] },
+
+        history: {
+            type: [historySchema],
+            default: []
+        },
+
+        aiSummary: {
+            text: { type: String },
+            generatedAt: { type: Date },
+            basedOn: { type: String },
+        },
     },
     { timestamps: true }
 );
@@ -108,7 +117,7 @@ disputeSchema.index({ 'raisedBy.id': 1, createdAt: -1 });
 disputeSchema.index({ 'against.id': 1, createdAt: -1 });
 disputeSchema.index({ status: 1, createdAt: -1 });
 disputeSchema.index({ categoryId: 1 });
- 
+
 disputeSchema.pre('validate', async function () {
     if (!this.disputeId) {
         this.disputeId = await getNextDisputeId();

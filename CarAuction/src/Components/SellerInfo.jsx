@@ -1,8 +1,8 @@
-
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { BadgeCheck, Star, MapPin, Calendar, ArrowUpRight } from 'lucide-react';
+import { formatLabel } from '../utils/formatters';
 
 const pretty = (s) =>
     String(s || '')
@@ -33,7 +33,7 @@ function SellerInfo({ vehicle }) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ type: 'spring', stiffness: 290, damping: 25 }}
-            className="flex h-full w-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200/75 bg-white p-4 shadow-2xs sm:rounded-3xl sm:p-6"
+            className="flex h-full w-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200/75 bg-white p-4 shadow-2xs transition-shadow duration-200 hover:shadow-md sm:p-6"
         >
             {/* Top & Middle Content */}
             <div className="min-w-0">
@@ -52,7 +52,7 @@ function SellerInfo({ vehicle }) {
                     </span>
                 </div>
 
-                {/* Seller Identity Tile */}
+                {/* Seller Identity Tile (Unchanged) */}
                 <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -92,8 +92,8 @@ function SellerInfo({ vehicle }) {
                     </div>
                 </motion.div>
 
-                {/* Seller Details Tiles */}
-                <div className="mt-3.5 space-y-2.5 sm:mt-4">
+                {/* Location & Member Since Row */}
+                <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:mt-4 sm:grid-cols-2 sm:gap-3">
                     <motion.div
                         whileHover={{ y: -1 }}
                         transition={{ type: 'spring', stiffness: 380, damping: 22 }}
@@ -122,18 +122,48 @@ function SellerInfo({ vehicle }) {
                         </span>
                     </motion.div>
                 </div>
+
+                {/* 3-Column Strip with Real API Fields (sellerId, businessType, businessYear) */}
+                <div className="mt-2.5 grid grid-cols-3 gap-2 sm:mt-3 sm:gap-3">
+                    <div className="min-w-0 rounded-xl border border-slate-200/70 bg-slate-50/60 px-3 py-2 text-center">
+                        <span className="block text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                            Seller ID
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs font-extrabold text-[#0B1E3D] tabular-nums sm:text-sm">
+                            {seller.sellerId || '—'}
+                        </span>
+                    </div>
+
+                    <div className="min-w-0 rounded-xl border border-slate-200/70 bg-slate-50/60 px-3 py-2 text-center">
+                        <span className="block text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                            Est. Year
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs font-extrabold text-[#0B1E3D] tabular-nums sm:text-sm">
+                            {formatLabel(seller.businessYear) || '—'}
+                        </span>
+                    </div>
+
+                    <div className="min-w-0 rounded-xl border border-slate-200/70 bg-slate-50/60 px-3 py-2 text-center">
+                        <span className="block text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                            Seller Type
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs font-extrabold text-[#D97706] sm:text-sm">
+                            {pretty(seller.businessType) || 'Dealer'}
+                        </span>
+                    </div>
+                </div>
             </div>
 
-            {/* Bottom Action Button (anchored cleanly to align with Market Insights bottom) */}
+            {/* Bottom Action Button */}
             {seller._id && (
-                <div className="mt-5 border-t border-slate-100 pt-4 sm:mt-6">
+                <div className="mt-5 flex justify-stretch border-t border-slate-100 pt-4 sm:mt-6 sm:justify-end">
                     <motion.button
                         type="button"
                         whileHover={{ y: -1.5 }}
                         whileTap={{ scale: 0.98 }}
                         transition={{ type: 'spring', stiffness: 420, damping: 22 }}
                         onClick={() => navigate(`/seller/${seller._id}`)}
-                        className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0B1E3D] px-4 py-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#142F5C] sm:text-sm"
+                        className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0B1E3D] px-5 py-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#142F5C] sm:w-auto sm:min-w-[210px] sm:text-sm"
                     >
                         <span>View Seller Profile</span>
                         <ArrowUpRight

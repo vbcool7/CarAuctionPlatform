@@ -7,6 +7,7 @@ import {
     MessageSquareQuote,
 } from 'lucide-react';
 import Breadcrumbs from './Breadcrumbs';
+import Loader from './Loader';
 import SellerReviews from './BuyerPanel/BuyerSharedComponents/SellerReviews';
 import { motion } from 'framer-motion';
 
@@ -121,8 +122,7 @@ function SellerInfoDetail() {
     const back = (
         <button
             onClick={() => navigate(-1)}
-            className="text-sm text-slate-500 hover:text-[#0B1E3D] mb-3"
-        >
+            className="text-sm text-slate-500 hover:text-[#0B1E3D] mb-3">
             ← Back
         </button>
     );
@@ -147,7 +147,7 @@ function SellerInfoDetail() {
     };
 
     if (isLoading) {
-        return <p className="p-10 text-center">Loading seller....</p>;
+        return <Loader />
     }
 
     if (isError || !data) {
@@ -323,7 +323,7 @@ function SellerInfoDetail() {
                 {[
                     {
                         label: "Listed Vehicles",
-                        value: vehiclePagination?.total ?? "—",
+                        value: vehiclePagination?.total ?? "0",
                         icon: CarFront,
                         description: "Live and upcoming vehicles",
                     },
@@ -331,7 +331,7 @@ function SellerInfoDetail() {
                         label: "Customer Rating",
                         value: summary?.ratingCount
                             ? `${Number(summary.ratingAverage).toFixed(1)}/5`
-                            : "—",
+                            : "0",
                         icon: Star,
                         description: `${summary?.ratingCount || 0} customer reviews`,
                     },

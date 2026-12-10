@@ -3,13 +3,13 @@ import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
     Share2, Heart, MapPin, Hash, Cog, Flag, Fuel, Tag, Calendar, Clock, User, ShieldCheck, MessageCircle, Mail, Link,
-    Gavel, Users, AlertCircle, Bell, Gauge, XCircle,
+    Gavel, Users, AlertCircle, Bell, Gauge, XCircle, Check,
     ArrowRight,
 } from 'lucide-react';
 import { HiCheckCircle } from 'react-icons/hi';
 import { HiReceiptRefund } from 'react-icons/hi2';
 import { FaFacebookF, FaXTwitter } from "react-icons/fa6";
-import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine, CartesianGrid } from 'recharts';
 import Breadcrumbs from './Breadcrumbs';
 import AuctionFeaturesBar from './SharedComponents/AuctionFeatureBar';
 import SellerInfo from './SellerInfo';
@@ -120,7 +120,7 @@ function SoldBidPanel({ vehicle }) {
                     className="min-w-0"
                 >
                     <p className="mb-1 truncate text-xs text-slate-500 sm:text-sm">
-                        {isFixedPrice ? "Buy Now Price" : "Winning Bid"}
+                        Sold For
                     </p>
 
                     <p className="truncate text-2xl font-bold text-[#D97706] sm:text-3xl">
@@ -244,8 +244,10 @@ function SoldBidPanel({ vehicle }) {
 
 // ─── Unsold + Reserve Not Met Panel ─────────────────────────────────────────────
 function UnsoldBidPanel({ vehicle }) {
+
     const isReserveNotMet = vehicle.auctionStatus === "reserve-not-met";
     const isFixedPrice = vehicle.priceType === "fixed_price";
+    const hasBid = Number(vehicle.currentBid) > 0;
 
     const secondaryPrice = isFixedPrice
         ? vehicle.buyNowPrice != null
@@ -281,25 +283,36 @@ function UnsoldBidPanel({ vehicle }) {
                 transition={{ type: "spring", stiffness: 320, damping: 25, delay: 0.08 }}
                 className="grid grid-cols-1 gap-3 xs:grid-cols-2 sm:grid-cols-2"
             >
-                <div className="min-w-0">
-                    <p className="mb-1 truncate text-xs text-slate-400">
-                        Highest Bid
-                    </p>
-                    <p className="truncate text-lg font-bold text-[#0F172A] sm:text-xl">
-                        {vehicle.currentBid != null
-                            ? formatPrice(vehicle.currentBid)
-                            : "No bids"}
-                    </p>
-                </div>
+                {isFixedPrice ? (
+                    <div className="min-w-0">
+                        <p className="mb-1 truncate text-xs text-slate-400">
+                            Buy Now Price
+                        </p>
+                        <p className="truncate text-lg font-bold text-[#0F172A] sm:text-xl">
+                            {secondaryPrice}
+                        </p>
+                    </div>
+                ) : (
+                    <>
+                        <div className="min-w-0">
+                            <p className="mb-1 truncate text-xs text-slate-400">
+                                Highest Bid
+                            </p>
+                            <p className="truncate text-lg font-bold text-[#0F172A] sm:text-xl">
+                                {hasBid ? formatPrice(vehicle.currentBid) : "No bids"}
+                            </p>
+                        </div>
 
-                <div className="min-w-0">
-                    <p className="mb-1 truncate text-xs text-slate-400">
-                        Total Bids
-                    </p>
-                    <p className="truncate text-lg font-bold text-[#0F172A] sm:text-xl">
-                        {vehicle.totalBids ?? 0}
-                    </p>
-                </div>
+                        <div className="min-w-0">
+                            <p className="mb-1 truncate text-xs text-slate-400">
+                                Total Bids
+                            </p>
+                            <p className="truncate text-lg font-bold text-[#0F172A] sm:text-xl">
+                                {vehicle.totalBids ?? 0}
+                            </p>
+                        </div>
+                    </>
+                )}
             </motion.div>
 
             {/* Auction Info */}
@@ -380,15 +393,16 @@ function UnsoldBidPanel({ vehicle }) {
                     </p>
                 </div>
 
-                <div className="min-w-0">
-                    <p className="mb-1 truncate text-xs text-slate-400">
-                        {isFixedPrice ? "Buy Now Price" : "Starting Bid"}
-                    </p>
-
-                    <p className="truncate text-sm font-semibold text-[#0F172A]">
-                        {secondaryPrice}
-                    </p>
-                </div>
+                {!isFixedPrice && (
+                    <div className="min-w-0">
+                        <p className="mb-1 truncate text-xs text-slate-400">
+                            Starting Bid
+                        </p>
+                        <p className="truncate text-sm font-semibold text-[#0F172A]">
+                            {secondaryPrice}
+                        </p>
+                    </div>
+                )}
             </motion.div>
 
             {/* Outcome Pill */}
@@ -414,21 +428,12 @@ function UnsoldBidPanel({ vehicle }) {
 function UnsoldNotifyBanner({ vehicle }) {
     const [isNotified, setIsNotified] = useState(false);
 
-    const handleNotify = () => {
-        setIsNotified((prev) => {
-            const nextState = !prev;
-
-            if (nextState) {
-                toast.success("Relist alert enabled!");
-            } else {
-                toast.alert("Relist alert disabled.", {
-                    icon: "🔕",
-                });
-            }
-
-            return nextState;
-        });
-    };
+    // const handleNotify = () => {
+    //     const next = !isNotified;
+    //     setIsNotified(next);
+    //     if (next) toast.success("Relist alert enabled!");
+    //     else toast.info("Relist alert disabled.", { icon: "🔕" });
+    // };
 
     return (
         <motion.div
@@ -501,7 +506,7 @@ function UnsoldNotifyBanner({ vehicle }) {
                     ) : (
                         <>
                             <Bell size={16} strokeWidth={2.2} className="shrink-0" />
-                            <span onClick={handleNotify} className="truncate">Notify Me</span>
+                            <span className="truncate">Notify Me</span>
                         </>
                     )}
                 </motion.button>
@@ -1168,113 +1173,67 @@ function EndedAuctionsDetail() {
 
                 {/* ======== sold ======== */}
                 {isSold && (
-                    <div className={`mt-10 grid grid-cols-1 md:grid-cols-${vehicle.priceType === "reserve_price" ? "3" : "2"} gap-6`}>
-
-                        {/* market insights */}
-                        <div className="w-full">
-                            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm w-full h-full flex flex-col">
-                                <h2 className="text-xl font-bold text-[#0B1E3D] mb-4">Market Insights</h2>
-
-                                {/* Stats Section */}
-                                <div className="space-y-4 flex-1">
-                                    <div>
-                                        <p className="text-sm text-slate-500">Market Value</p>
-                                        <p className="text-lg font-bold text-[#0B1E3D]">AED 165,000 – 185,000</p>
-                                    </div>
-
-                                    <div className='flex justify-between'>
-                                        <div>
-                                            <p className="text-sm text-slate-500">Avg. Selling Price</p>
-                                            <p className="text-lg font-bold text-[#0B1E3D]">AED 172,000</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-sm text-slate-500">This Vehicle Sold For</p>
-                                            <p className="text-lg font-bold text-[#10B981]">AED 285,000</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="border-t border-slate-100 my-3" />
-
-                                {/* Recharts Trend Chart */}
-                                <div className="mt-auto">
-                                    <h3 className="font-bold text-[#0B1E3D] mb-2 text-sm">Price Trend (Last 6 Months)</h3>
-                                    <div className="h-32 w-full">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <AreaChart data={chartData}>
-                                                <defs>
-
-                                                    <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.2} />
-                                                        <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
-                                                    </linearGradient>
-                                                </defs>
-                                                <XAxis dataKey="name" hide />
-                                                <YAxis hide domain={['auto', 'auto']} />
-                                                <Tooltip
-                                                    cursor={{ stroke: '#3B82F6', strokeWidth: 1 }}
-                                                    contentStyle={{ borderRadius: '8px' }}
-                                                />
-
-                                                <Area
-                                                    type="monotone"
-                                                    dataKey="value"
-                                                    stroke="#3B82F6"
-                                                    strokeWidth={3}
-                                                    fillOpacity={1}
-                                                    fill="url(#colorValue)"
-                                                    dot={{
-                                                        r: 4,
-                                                        fill: '#ffffff',
-                                                        stroke: '#3B82F6',
-                                                        strokeWidth: 2
-                                                    }}
-                                                    activeDot={{
-                                                        r: 6,
-                                                        fill: '#3B82F6'
-                                                    }}
-                                                />
-                                            </AreaChart>
-                                        </ResponsiveContainer>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div className={`mt-10 grid grid-cols-1 md:grid-cols-${vehicle.priceType === "reserve_price" ? "2" : "1"} gap-6`}>
 
                         {/* bid progress */}
                         {vehicle.priceType === "reserve_price" && (
-                            <div className="w-full">
-                                <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm w-full">
-                                    <h2 className="text-xl font-bold text-[#0B1E3D] mb-6">
-                                        Bid Progress
-                                    </h2>
+                            <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true, amount: "some" }}
+                                transition={{ type: "spring", stiffness: 290, damping: 25 }}
+                                className="flex h-full w-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200/75 bg-white p-4 shadow-2xs transition-shadow duration-200 hover:shadow-md sm:p-6"
+                            >
+                                <div className="min-w-0">
+                                    {/* Header (Matches SellerInfo Card) */}
+                                    <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3 sm:mb-5">
+                                        <div className="flex min-w-0 items-center gap-2.5">
+                                            <span className="h-4 w-1 shrink-0 rounded-full bg-[#D97706]" />
+                                            <h2 className="truncate text-base font-extrabold tracking-tight text-[#0B1E3D] sm:text-lg">
+                                                Bid Progress
+                                            </h2>
+                                        </div>
 
-                                    {/* Header Info */}
-                                    <div className="flex justify-between mb-6">
-                                        <div>
-                                            <p className="text-sm text-slate-500">Opening Bid</p>
-                                            <p className="text-lg font-bold text-[#0B1E3D]">
-                                                {openingBid
-                                                    ? formatPrice(openingBid)
-                                                    : "—"}
+                                        {bidProgressData.length > 0 && (
+                                            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50/75 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#B45309] uppercase tabular-nums">
+                                                <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+                                                <span>
+                                                    {bidProgressData.length}{" "}
+                                                    {bidProgressData.length === 1 ? "Bid" : "Bids"}
+                                                </span>
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Opening & Final Bid Stat Tiles */}
+                                    <div className="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 sm:gap-3">
+                                        <div className="min-w-0 rounded-xl border border-slate-200/70 bg-slate-50/65 px-3.5 py-2.5">
+                                            <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase sm:text-[11px]">
+                                                Opening Bid
+                                            </p>
+                                            <p className="mt-0.5 truncate text-sm font-extrabold text-[#0B1E3D] tabular-nums sm:text-base lg:text-lg">
+                                                {openingBid ? formatPrice(openingBid) : "—"}
                                             </p>
                                         </div>
 
-                                        <div className="text-right">
-                                            <p className="text-sm text-slate-500">Final Bid</p>
-                                            <p className="text-lg font-bold text-[#0B1E3D]">
-                                                {finalBid
-                                                    ? formatPrice(finalBid)
-                                                    : "—"}
+                                        <div className="min-w-0 rounded-xl border border-amber-200/70 bg-amber-50/45 px-3.5 py-2.5 text-right">
+                                            <p className="text-[10px] font-semibold tracking-wider text-[#B45309]/80 uppercase sm:text-[11px]">
+                                                Final Bid
+                                            </p>
+                                            <p className="mt-0.5 truncate text-sm font-extrabold text-[#D97706] tabular-nums sm:text-base lg:text-lg">
+                                                {finalBid ? formatPrice(finalBid) : "—"}
                                             </p>
                                         </div>
                                     </div>
 
-                                    {/* Chart */}
-                                    <div className="h-48 w-full mb-4">
+                                    {/* Chart Area */}
+                                    <div className="h-44 w-full sm:h-48">
                                         {bidProgressData.length > 0 ? (
                                             <ResponsiveContainer width="100%" height="100%">
-                                                <AreaChart data={bidProgressData}>
+                                                <AreaChart
+                                                    data={bidProgressData}
+                                                    margin={{ top: 10, right: 8, left: 8, bottom: 4 }}
+                                                >
                                                     <defs>
                                                         <linearGradient
                                                             id="bidGradient"
@@ -1285,67 +1244,92 @@ function EndedAuctionsDetail() {
                                                         >
                                                             <stop
                                                                 offset="5%"
-                                                                stopColor="#3B82F6"
-                                                                stopOpacity={0.2}
+                                                                stopColor="#D97706"
+                                                                stopOpacity={0.24}
                                                             />
                                                             <stop
                                                                 offset="95%"
-                                                                stopColor="#3B82F6"
-                                                                stopOpacity={0}
+                                                                stopColor="#D97706"
+                                                                stopOpacity={0.0}
                                                             />
                                                         </linearGradient>
                                                     </defs>
 
+                                                    <CartesianGrid
+                                                        strokeDasharray="3 3"
+                                                        vertical={false}
+                                                        stroke="#F1F5F9"
+                                                    />
+
                                                     <YAxis
                                                         hide
-                                                        domain={["dataMin - 10000", "dataMax + 10000"]}
+                                                        domain={["dataMin - 5000", "dataMax + 5000"]}
                                                     />
 
                                                     <Tooltip
+                                                        cursor={{
+                                                            stroke: "#CBD5E1",
+                                                            strokeWidth: 1,
+                                                            strokeDasharray: "3 3",
+                                                        }}
                                                         formatter={(value) => [
                                                             formatPrice(value),
-                                                            "Bid",
+                                                            "Bid Amount",
                                                         ]}
                                                         contentStyle={{
-                                                            borderRadius: "8px",
+                                                            backgroundColor: "#0B1E3D",
+                                                            color: "#FFFFFF",
+                                                            borderRadius: "12px",
                                                             fontSize: "12px",
-                                                            borderColor: "#e2e8f0",
+                                                            fontWeight: 600,
+                                                            border: "none",
+                                                            boxShadow: "0 10px 25px -5px rgba(11, 30, 61, 0.25)",
+                                                            padding: "8px 12px",
                                                         }}
+                                                        itemStyle={{ color: "#FBBF24" }}
+                                                        labelStyle={{ display: "none" }}
                                                     />
 
                                                     <Area
                                                         type="monotone"
                                                         dataKey="amount"
-                                                        stroke="#3B82F6"
-                                                        strokeWidth={3}
+                                                        stroke="#D97706"
+                                                        strokeWidth={2.75}
                                                         fill="url(#bidGradient)"
                                                         dot={{
                                                             r: 4,
-                                                            fill: "#fff",
-                                                            stroke: "#3B82F6",
+                                                            fill: "#FFFFFF",
+                                                            stroke: "#0B1E3D",
                                                             strokeWidth: 2,
                                                         }}
                                                         activeDot={{
                                                             r: 6,
-                                                            fill: "#3B82F6",
+                                                            fill: "#D97706",
+                                                            stroke: "#FFFFFF",
+                                                            strokeWidth: 2,
                                                         }}
                                                     />
                                                 </AreaChart>
                                             </ResponsiveContainer>
                                         ) : (
-                                            <div className="h-full flex items-center justify-center text-sm text-slate-400">
-                                                No bidding activity available
+                                            <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 text-center">
+                                                <p className="text-xs font-semibold text-slate-500 sm:text-sm">
+                                                    No bidding activity available
+                                                </p>
+                                                <p className="mt-0.5 text-[11px] text-slate-400">
+                                                    Bid progression will appear once offers are placed.
+                                                </p>
                                             </div>
                                         )}
                                     </div>
-
-                                    {/* Legend */}
-                                    <div className="flex items-center justify-center gap-2 text-sm text-slate-600">
-                                        <span className="w-3 h-3 rounded-xs bg-[#3B82F6]"></span>
-                                        <span>Bid Amount (AED)</span>
-                                    </div>
                                 </div>
-                            </div>
+
+                                {/* Bottom Legend Strip */}
+                                <div className="mt-4 flex items-center justify-center gap-2 border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">
+                                    <span className="h-2.5 w-2.5 rounded-full bg-[#D97706] ring-2 ring-amber-200/80" />
+                                    <span>Bid Amount (AED)</span>
+                                </div>
+                            </motion.div>
                         )}
 
                         {/* seller info */}
@@ -1357,7 +1341,7 @@ function EndedAuctionsDetail() {
 
                 {/* ======== unsold ======== */}
                 {!isSold && (
-                    <div className={`mt-10 grid grid-cols-1 md:grid-cols-${vehicle.priceType === "reserve_price" ? "3" : "2"} gap-6`}>
+                    <div className={`mt-10 grid grid-cols-1 md:grid-cols-${vehicle.priceType === "reserve_price" ? "2" : "2"} gap-6`}>
 
                         {/* auc analytics */}
                         {vehicle.priceType === 'reserve_price' && vehicle.totalBids > 0 && (
@@ -1493,42 +1477,7 @@ function EndedAuctionsDetail() {
                             </div>
                         )}
 
-                        {/* market insights */}
-                        <div className="w-full">
-                            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-                                <h2 className="text-xl font-bold text-[#0B1E3D] mb-6">Market Insights</h2>
-
-                                <div className="mb-6">
-                                    <p className="text-sm text-slate-500 mb-1">Average Market Price</p>
-                                    <p className="text-2xl font-bold text-[#0B1E3D]">AED {unSoldMarketdata.avgMarketPrice.toLocaleString()}</p>
-                                </div>
-
-                                <div className="border-t border-slate-100 my-6" />
-
-                                <div className="grid grid-cols-2 gap-4 mb-6">
-                                    <div>
-                                        <p className="text-sm text-slate-500 mb-1">Highest Bid</p>
-                                        <p className="text-lg font-bold text-[#0B1E3D]">AED {unSoldMarketdata.highestBid.toLocaleString()}</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-slate-500 mb-1">Difference</p>
-                                        <p className="text-lg font-bold text-red-600">
-                                            {unSoldMarketdata.difference > 0 ? '+' : ''}{unSoldMarketdata.difference.toLocaleString()}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {unSoldMarketdata.hasBelowMarketWarning && (
-                                    <div className="bg-red-50 border border-red-100 p-3 rounded-lg flex items-start gap-2">
-                                        <AlertCircle className="text-red-500 shrink-0" size={18} />
-                                        <p className="text-sm text-red-600 font-medium">
-                                            Vehicle received bids below market value.
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
+                        {/* seller info */}
                         <div className="w-full">
                             <SellerInfo vehicle={vehicle} />
                         </div>
@@ -1751,8 +1700,8 @@ function EndedAuctionsDetail() {
                                                     {showOutcomePrice && (
                                                         <div
                                                             className={`mt-3.5 min-w-0 rounded-xl border px-3.5 py-2.5 ${status === "reserve-not-met"
-                                                                    ? "border-amber-200/80 bg-amber-50/55"
-                                                                    : "border-slate-200/75 bg-slate-50/60"
+                                                                ? "border-amber-200/80 bg-amber-50/55"
+                                                                : "border-slate-200/75 bg-slate-50/60"
                                                                 }`}
                                                         >
                                                             <p className="truncate text-[10px] font-bold tracking-wider text-slate-400 uppercase">
@@ -1760,8 +1709,8 @@ function EndedAuctionsDetail() {
                                                             </p>
                                                             <p
                                                                 className={`mt-0.5 truncate text-base font-black tracking-tight sm:text-lg ${status === "reserve-not-met"
-                                                                        ? "text-[#D97706]"
-                                                                        : "text-[#0B1E3D]"
+                                                                    ? "text-[#D97706]"
+                                                                    : "text-[#0B1E3D]"
                                                                     }`}
                                                             >
                                                                 {outcomeRawPrice != null

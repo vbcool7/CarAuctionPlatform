@@ -11,11 +11,11 @@ import AuctionSideFilter from './SharedComponents/AuctionSideFilter';
 import AuctionBottomFeaturesBar from './SharedComponents/AuctionBottomFeaturesBar';
 import SearchBar from './SharedComponents/SearchBar';
 import FilterDropdown from './SharedComponents/FilterDropdown';
+import Loader from './Loader';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import useAuthStore from '../store/useAuthStore';
-import { getPaginationRange } from './utils/getPaginationRange';
 import { useGetPublicAuctions, useGetPublicAuctionStats } from '../hook/useAuction';
 import { formatLabel, formatPrice } from '../utils/formatters';
 import { UseCountdown } from './SharedComponents/UseCountdown';
@@ -123,7 +123,7 @@ function LiveAuctions() {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
-  if (isLoading) return <p className="p-10 text-center">Loading live auctions....</p>;
+  if (isLoading) return <Loader />
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load live auctions</p>;
 
   const stats = [

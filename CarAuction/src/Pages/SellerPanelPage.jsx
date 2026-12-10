@@ -27,7 +27,6 @@ import Watchlist from '../Components/SellerPanel/Watchlist/Watchlist';
 import ProfileSetting from '../Components/SellerPanel/ProfileSetting/ProfileSetting';
 import Support from '../Components/SellerPanel/Support/Support';
 import CreateTicket from '../Components/SellerPanel/Support/CreateTicket';
-import SupportDetail from '../Components/SellerPanel/Support/SupportDetail';
 import EditVehicle from '../Components/SellerPanel/EditVehicle/EditVehicle';
 import MyPurchases from '../Components/SellerPanel/MyPurchases/MyPurchases';
 import RequestCall from '../Components/SellerPanel/Support/RequestCall';
@@ -166,8 +165,7 @@ function SellerPanelPage() {
               {currentPage === 'profile-settings' && <ProfileSetting setCurrentPage={setCurrentPage} />}
 
               {/* support */}
-              {currentPage === 'support' && <Support setSelectedTicketId={setSelectedTicketId} setCurrentPage={setCurrentPage} />}
-              {currentPage === 'support-detail' && <SupportDetail ticketId={selectedTicketId} setCurrentPage={setCurrentPage} />}
+              {currentPage === 'support' && <Support setCurrentPage={setCurrentPage} />}
               {currentPage === 'create-ticket' && <CreateTicket setCurrentPage={setCurrentPage} />}
               {currentPage === 'request-call' && <RequestCall setCurrentPage={setCurrentPage} />}
 

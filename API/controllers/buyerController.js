@@ -245,7 +245,7 @@ export const buyerLogin = async (req, res) => {
 
 export const buyerForgotPass = async (req, res) => {
     try {
-        const { email } = req.body;
+        const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
 
         if (!email) {
             return res.status(400).json({
@@ -257,9 +257,9 @@ export const buyerForgotPass = async (req, res) => {
         const buyer = await Buyer.findOne({ email });
 
         if (!buyer) {
-            return res.status(400).json({
-                success: false,
-                message: "Email not found"
+            return res.status(200).json({ 
+                success: true, 
+                message: "Password reset link sent to your email." 
             });
         }
 

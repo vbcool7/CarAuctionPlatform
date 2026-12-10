@@ -71,6 +71,7 @@ import FaqManagement from './Components/CmsManagement/FaqManagement/FaqManagemen
 import SiteSetting from './Components/CmsManagement/SiteSetting/SiteSetting';
 import PageList from './Components/CmsManagement/Page/PageList';
 import InquiryManagement from './Components/Inquiries/InquiryManagement';
+import AiUsage from './Components/AiUsage.jsx/AiUsage';
 
 const MANAGER_LANDING = [
   ['manageUsers', 'buyers'],
@@ -443,6 +444,9 @@ function App() {
 
                 {/* advance feature */}
                 {currentPage === 'ai-features' && <AdvancedFeatures setCurrentPage={setCurrentPage} />}
+                
+                {/* ai usage */}
+                {currentPage === 'ai-usage' && isAdmin && <AiUsage setCurrentPage={setCurrentPage} />}
 
                 {/* notifications */}
                 {currentPage === 'notifications' && <Notifications setCurrentPage={setCurrentPage} />}
@@ -464,6 +468,6 @@ function App() {
       </div>
     </>
   )
-}
+};
 
 export default App;

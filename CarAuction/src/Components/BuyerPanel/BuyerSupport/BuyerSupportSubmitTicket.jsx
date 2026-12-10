@@ -112,7 +112,7 @@ function BuyerSupportSubmitTicket({ setSupportPage }) {
 
     return (
         <div className="w-full mb-6">
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6 bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
 
                 {/* Subject & Category */}
                 <div className="space-y-4">

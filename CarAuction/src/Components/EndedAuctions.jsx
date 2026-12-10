@@ -14,6 +14,7 @@ import SearchBar from './SharedComponents/SearchBar';
 import FilterDropdown from './SharedComponents/FilterDropdown';
 import AuctionSideFilter from './SharedComponents/AuctionSideFilter';
 import Pagination from './Pagination';
+import Loader from './Loader';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { formatDateTime, formatLabel, formatPrice } from '../utils/formatters';
@@ -352,7 +353,7 @@ function EndedAuctions() {
         setFilters((prev) => ({ ...prev, [key]: value }));
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading ended auctions....</p>;
+    if (isLoading) return <Loader />
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load ended auctions</p>;
 
     const stats = [

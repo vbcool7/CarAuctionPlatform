@@ -73,9 +73,7 @@ function RequestCall({ setCurrentPage }) {
 
         createRequestedCall(formData, {
             onSuccess: (response) => {
-                toast.success(
-                    response?.message || 'Call request submitted successfully!'
-                );
+                toast.success( response?.message || 'Call request submitted successfully!');
 
                 setFullName('');
                 setContactNumber('');

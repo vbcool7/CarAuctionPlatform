@@ -179,8 +179,11 @@ const processPaidSession = async (session) => {
     const admin = await Admin.findOne();
     
     const adminNotify = (title, message) => admin && notifySafe({
-        recipientId: admin._id, recipientType: 'Admin', type: 'payment_received',
-        vehicleId: order.vehicleId, title, message,
+        recipientId: admin._id, 
+        recipientType: 'Admin', 
+        type: 'payment_received',
+        vehicleId: order.vehicleId, 
+        title, message,
     });
 
     const pi = session.payment_intent;

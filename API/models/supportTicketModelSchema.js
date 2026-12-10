@@ -107,6 +107,12 @@ const supportTicketSchema = new mongoose.Schema(
             default: "open",
             index: true,
         },
+
+        replies: [{
+            senderId: { type: mongoose.Schema.Types.ObjectId, required: true },
+            message: { type: String, required: true, trim: true, maxlength: 2000 },
+            createdAt: { type: Date, default: Date.now },
+        }],
     },
     { timestamps: true }
 );

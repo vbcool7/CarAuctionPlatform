@@ -36,10 +36,10 @@ const getIcon = (type) => {
         case 'support_ticket_updated': return <Headphones size={18} />;
         case 'call_request_updated': return <PhoneCall size={18} />;
         case 'dispute_raised': return <AlertCircle size={18} />;
-case 'dispute_response_received': return <MessageSquare size={18} />;
-case 'dispute_under_review': return <Search size={18} />;
-case 'dispute_resolved': return <CheckCircle size={18} />;
-case 'dispute_withdrawn': return <Ban size={18} />;
+        case 'dispute_response_received': return <MessageSquare size={18} />;
+        case 'dispute_under_review': return <Search size={18} />;
+        case 'dispute_resolved': return <CheckCircle size={18} />;
+        case 'dispute_withdrawn': return <Ban size={18} />;
         default: return <Info size={18} />;
     }
 };
@@ -72,10 +72,10 @@ const getIconStyle = (type) => {
         case 'support_ticket_updated': return 'bg-blue-50 text-blue-600';
         case 'call_request_updated': return 'bg-blue-50 text-blue-600';
         case 'dispute_raised': return 'bg-red-50 text-red-600';
-case 'dispute_response_received': return 'bg-blue-50 text-blue-600';
-case 'dispute_under_review': return 'bg-amber-50 text-amber-600';
-case 'dispute_resolved': return 'bg-green-50 text-green-600';
-case 'dispute_withdrawn': return 'bg-slate-100 text-slate-600';
+        case 'dispute_response_received': return 'bg-blue-50 text-blue-600';
+        case 'dispute_under_review': return 'bg-amber-50 text-amber-600';
+        case 'dispute_resolved': return 'bg-green-50 text-green-600';
+        case 'dispute_withdrawn': return 'bg-slate-100 text-slate-600';
         default: return 'bg-slate-50 text-slate-600';
     }
 };

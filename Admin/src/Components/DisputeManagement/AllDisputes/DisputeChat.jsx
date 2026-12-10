@@ -1,6 +1,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Send } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 import { fmtDate, fmtTime } from '../../utils/formatter';
 import { useDisputeChatAdmin } from '../../../hooks/useDisputeChat';
@@ -82,7 +83,7 @@ function DisputeChatAdmin({ disputeId, status }) {
                         )}
 
                         {messages.map((m) => {
-                            
+
                             const isStaff = m.from === 'staff';
                             const mine = isStaff && String(m.senderId) === myId;
                             const bubble = mine

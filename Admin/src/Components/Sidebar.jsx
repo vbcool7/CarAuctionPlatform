@@ -7,7 +7,8 @@ import {
     RiDashboardLine, RiUserLine, RiCarLine, RiAuctionLine, RiHandCoinLine, RiBankCardLine, RiShieldCheckLine,
     RiFileList3Line, RiBarChartGroupedLine, RiSparklingLine, RiSettings3Line, RiVerifiedBadgeLine, RiMessage2Line,
     RiMoneyDollarCircleLine, RiStarLine,
-    RiMailLine
+    RiMailLine,
+    RiLineChartLine
 } from "react-icons/ri";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -149,6 +150,13 @@ const menuItems = [
         adminOnly: true,
         active: false,
         badge: "New",
+    },
+    {
+        id: "ai-usage",
+        icon: RiLineChartLine,
+        label: "AI Usage",
+        adminOnly: true,
+        active: false,
     },
     {
         id: "system-settings",
@@ -313,8 +321,8 @@ function Sidebar({ collapsed, onToggle, currentPage, onPageChange, mobileOpen, o
                                                     animate={{ scale: 1, opacity: 1 }}
                                                     transition={{ duration: 0.18 }}
                                                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${isActive
-                                                            ? "bg-white/20 text-white"
-                                                            : "border border-amber-200 bg-linear-to-r from-amber-100 to-orange-100 text-[#B45309]"
+                                                        ? "bg-white/20 text-white"
+                                                        : "border border-amber-200 bg-linear-to-r from-amber-100 to-orange-100 text-[#B45309]"
                                                         }`}
                                                 >
                                                     {badgeValue}
@@ -357,8 +365,8 @@ function Sidebar({ collapsed, onToggle, currentPage, onPageChange, mobileOpen, o
                                                         whileTap={{ scale: 0.98 }}
                                                         onClick={() => onPageChange(subitem.id)}
                                                         className={`w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm transition-colors duration-200 ${isSubActive
-                                                                ? "bg-white/10 font-medium text-[#FBBF24]"
-                                                                : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                                                            ? "bg-white/10 font-medium text-[#FBBF24]"
+                                                            : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                                                             }`}
                                                     >
                                                         <div className="flex items-center justify-between gap-3">
@@ -367,8 +375,8 @@ function Sidebar({ collapsed, onToggle, currentPage, onPageChange, mobileOpen, o
                                                             {subitem.badge && (
                                                                 <span
                                                                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase transition-colors ${isSubActive
-                                                                            ? "bg-green-600 text-white"
-                                                                            : "border border-slate-500 bg-transparent text-slate-500"
+                                                                        ? "bg-green-600 text-white"
+                                                                        : "border border-slate-500 bg-transparent text-slate-500"
                                                                         }`}
                                                                 >
                                                                     {subitem.badge}

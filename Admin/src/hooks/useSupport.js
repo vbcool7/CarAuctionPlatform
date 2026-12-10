@@ -3,15 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import API from "../api/axiosInstance";
 
 export const useGetAllSupportTickets = ({
-    status = 'all',
-    priority = 'all',
-    search = '',
-    userType = 'all',
-    page = 1,
-    limit = 10,
-    sortBy = 'newest',
-    startDate = '',
-    endDate = '',
+    status = 'all', priority = 'all', search = '', userType = 'all', page = 1, limit = 10, sortBy = 'newest',
+    startDate = '', endDate = '',
 } = {}) => {
     return useQuery({
         queryKey: ['adminSupportTickets', { status, priority, search, userType, page, limit, sortBy, startDate, endDate },],
@@ -53,14 +46,8 @@ export const useUpdateSupportTicketStatus = () => {
 };
 
 export const useGetAllCallRequests = (
-    page = 1,
-    limit = 10,
-    search = "",
-    status = "",
-    userType = "",
-    startDate = "",
-    endDate = "",
-    sortBy = "newest"
+    page = 1, limit = 10, search = "", status = "", userType = "", startDate = "",
+    endDate = "", sortBy = "newest"
 ) => {
     return useQuery({
         queryKey: ["call-requests", page, limit, search, status, userType, startDate, endDate, sortBy,],
@@ -97,5 +84,18 @@ export const useUpdateCallRequestStatus = () => {
             queryClient.invalidateQueries({ queryKey: ["call-requests"], });
             queryClient.invalidateQueries({ queryKey: ["call-request-detail", variables.id], });
         },
+    });
+};
+
+// reply of ticket
+export const useAddSupportTicketReply = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ supportId, message }) => {
+            const res = await API.post(`/admin/reply-ticket/${supportId}`, { message });
+            return res.data;
+        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['supportTicketDetail'] }),
     });
 };

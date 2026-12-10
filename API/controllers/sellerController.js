@@ -610,7 +610,7 @@ export const sellerLogin = async (req, res) => {
 
 export const sellerForgotPass = async (req, res) => {
     try {
-        const { email } = req.body;
+        const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
 
         console.log("SELLER FORGOT EMAIL:", email);
 
@@ -626,9 +626,9 @@ export const sellerForgotPass = async (req, res) => {
         console.log("SELLER FOUND:", seller ? seller._id : "NOT FOUND");
 
         if (!seller) {
-            return res.status(400).json({
-                success: false,
-                message: "Email not found"
+            return res.status(200).json({
+                success: true,
+                message: "Password reset link sent to your email."
             });
         }
 

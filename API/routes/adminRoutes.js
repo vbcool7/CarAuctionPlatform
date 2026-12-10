@@ -16,7 +16,7 @@ import {
     getAllSales, 
     getAllPayments, getPaymentById,
     getAllTransactions, getTransactionById,
-    getAllSupportTickets, getSupportTicketById, updateSupportTicketStatus, getAllSupportCallRequests, getSupportCallRequestById, updateCallRequestStatus,
+    getAllSupportTickets, getSupportTicketById, updateSupportTicketStatus, addSupportTicketReply, getAllSupportCallRequests, getSupportCallRequestById, updateCallRequestStatus,
     adminDashboardStats,
     getReportAnalytics,
 } from '../controllers/adminController.js';
@@ -183,6 +183,7 @@ router.get('/transaction-detail/:key', authMiddleware(['admin', 'auctionManager'
 router.get('/get-all-tickets', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getAllSupportTickets);
 router.get('/ticket-detail/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getSupportTicketById);
 router.patch('/update-ticket-status/:supportId', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), updateSupportTicketStatus);
+router.post('/reply-ticket/:supportId', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), addSupportTicketReply);
 
 router.get('/get-all-call-requests', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getAllSupportCallRequests);
 router.get('/call-request-detail/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getSupportCallRequestById);

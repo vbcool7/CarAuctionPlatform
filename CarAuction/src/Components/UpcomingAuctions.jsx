@@ -11,9 +11,9 @@ import UpcomingAuctionCalender from './UpcomingAuctionCalender';
 import AuctionBottomFeaturesBar from './SharedComponents/AuctionBottomFeaturesBar';
 import SearchBar from './SharedComponents/SearchBar';
 import FilterDropdown from './SharedComponents/FilterDropdown';
+import Loader from './Loader';
 import { UseCountdown } from './SharedComponents/UseCountdown';
 import { formatLabel, formatPrice } from '../utils/formatters';
-import { getPaginationRange } from './utils/getPaginationRange';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { useGetPublicAuctions, useGetPublicAuctionStats } from '../hook/useAuction';
@@ -201,7 +201,7 @@ function UpcomingAuctions() {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
-  if (isLoading) return <p className="p-10 text-center">Loading upcoming auctions....</p>;
+  if (isLoading) return <Loader />
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load upcoming auctions</p>;
 
   const stats = [

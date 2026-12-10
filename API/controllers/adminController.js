@@ -5939,6 +5939,15 @@ const notifyAdminsOfManagerAction = async (managerId, type, title, buildMessage)
     }
 };
 
+const notifyTicketOwner = (ticket, title, message) =>
+    createNotification({
+        recipientId: ticket.userId,
+        recipientType: ticket.userType,
+        type: "support_ticket_updated",
+        title,
+        message,
+});
+
 // get all support tickets
 export const getAllSupportTickets = async (req, res) => {
     try {
@@ -6204,17 +6213,24 @@ export const updateSupportTicketStatus = async (req, res) => {
         }
 
         const ticket = await SupportTicket.findOneAndUpdate(
-            { supportId },
+            { supportId, status: { $ne: status } },
             { status },
             { new: true, runValidators: true }
         );
 
         if (!ticket) {
-            return res.status(404).json({
-                success: false,
-                message: "Support ticket not found.",
-            });
+            const current = await SupportTicket.findOne({ supportId });
+            if (!current) {
+                return res.status(404).json({ success: false, message: "Support ticket not found." });
+            }
+            return res.status(200).json({ success: true, message: "Status is unchanged.", ticket: current });
         }
+
+        notifyTicketOwner(
+            ticket,
+            "Support ticket status updated",
+            `Your ticket ${ticket.supportId} is now ${status.replace(/_/g, " ")}.`
+        );
 
         if (req.user.role === 'auctionManager') {
             notifyAdminsOfManagerAction(
@@ -6237,6 +6253,55 @@ export const updateSupportTicketStatus = async (req, res) => {
             success: false,
             message: "Server error occurred.",
         });
+    }
+};
+
+// ticket reply
+export const addSupportTicketReply = async (req, res) => {
+    try {
+        const { supportId } = req.params;
+        const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+
+        if (!message || message.length > 2000) {
+            return res.status(400).json({
+                success: false,
+                message: "Reply must be 1 to 2000 characters.",
+            });
+        }
+
+        const ticket = await SupportTicket.findOneAndUpdate(
+            { supportId, status: { $ne: "closed" } },
+            { $push: { replies: { senderId: req.user.id, message } } },
+            { new: true, runValidators: true }
+        );
+
+        if (!ticket) {
+            const exists = await SupportTicket.exists({ supportId });
+            return res.status(exists ? 409 : 404).json({
+                success: false,
+                message: exists ? "Cannot reply to a closed ticket." : "Support ticket not found.",
+            });
+        }
+
+        notifyTicketOwner(ticket, "New reply from Support", `Support replied to your ticket ${ticket.supportId}.`);
+
+        if (req.user.role === "auctionManager") {
+            notifyAdminsOfManagerAction(
+                req.user.id,
+                "support_ticket_updated",
+                "Support ticket reply",
+                (name) => `${name} replied to ticket ${ticket.supportId}.`
+            );
+        }
+
+        return res.status(201).json({
+            success: true,
+            message: "Reply sent.",
+            reply: ticket.replies.at(-1),
+        });
+    } catch (err) {
+        console.log("addSupportTicketReply error:", err);
+        return res.status(500).json({ success: false, message: "Server error occurred." });
     }
 };
 

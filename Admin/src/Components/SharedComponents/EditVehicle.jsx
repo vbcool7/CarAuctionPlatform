@@ -2,11 +2,15 @@
 import React, { useEffect, useState, createContext, useContext } from "react";
 import {
     ArrowLeft, FileText, Gauge, Image as ImageIcon, Info, MapPin, Upload, X, CarFront, SlidersHorizontal, Lock,
+    Sparkles, Loader2
 } from "lucide-react";
 import FormInputFields from '../SharedComponents/FormInputFields';
 import { toast } from "react-hot-toast";
+import { motion } from 'framer-motion';
 
+import { makeLabel } from '../utils/makeLabels';
 import { useGetVehicleById, useAdminEditVehicle } from '../../hooks/useVehicle';
+import { useGenerateVehicleDescription } from "../../hooks/useAi";
 
 const MOTORCYCLE_SKIP = [
     'drivetrain', 'interiorColor', 'interiorCondition', 'doors', 'seats',
@@ -58,7 +62,7 @@ const FieldContext = createContext(null);
 
 const Field = ({
     name, label, type = "text", options,
-    required = false, disabled = false, placeholder,
+    required = false, disabled = false, placeholder, maxLength
 }) => {
     const { formData, handleChange, canEdit } = useContext(FieldContext);
     const value = formData[name] ?? "";
@@ -80,6 +84,7 @@ const Field = ({
             required={required}
             disabled={disabled || !canEdit}
             placeholder={placeholder}
+            maxLength={maxLength}
         />
     );
 };
@@ -88,6 +93,7 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
 
     const { data, isLoading, isError } = useGetVehicleById(vehicleId);
     const { mutate: adminEditVehicle, isPending: isEditing } = useAdminEditVehicle();
+    const { mutate: generateDescription, isPending: isGenerating } = useGenerateVehicleDescription();
 
     const vehicle = data?.data;
     const isBike = vehicle?.vehicleType === 'motorcycle';
@@ -406,9 +412,28 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
         });
     };
 
+    // generate desc
+    const handleGenerateDescription = () => {
+        if (formData.vehicleDescription?.trim() &&
+            !window.confirm('Replace the seller\'s description with an AI-written one?')) return;
+
+        const { vin, ...rest } = formData;
+        generateDescription(
+            { ...rest, make: makeLabel(formData.make) },
+            {
+                onSuccess: (res) =>
+                    setFormData((prev) => ({ ...prev, vehicleDescription: res.data.description.slice(0, 2000) })),
+                onError: (err) =>
+                    toast.error(err?.response?.data?.message || 'Could not generate description'),
+            }
+        );
+    };
+
     /* ------------------------------ SUBMIT */
     const handleSubmit = () => {
         if (!canEdit) return;
+
+        if ((formData.vehicleDescription || '').length > 2000) return toast.error("Description must be 2000 characters or less");
 
         const payload = new FormData();
 
@@ -437,10 +462,7 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
         });
 
         adminEditVehicle(
-            {
-                id: vehicle._id,
-                formData: payload,
-            },
+            { id: vehicle._id, formData: payload, },
             {
                 onSuccess: () => {
                     toast.success("Vehicle updated successfully");
@@ -806,14 +828,103 @@ function EditVehicle({ vehicleId, returnPage = 'all-auctions', setCurrentPage })
 
                                 </div>
 
-                                <div className="mt-5">
-                                    <Field
-                                        name="vehicleDescription"
-                                        label="Vehicle Description"
-                                        type="textarea"
-                                        placeholder="Enter description about vehicle"
-                                    />
-                                </div>
+                                <motion.div
+                                    initial={{ opacity: 0, y: 12 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.35, ease: "easeOut" }}
+                                    className="mt-5 rounded-2xl py-2 transition-all duration-300"
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-amber-50 text-[#D97706] shrink-0">
+                                                <Sparkles size={13} strokeWidth={2.2} />
+                                            </span>
+                                            <p className="text-xs font-medium text-slate-600 truncate">
+                                                Need help writing?
+                                            </p>
+                                        </div>
+
+                                        <motion.button
+                                            type="button"
+                                            onClick={handleGenerateDescription}
+                                            disabled={isGenerating || !canEdit}
+                                            whileHover={isGenerating || !canEdit ? {} : { scale: 1.03, y: -1 }}
+                                            whileTap={isGenerating || !canEdit ? {} : { scale: 0.97 }}
+                                            transition={{ type: "spring", stiffness: 360, damping: 22 }}
+                                            className="group relative overflow-hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-linear-to-r from-[#0B1E3D] via-[#15315E] to-[#0B1E3D] shadow-md shadow-[#0B1E3D]/20 hover:shadow-lg hover:shadow-[#D97706]/25 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer transition-shadow duration-300"
+                                        >
+                                            {/* Subtle AI Shimmer Sweep */}
+                                            {!isGenerating && canEdit && (
+                                                <motion.span
+                                                    aria-hidden="true"
+                                                    initial={{ x: "-120%" }}
+                                                    animate={{ x: "220%" }}
+                                                    transition={{
+                                                        repeat: Infinity,
+                                                        repeatDelay: 2.8,
+                                                        duration: 1.4,
+                                                        ease: "easeInOut",
+                                                    }}
+                                                    className="pointer-events-none absolute inset-y-0 w-1/2 bg-linear-to-r from-transparent via-[#F59E0B]/30 to-transparent skew-x-12"
+                                                />
+                                            )}
+
+                                            {/* Active Generating Pulse Glow */}
+                                            {isGenerating && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="pointer-events-none absolute inset-0 bg-linear-to-r from-[#D97706]/25 via-[#F59E0B]/30 to-[#D97706]/25 animate-pulse"
+                                                />
+                                            )}
+
+                                            <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-md bg-linear-to-br from-[#D97706] to-[#F59E0B] text-white shadow-2xs">
+                                                {isGenerating ? (
+                                                    <Loader2 size={12} className="animate-spin" />
+                                                ) : (
+                                                    <Sparkles
+                                                        size={12}
+                                                        className="transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"
+                                                    />
+                                                )}
+                                            </span>
+
+                                            <span className="relative z-10 tracking-wide">
+                                                {isGenerating ? "Writing with AI..." : "Generate with AI"}
+                                            </span>
+                                        </motion.button>
+                                    </div>
+
+                                    {/* Field Container */}
+                                    <div
+                                        className={`relative rounded-xl bg-white p-1 shadow-2xs transition-opacity duration-200 ${isGenerating ? "opacity-75" : ""
+                                            }`}
+                                    >
+                                        <Field
+                                            name="vehicleDescription"
+                                            label="Vehicle Description"
+                                            type="textarea"
+                                            placeholder="Enter description about vehicle"
+                                            maxLength={2000}
+                                            disabled={isGenerating}
+                                        />
+                                    </div>
+
+                                    {/* Bottom Disclaimer & Character Counter Pill */}
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 px-0.5">
+                                        <p className="text-[11px] text-slate-400">
+                                            AI can make mistakes. Read it fully before saving. This text goes on the seller&apos;s listing.
+                                        </p>
+
+                                        <p
+                                            className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white shadow-2xs shrink-0 ${(formData.vehicleDescription?.length || 0) >= 1850
+                                                    ? "text-[#D97706]"
+                                                    : "text-slate-500"
+                                                }`}
+                                        >
+                                            {formData.vehicleDescription?.length || 0} / 2000
+                                        </p>
+                                    </div>
+                                </motion.div>
                             </section>
 
                             {/* LOCATION */}

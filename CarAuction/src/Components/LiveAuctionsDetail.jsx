@@ -373,7 +373,7 @@ function LiveAuctionsDetail() {
                 <Breadcrumbs items={breadcrumbItems} />
             </div>
 
-            <div className='max-w-6xl mx-auto px-4 sm:px-5 lg:px-6'>
+            <div className='max-w-6xl mx-auto px-4 sm:px-5 lg:px-6 space-y-6'>
 
                 {/* ========= header ========= */}
                 <motion.div
@@ -807,7 +807,7 @@ function LiveAuctionsDetail() {
                 <AuctionFeaturesBar vehicle={vehicle} />
 
                 {/* ======== middle section ======== */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
 
                     {/* auct info */}
                     <motion.div
@@ -1145,10 +1145,7 @@ function LiveAuctionsDetail() {
                         )}
                     </motion.div>
 
-                    {/* live chat */}
-                    <div className="">
-                        <SellerInfo vehicle={vehicle} />
-                    </div>
+                    
                 </div>
 
                 {/* ======== tabs ======== */}
@@ -1159,10 +1156,15 @@ function LiveAuctionsDetail() {
                     />
                 </div>
 
+                {/* ======== seller info  ======== */}
+                    <div className="">
+                        <SellerInfo vehicle={vehicle} />
+                    </div>
+
             </div>
 
             {/* ======= Similar Live Auctions ======= */}
-            <div className="my-8 mx-auto w-full max-w-6xl px-4 py-8 sm:px-5 lg:px-6">
+            <div className=" mx-auto w-full max-w-6xl px-4 py-8 sm:px-5 lg:px-6">
                 {(isSimilarLiveLoading || similarLiveVehicles.length > 0) && (
                     <motion.section
                         initial={{ opacity: 0, y: 14 }}
