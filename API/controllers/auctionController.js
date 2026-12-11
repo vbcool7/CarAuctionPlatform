@@ -202,7 +202,7 @@ export const runAuctionEndUpdate = async () => {
 // auction + buy_now dono ke Orders ke liye
 export const runPaymentExpiry = async () => {
     const now = new Date();
-    const admin = await Admin.findOne();
+    const admin = await Admin.findOne({ role: 'admin' });
 
     const due = await Order.find({
         status: 'pending_payment',

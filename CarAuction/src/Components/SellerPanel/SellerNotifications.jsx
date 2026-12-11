@@ -56,7 +56,7 @@ function SellerNotifications({ setCurrentPage }) {
     };
 
     return (
-        <div className=''>
+        <div className='pb-6'>
 
             <div className='max-w-5xl mx-auto'>
 

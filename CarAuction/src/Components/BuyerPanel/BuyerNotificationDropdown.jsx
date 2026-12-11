@@ -1,31 +1,93 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Bell, BellRing, CheckCheck, ChevronRight, Clock3, RefreshCw, X, Info, UserCheck } from 'lucide-react';
+import {
+  Bell,
+  BellRing,
+  CheckCheck,
+  ChevronRight,
+  Clock3,
+  RefreshCw,
+  X,
+  Info,
+  UserCheck,
+  Trophy,
+  Wallet,
+  ClockAlert,
+  MessageSquare,
+  Headphones,
+  AlertCircle,
+  Search,
+  CheckCircle,
+  UserX,
+} from 'lucide-react';
 
 import { useGetAllNotifications, useMarkAllReadNotification, useReadNotification } from '../../hook/useNotification';
 
 const getIcon = (type) => {
     switch (type) {
-        case 'auction_relisted': return <RefreshCw size={17} />;
+        case 'auction_won': return <Trophy size={17} />;
+        case 'auction_canceled': return <X size={17} />;
+        case 'auction_relisted':
         case 'auction_rescheduled': return <RefreshCw size={17} />;
-        case 'buyer_verification_changed':  return <UserCheck size={17} />;
+        case 'payment_received': return <Wallet size={17} />;
+        case 'purchase_pending':
+        case 'payment_pending':
+        case 'purchase_expired':
+        case 'payment_expired': return <ClockAlert size={17} />;
+        case 'review_replied': return <MessageSquare size={17} />;
+        case 'support_ticket_updated': return <Headphones size={17} />;
+        case 'dispute_response_received': return <MessageSquare size={17} />;
+        case 'dispute_under_review': return <Search size={17} />;
+        case 'dispute_resolved': return <CheckCircle size={17} />;
+        case 'buyer_verification_changed':
+        case 'buyer_reactivated': return <UserCheck size={17} />;
+        case 'buyer_suspended': return <UserX size={17} />;
         default: return <Info size={17} />;
     }
 };
 
 const getIconStyle = (type) => {
     switch (type) {
-        case 'auction_relisted': return 'bg-amber-50 text-amber-600';
-        case 'auction_rescheduled': return 'bg-blue-50 text-blue-600';
-        case 'buyer_verification_changed': return 'bg-green-50 text-green-600';
+        case 'auction_won':
+        case 'payment_received':
+        case 'dispute_resolved':
+        case 'buyer_verification_changed':
+        case 'buyer_reactivated': return 'bg-green-50 text-green-600';
+        case 'auction_canceled':
+        case 'purchase_expired':
+        case 'payment_expired':
+        case 'buyer_suspended': return 'bg-red-50 text-red-600';
+        case 'auction_relisted':
+        case 'purchase_pending':
+        case 'payment_pending':
+        case 'dispute_under_review': return 'bg-amber-50 text-amber-600';
+        case 'auction_rescheduled':
+        case 'review_replied':
+        case 'support_ticket_updated':
+        case 'dispute_response_received': return 'bg-blue-50 text-blue-600';
         default: return 'bg-slate-50 text-slate-600';
     }
 };
 
-// const NOTIFICATION_REDIRECT_MAP = {
-//     auction_canceled: 'my-auctions',
-//     auction_relisted: 'my-bids',
-// };
+const NOTIFICATION_REDIRECT_MAP = {
+    auction_won: 'won-auctions',
+    auction_canceled: 'my-bids',
+    auction_relisted: 'my-bids',
+    auction_rescheduled: 'my-bids',
+    purchase_pending: 'won-auctions',
+    payment_pending: 'won-auctions',
+    purchase_expired: 'won-auctions',
+    payment_expired: 'won-auctions',
+    payment_received: 'my-orders',
+    review_replied: 'my-reviews',
+    support_ticket_updated: 'support',
+    dispute_response_received: 'disputes',
+    dispute_under_review: 'disputes',
+    dispute_resolved: 'disputes',
+    buyer_verification_changed: 'profile',
+    buyer_reactivated: 'profile',
+    buyer_suspended: 'profile',
+};
 
 function BuyerNotificationDropdown({ setCurrentPage }) {
 

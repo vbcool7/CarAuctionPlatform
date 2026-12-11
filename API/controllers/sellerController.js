@@ -1,5 +1,6 @@
 
 import bcrypt from 'bcrypt';
+import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import sendEmail from '../utils/sendEmail.js';
 import Seller from '../models/sellerModelSchema.js';
@@ -621,7 +622,7 @@ export const sellerForgotPass = async (req, res) => {
             });
         }
 
-        const seller = await Seller.findOne({ email });
+        const seller = await Seller.findOne({ email }).select('+password');
 
         console.log("SELLER FOUND:", seller ? seller._id : "NOT FOUND");
 
@@ -634,7 +635,7 @@ export const sellerForgotPass = async (req, res) => {
 
         try {
             const secret = process.env.JWT_SECRET_KEY;
-            const token = jwt.sign({ id: seller._id, role: seller.role }, secret, { expiresIn: '15m' });
+            const token = jwt.sign({ id: seller._id, purpose: 'reset' }, secret + seller.password, { expiresIn: '15m' });
 
             const frontendUrl = process.env.FORGOTPASSWORD_URL || "http://localhost:5173";
             const link = `${frontendUrl}/reset-password/${seller._id}/${token}?role=seller`;
@@ -707,25 +708,22 @@ export const sellerResetpassword = async (req, res) => {
             });
         }
 
-        const secret = process.env.JWT_SECRET_KEY;
+        const invalidLink = () => res.status(400).json({ success: false, message: "Link expired or invalid" });
 
-        try {
-            jwt.verify(token, secret);
-        } catch (err) {
-            return res.status(400).json({
-                success: false,
-                message: "Link expired or invalid"
-            });
-        }
+if (typeof password !== 'string' || password.length < 8) {
+    return res.status(400).json({ success: false, message: "Password must be at least 8 characters" });
+}
+if (!mongoose.isValidObjectId(seller_id)) return invalidLink();
 
-        const seller = await Seller.findById(seller_id);
+const seller = await Seller.findById(seller_id).select('+password');
+if (!seller) return invalidLink();
 
-        if (!seller) {
-            return res.status(404).json({
-                success: false,
-                message: "Seller not found"
-            });
-        }
+try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY + seller.password);
+    if (decoded.purpose !== 'reset' || decoded.id !== String(seller._id)) return invalidLink();
+} catch {
+    return invalidLink();
+}
 
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);

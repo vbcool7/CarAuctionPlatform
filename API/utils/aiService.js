@@ -93,8 +93,18 @@ export const generateText = async ({ system, prompt, history = [], apiKey: keyOv
     };
 };
 
+const retryIfBusy = async (fn) => {
+    try {
+        return await fn();
+    } catch (err) {
+        if (err.code !== 'AI_BUSY') throw err;
+        await new Promise((r) => setTimeout(r, 1500));
+        return fn();
+    }
+};
+
 export const generateJSON = async (options = {}) => {
-    const out = await generateText({ temperature: 0.2, ...options });
+    const out = await retryIfBusy(() => generateText({ temperature: 0.2, ...options }));
     if (out.truncated) {
         throw new AIError('AI response was incomplete, please try again', { status: 502, code: 'AI_TRUNCATED' });
     }

@@ -1,5 +1,6 @@
 
 import bcrypt from 'bcrypt';
+import mongooe from 'mongoose';
 import jwt, { decode } from 'jsonwebtoken';
 import Buyer from '../models/buyerModelSchema.js';
 import Bid from '../models/bidModelSchema.js';
@@ -254,18 +255,18 @@ export const buyerForgotPass = async (req, res) => {
             });
         }
 
-        const buyer = await Buyer.findOne({ email });
+        const buyer = await Buyer.findOne({ email }).select('+password');
 
         if (!buyer) {
-            return res.status(200).json({ 
-                success: true, 
-                message: "Password reset link sent to your email." 
+            return res.status(200).json({
+                success: true,
+                message: "Password reset link sent to your email."
             });
         }
 
         try {
             const secret = process.env.JWT_SECRET_KEY;
-            const token = jwt.sign({ id: buyer._id, role: buyer.role }, secret, { expiresIn: '15m' });
+            const token = jwt.sign({ id: buyer._id, purpose: 'reset' }, secret + buyer.password, { expiresIn: '15m' });
 
             const frontendUrl = process.env.FORGOTPASSWORD_URL || "http://localhost:5173";
             const link = `${frontendUrl}/reset-password/${buyer._id}/${token}?role=buyer`;
@@ -338,24 +339,21 @@ export const buyerResetpassword = async (req, res) => {
             });
         }
 
-        const secret = process.env.JWT_SECRET_KEY;
+        const invalidLink = () => res.status(400).json({ success: false, message: "Link expired or invalid" });
+
+        if (typeof password !== 'string' || password.length < 8) {
+            return res.status(400).json({ success: false, message: "Password must be at least 8 characters" });
+        }
+        if (!mongoose.isValidObjectId(buyer_id)) return invalidLink();
+
+        const buyer = await Buyer.findById(buyer_id).select('+password');
+        if (!buyer) return invalidLink();
 
         try {
-            jwt.verify(token, secret);
-        } catch (err) {
-            return res.status(400).json({
-                success: false,
-                message: "Link expired or invalid"
-            });
-        }
-
-        const buyer = await Buyer.findById(buyer_id);
-
-        if (!buyer) {
-            return res.status(404).json({
-                success: false,
-                message: "Buyer not found"
-            });
+            const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY + buyer.password);
+            if (decoded.purpose !== 'reset' || decoded.id !== String(buyer._id)) return invalidLink();
+        } catch {
+            return invalidLink();
         }
 
         const salt = await bcrypt.genSalt(10);

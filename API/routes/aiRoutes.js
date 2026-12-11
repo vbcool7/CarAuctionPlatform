@@ -5,7 +5,7 @@ import requirePermission from '../middlewares/requirePermission.js';
 import {rateLimit, ipKeyGenerator} from 'express-rate-limit';
 import { 
     generateVehicleDescription, generateDisputeSummary, reviewVehicleWithAI, getAiUsageStats, suggestDisputeCategory, vehicleChat,
-    draftTicketReply
+    draftTicketReply, searchFilters
 } from '../controllers/aiController.js';
 
 const router = express.Router();
@@ -41,8 +41,17 @@ const chatLimiter = rateLimit({
     }),
 });
 
+const searchLimiter = rateLimit({
+    windowMs: 10 * 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many searches. Please try again in a few minutes.' },
+});
+
 // ============================================= PUBLIC 
 router.post('/vehicle-chat/:id', chatLimiter, vehicleChat);
+router.post('/search-filters', searchLimiter, searchFilters);
 
 // ============================================= BUYER + SELLER 
 router.post('/dispute-category', authMiddleware(['buyer', 'seller']), aiLimiter, suggestDisputeCategory);

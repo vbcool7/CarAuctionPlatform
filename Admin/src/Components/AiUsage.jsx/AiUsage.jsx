@@ -1,6 +1,11 @@
 
 import React, { useMemo, useState } from 'react';
-import { Activity, AlertTriangle, Database, Sparkles, ChevronRight, Layers, Users, Info } from 'lucide-react';
+import {
+    Activity, AlertTriangle, Database, Sparkles, Layers, Users, Info, TrendingUp
+} from 'lucide-react';
+import {
+    ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
+} from 'recharts';
 import { motion } from 'framer-motion';
 
 import FilterDropdown from '../SharedComponents/FilterDropdown';
@@ -21,12 +26,19 @@ const FEATURE_LABELS = {
     'dispute-category': 'Dispute Category Suggest',
     'vehicle-qa': 'Old Chatbot (removed)',
     'ticket-reply': 'Ticket Reply Draft',
+    'search-filters': 'Smart Filters (Public)'
 };
 
 const humanize = (s) => String(s || '').replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const nf = (n) => Number(n || 0).toLocaleString('en-US');
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 const bucketOf = (status) => (status === 'cached' ? 'cached' : status === 'error' ? 'error' : 'ok');
+
+const GRAPH_RANGE_OPTIONS = [
+    { label: 'Daily', value: 'daily' },
+    { label: 'Last 7 days', value: '7' },
+    { label: 'Last 30 days', value: '30' },
+];
 
 const pageContainerVariants = {
     hidden: { opacity: 0 },
@@ -51,6 +63,7 @@ const itemVariants = {
 function AiUsage({ setCurrentPage }) {
 
     const [days, setDays] = useState('7');
+    const [graphRange, setGraphRange] = useState('7');
     const { data, isLoading, isError, isPlaceholderData } = useAiUsage(Number(days));
     const rows = data?.usage;
 
@@ -83,6 +96,24 @@ function AiUsage({ setCurrentPage }) {
             roles: Object.values(rMap).sort((a, b) => b.calls - a.calls),
         };
     }, [rows]);
+
+    // graph
+    const dailyTrendData = useMemo(() => {
+        const list = (data?.daily || []).map((d) => {
+            const parsed = new Date(`${d.date}T00:00:00`);
+            return {
+                ...d,
+                label: Number.isNaN(parsed.getTime())
+                    ? d.date
+                    : parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            };
+        });
+
+        if (graphRange === 'daily') return list.slice(-1);
+        if (graphRange === '7') return list.slice(-7);
+        if (graphRange === '30') return list.slice(-30);
+        return list;
+    }, [data?.daily, graphRange]);
 
     if (isLoading) return <p className="p-10 text-center">Loading AI usage....</p>;
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load AI usage</p>;
@@ -193,6 +224,116 @@ function AiUsage({ setCurrentPage }) {
                             </motion.div>
                         );
                     })}
+                </motion.div>
+
+                {/* AI Usage Graph */}
+                <motion.div
+                    variants={itemVariants}
+                    className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white p-4 sm:p-5 shadow-xs"
+                >
+                    <div className="mb-4 flex flex-col gap-3 border-b border-slate-100 pb-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#D97706] ring-1 ring-inset ring-amber-200/80">
+                                <TrendingUp className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0">
+                                <h3 className="text-sm font-bold text-slate-900 truncate">
+                                    AI Calls Trend
+                                </h3>
+                                <p className="text-[11px] text-slate-500 truncate">
+                                    Daily request volume and token activity
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Chhota Dropdown */}
+                        <div className="w-full sm:w-36 shrink-0">
+                            <select
+                                aria-label="Trend view"
+                                value={graphRange}
+                                onChange={(e) => setGraphRange(e.target.value)}
+                                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-[#0B1E3D] outline-none transition-colors hover:border-amber-300 focus:border-[#D97706] focus:bg-white cursor-pointer"
+                            >
+                                {GRAPH_RANGE_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="h-56 w-full sm:h-64">
+                        {dailyTrendData.length > 0 ? (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart
+                                    data={dailyTrendData}
+                                    margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
+                                >
+                                    <defs>
+                                        <linearGradient id="aiCallsGradient" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#D97706" stopOpacity={0.28} />
+                                            <stop offset="95%" stopColor="#D97706" stopOpacity={0.0} />
+                                        </linearGradient>
+                                    </defs>
+
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+
+                                    <XAxis
+                                        dataKey="label"
+                                        tick={{ fontSize: 11, fill: '#64748B' }}
+                                        axisLine={false}
+                                        tickLine={false}
+                                    />
+
+                                    <YAxis
+                                        allowDecimals={false}
+                                        tick={{ fontSize: 11, fill: '#64748B' }}
+                                        axisLine={false}
+                                        tickLine={false}
+                                    />
+
+                                    <Tooltip
+                                        formatter={(value, name) => [
+                                            nf(value),
+                                            name === 'calls' ? 'AI Calls' : 'Tokens',
+                                        ]}
+                                        contentStyle={{
+                                            backgroundColor: '#0B1E3D',
+                                            color: '#FFFFFF',
+                                            borderRadius: '12px',
+                                            fontSize: '12px',
+                                            fontWeight: 600,
+                                            border: 'none',
+                                            boxShadow: '0 10px 25px -5px rgba(11, 30, 61, 0.25)',
+                                            padding: '8px 12px',
+                                        }}
+                                        itemStyle={{ color: '#FBBF24' }}
+                                        labelStyle={{ color: '#CBD5E1', marginBottom: 4, fontSize: 11 }}
+                                    />
+
+                                    <Area
+                                        type="monotone"
+                                        dataKey="calls"
+                                        stroke="#D97706"
+                                        strokeWidth={2.5}
+                                        fill="url(#aiCallsGradient)"
+                                        dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#0B1E3D', strokeWidth: 2 }}
+                                        activeDot={{ r: 5.5, fill: '#D97706', stroke: '#FFFFFF', strokeWidth: 2 }}
+                                    />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 text-center">
+                                <p className="text-xs font-semibold text-slate-600 sm:text-sm">
+                                    Daily date points not available in usage rows
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-400">
+                                    Include a date/day field per usage record to plot daily updates.
+                                </p>
+                            </div>
+                        )}
+                    </div>
                 </motion.div>
 
                 {/* Feature Breakdown & Role Distribution */}

@@ -42,3 +42,8 @@ export const useVehicleChat = () => {
         },
     });
 };
+
+export const useSmartSearch = () =>
+    useMutation({
+        mutationFn: async (q) => (await API.post('/ai/search-filters', { q })).data,
+    });

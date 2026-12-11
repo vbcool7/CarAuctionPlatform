@@ -649,6 +649,25 @@ const ENUM_PARAMS = {
     condition: 'overallCondition',
 };
 
+const PRICE_EXPR = {
+    $cond: [
+        { $eq: ['$priceType', 'fixed_price'] },
+        '$buyNowPrice',
+        {
+            $cond: [
+                {
+                    $and: [
+                        { $in: ['$auctionStatus', ['live', 'sold', 'reserve-not-met']] },
+                        { $gt: ['$currentBid', 0] },
+                    ],
+                },
+                '$currentBid',
+                '$startingBidPrice',
+            ],
+        },
+    ],
+};
+
 // get category counts
 export const getCategoryCounts = async (req, res) => {
     try {
@@ -711,6 +730,15 @@ export const getPublicVehicles = async (req, res) => {
         };
         range('year', num(req.query.yearMin), num(req.query.yearMax));
         range('mileage', num(req.query.mileageMin), num(req.query.mileageMax));
+
+        const priceMin = num(req.query.priceMin);
+const priceMax = num(req.query.priceMax);
+if (priceMin !== null || priceMax !== null) {
+    const conds = [{ $gt: [PRICE_EXPR, 0] }];   
+    if (priceMin !== null) conds.push({ $gte: [PRICE_EXPR, priceMin] });
+    if (priceMax !== null) conds.push({ $lte: [PRICE_EXPR, priceMax] });
+    filter.$expr = { $and: conds };
+}
 
         const [vehicles, total] = await Promise.all([
             Vehicle.find(filter)

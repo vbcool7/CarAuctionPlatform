@@ -274,6 +274,27 @@ function CheckList({
   );
 }
 
+function PriceInputs({ min, max, onApply }) {
+  const [from, setFrom] = useState(min || "");
+  const [to, setTo] = useState(max || "");
+  const cls = "w-full min-w-0 rounded-xl bg-slate-50/90 px-3 py-2.5 text-xs sm:text-sm text-[#0B1E3D] outline-none focus:ring-1 focus:ring-[#D97706]";
+
+  return (
+    <form
+      onSubmit={(e) => { e.preventDefault(); onApply({ priceMin: from, priceMax: to }); }}
+      className="space-y-2"
+    >
+      <div className="flex gap-2">
+        <input type="number" min="0" placeholder="Min AED" value={from} onChange={(e) => setFrom(e.target.value)} className={cls} />
+        <input type="number" min="0" placeholder="Max AED" value={to} onChange={(e) => setTo(e.target.value)} className={cls} />
+      </div>
+      <button type="submit" className="w-full rounded-xl bg-amber-50 py-2 text-xs font-bold text-[#D97706] cursor-pointer">
+        Apply price
+      </button>
+    </form>
+  );
+}
+
 // ---------- main ----------
 function VehicleListFilter() {
 
@@ -461,6 +482,16 @@ function VehicleListFilter() {
         />
       </FilterSection>
 
+
+      <FilterSection title="Price (AED)" isOpen={openSections.price} onToggle={() => toggleSection("price")}>
+        <PriceInputs
+          key={`${params.priceMin}-${params.priceMax}`}
+          min={params.priceMin}
+          max={params.priceMax}
+          onApply={setFilters}
+        />
+      </FilterSection>
+
       {/* ============= year ============= */}
       <FilterSection
         title="Year"
@@ -614,7 +645,13 @@ function VehicleListFilter() {
 
       <div className="space-y-1.5">
         {AUCTION_UI.map(({ key, label, dot, badge, badgeText }) => {
+
           const active = isStatusActive(key);
+          const partial = !active && STATUS_GROUPS[key].some((s) => selected.status.includes(s));
+          const shownText = partial
+            ? STATUS_GROUPS[key].filter((s) => selected.status.includes(s)).map(formatLabel).join(", ")
+            : badgeText;
+
           return (
             <motion.div
               key={key}
@@ -630,7 +667,7 @@ function VehicleListFilter() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
                 <span
-                  className={`text-xs sm:text-sm truncate ${active ? "font-bold text-[#0B1E3D]" : "font-medium text-slate-700"
+                  className={`text-xs sm:text-sm truncate ${active || partial ? "font-bold text-[#0B1E3D]" : "font-medium text-slate-700"
                     }`}
                 >
                   {label}
@@ -639,7 +676,7 @@ function VehicleListFilter() {
               <span
                 className={`text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full font-bold shrink-0 ${badge}`}
               >
-                {badgeText}
+                {shownText}
               </span>
             </motion.div>
           );

@@ -178,13 +178,14 @@ const processPaidSession = async (session) => {
 
     const admin = await Admin.findOne();
     
-    const adminNotify = (title, message) => admin && notifySafe({
-        recipientId: admin._id, 
-        recipientType: 'Admin', 
-        type: 'payment_received',
-        vehicleId: order.vehicleId, 
-        title, message,
-    });
+    const adminNotify = (title, message, type = 'payment_received') => admin && notifySafe({
+    recipientId: admin._id, 
+    recipientType: 'Admin', 
+    type,
+    vehicleId: order.vehicleId, 
+    title, 
+    message,
+});
 
     const pi = session.payment_intent;
     const now = new Date();
@@ -230,7 +231,7 @@ const processPaidSession = async (session) => {
             message: `${paid.listingId} was sold for AED ${paid.amount}.`,
         });
 
-        await adminNotify('Vehicle Sold',`${paid.listingId} was sold for AED ${paid.amount} (Order ${paid.orderId}).`);
+        await adminNotify('Vehicle Sold', `${paid.listingId} was sold for AED ${paid.amount} (Order ${paid.orderId}).`, 'auction_sold');
 
         if (!vehicleUpdated) {
             await adminNotify('Check vehicle status', `Order ${paid.orderId} is paid but the vehicle was not in pending_payment.`);

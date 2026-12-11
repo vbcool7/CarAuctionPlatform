@@ -3,6 +3,7 @@ import React from 'react';
 import VehicleList from '../Components/VehicleList';
 import VehicleListFilter from '../Components/VehicleListFilter';
 import Breadcrumbs from '../Components/Breadcrumbs';
+import SmartSearch from '../Components/SmartSearch';
 
 const breadcrumbItems = [
   { label: 'Home', path: '/' },
@@ -15,10 +16,12 @@ function VehicleListingPage() {
       {/* ========= breadcrumb ========= */}
       <div className="pt-3">
         <Breadcrumbs items={breadcrumbItems} />
+
+        <SmartSearch />
       </div>
 
       {/* ========= filter / list ========= */}
-      <div className="w-full flex flex-col lg:flex-row items-start gap-4 lg:gap-6 mt-4">
+      <div className="w-full flex flex-col lg:flex-row items-start gap-4 lg:gap-6 mt-8">
         <div className="w-auto lg:w-[30%] shrink-0">
           <VehicleListFilter />
         </div>
