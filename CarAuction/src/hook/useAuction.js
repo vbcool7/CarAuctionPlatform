@@ -17,12 +17,7 @@ export const useGetMyAuctions = ({
     return useQuery({
         queryKey: ['myAuctions', tab, page, limit, search, auctionType, sortBy],
         queryFn: async () => {
-            const params = new URLSearchParams({
-                tab,
-                page,
-                limit,
-                sortBy
-            });
+            const params = new URLSearchParams({tab, page, limit, sortBy});
 
             if (search.trim()) params.append('search', search.trim());
             if (auctionType !== 'all') params.append('auctionType', auctionType);
@@ -152,7 +147,7 @@ export const useGetLostAuctions = ({ tab = 'all', page = 1, limit = 10 } = {}) =
     });
 };
 
-// ============================================= USER
+// ============================================= PUBLIC
 
 // get live auctions - home
 export const useGetHomeLiveAuctions = () => {
@@ -162,7 +157,7 @@ export const useGetHomeLiveAuctions = () => {
             const res = await API.get('/auction/get-live-auctions');
             return res.data;
         },
-        staleTime: 1 * 60 * 1000 // 1 min
+        staleTime: 1 * 60 * 1000 
     });
 };
 
@@ -183,56 +178,17 @@ export const useGetHomeSoldAuctions = () => {
 export const useGetPublicAuctions = ({
     status = 'live', page = 1, limit = 10,
     search = '', sort = '',
-
     startFrom = '', startTo = '', endFrom = '', endTo = '',
-
-    // Vehicle filters
-    category,
-    make,
-    model,
-    yearFrom,
-    yearTo,
-    maxMileage,
-    emirate,
-
-    // Price filters
-    minPrice,
-    maxPrice,
-
-    // Other filters
-    transmission,
-    fuelType,
-    drivetrain,
-    color,
-    condition
+    category, make, model, yearFrom, yearTo, maxMileage, emirate,
+    minPrice, maxPrice,
+    transmission, fuelType, drivetrain, color, condition
 } = {}) => {
 
     return useQuery({
         queryKey: [
-            'publicAuctions',
-            status,
-            page,
-            limit,
-            search,
-            sort,
-            startFrom,
-            startTo,
-            endFrom,
-            endTo,
-            category,
-            make,
-            model,
-            yearFrom,
-            yearTo,
-            maxMileage,
-            emirate,
-            minPrice,
-            maxPrice,
-            transmission,
-            fuelType,
-            drivetrain,
-            color,
-            condition
+            'publicAuctions', status, page, limit, search, sort, startFrom, startTo, endFrom, endTo, category,
+            make, model, yearFrom, yearTo, maxMileage, emirate, minPrice, maxPrice, transmission, fuelType,
+            drivetrain, color, condition
         ],
 
         queryFn: async () => {

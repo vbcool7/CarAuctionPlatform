@@ -10,6 +10,7 @@ import { getPaginationRange } from '../utils/getPaginationRange';
 import {
     useGetAllReviews, useHideReview, useUnhideReview, useFeatureReview, useUnfeatureReview,
 } from '../../hooks/useReview';
+import PageLoader from '../PageLoader';
 
 const TABS = [
     { id: 'all', label: 'All Reviews', status: '' },
@@ -125,7 +126,14 @@ function Review({ setCurrentPage }) {
     // order canceled review - can't be recover by admin
     const canUnhide = (r) => r.hiddenReason === 'admin';
 
-    if (isLoading) return <p className="p-10 text-center">Loading reviews....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading reviews..."
+                subtitle="Fetching ratings and recent feedback"
+            />
+        );
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load reviews</p>;
 
     const statsData = [
@@ -309,8 +317,8 @@ function Review({ setCurrentPage }) {
                                         <div className="text-[11px] text-slate-400 truncate">{r.reviewer?.email || '—'}</div>
                                         <span
                                             className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold border ${r.reviewer?.type === 'Seller'
-                                                    ? 'bg-purple-50 text-purple-700 border-purple-100'
-                                                    : 'bg-blue-50 text-blue-700 border-blue-100'
+                                                ? 'bg-purple-50 text-purple-700 border-purple-100'
+                                                : 'bg-blue-50 text-blue-700 border-blue-100'
                                                 }`}
                                         >
                                             {r.reviewer?.type || 'Buyer'}

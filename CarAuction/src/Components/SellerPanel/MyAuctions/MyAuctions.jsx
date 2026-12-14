@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { CalendarDays, CircleDollarSign, Clock3, Copy, Eye, Gavel, MoreVertical, Plus, Users } from 'lucide-react';
 import SearchBar from '../SellerSharedComponents/SearchBar';
 import FilterDropdown from '../SellerSharedComponents/FilterDropdown';
+import SellerPageLoader from '../SellerSharedComponents/SellerPageLoader';
 
 import { useGetMyAuctions } from '../../../hook/useAuction';
 import { getPaginationRange } from '../../../utils/getPaginationRange';
@@ -263,7 +264,14 @@ function MyAuctions({ setCurrentPage, setSelectedAuctionId }) {
 
     const { days, hours, mins, secs } = UseCountDown(upcomingVehicle?.auctionStartDateTime);
 
-    if (isLoading) return <p className="p-10 text-center">Loading auctions....</p>;
+    if (isLoading){ 
+        return (
+            <SellerPageLoader
+  title="Loading your auctions..."
+  subtitle="Fetching live, upcoming, and past vehicle auctions"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auctions</p>;
 
     return (

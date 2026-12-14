@@ -11,6 +11,7 @@ import { motion } from 'framer-motion';
 import { useGetAllManagers, useToggleManagerStatus } from '../../hooks/useManager';
 import { getPaginationRange } from '../utils/getPaginationRange';
 import Pagination from '../SharedComponents/Pagination';
+import PageLoader from '../PageLoader';
 
 const filterConfig = [
   {
@@ -139,7 +140,14 @@ function Manager({ setCurrentPage, setSelectedManagerId }) {
       });
   };
 
-  if (isLoading) return <p className="p-10 text-center">Loading manager list....</p>;
+  if (isLoading) {
+    return (
+      <PageLoader
+        title="Loading managers data..."
+        subtitle="Fetching manager accounts and permissions"
+      />
+    );
+  }
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load manager list</p>;
 
   return (

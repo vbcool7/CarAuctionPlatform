@@ -4,6 +4,7 @@ import VehicleList from '../Components/VehicleList';
 import VehicleListFilter from '../Components/VehicleListFilter';
 import Breadcrumbs from '../Components/Breadcrumbs';
 import SmartSearch from '../Components/SmartSearch';
+import { CompareBar } from '../Components/CompareBar';
 
 const breadcrumbItems = [
   { label: 'Home', path: '/' },
@@ -30,6 +31,9 @@ function VehicleListingPage() {
           <VehicleList />
         </div>
       </div>
+        
+      {/* ========= compare cehicles ========= */}
+      <CompareBar />
     </div>
   );
 }

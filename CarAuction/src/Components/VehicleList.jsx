@@ -1,10 +1,13 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, Eye, Clock, ChevronLeft, ChevronRight, X, Gauge, Fuel, MapPin, Zap, Search, Settings2 } from 'lucide-react';
+import { 
+  Heart, Eye, Clock, ChevronLeft, ChevronRight, X, Gauge, Fuel, MapPin, Zap, Search, Settings2 
+} from 'lucide-react';
 import { UseCountdown } from './SharedComponents/UseCountdown';
 import Loader from './Loader';
 import PaginationRange from './Pagination';
+import { CompareButton } from './CompareBar';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -15,7 +18,7 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination } from 'swiper/modules';
 
 import useAuthStore from '../store/useAuthStore';
-import {makeLabel} from '../utils/makeLabels';
+import { makeLabel } from '../utils/makeLabels';
 import { formatDateTime, formatLabel, formatPrice } from '../utils/formatters';
 import { useGetPublicVehicles } from '../hook/useVehicle';
 import { useListingFilters } from '../hook/useListingFilters';
@@ -402,6 +405,14 @@ function VehicleList() {
                         <AuctionTime vehicle={vehicle} />
                       </div>
                     </div>
+                    
+                    {/* compare button */}
+                    <CompareButton
+                      id={vehicle._id}
+                      name={`${vehicle.year} ${formatLabel(vehicle.make)} ${formatLabel(vehicle.model)}`}
+                      image={vehicle.images?.[0]?.url}
+                      type={formatLabel(vehicle.bodyType) || formatLabel(vehicle.vehicleType)}
+                    />
 
                     <motion.button
                       type="button"

@@ -1,5 +1,5 @@
 
-import { useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQueries, keepPreviousData } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from "react-toastify";
 import API from '../api/axiosInstance';
@@ -118,6 +118,19 @@ export const useGetPublicVehicles = (params) => {
             return res.data;
         },
         placeholderData: keepPreviousData,
+    });
+};
+
+// get public vehicle by id
+export const usePublicAuctionDetails = (ids) => {
+    return useQueries({
+        queries: ids.map((id) => ({
+            queryKey: ['publicAuctionDetail', id],
+            queryFn: async () => {
+                const res = await API.get(`/auction/get-public-auction-detail/${id}`);
+                return res.data;
+            },
+        })),
     });
 };
 

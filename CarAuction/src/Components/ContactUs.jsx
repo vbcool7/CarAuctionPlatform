@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { useGetPublicSettings } from '../hook/useSiteSetting';
 import { useCreateContact, getApiError } from '../hook/useContact';
+import HelpChatBot from './HelpChatBot';
 
 const SUBJECTS = [
     { value: 'general_inquiry', label: 'General Inquiry' },
@@ -65,7 +66,7 @@ function ContactUs() {
     const { mutate, isPending } = useCreateContact();
 
     const s = {
-        phone: '+97141234567',
+        phone: '+971 4123 4567',
         email: 'support@biddrive.ae',
         address: 'Business Bay, Dubai, United Arab Emirates',
         supportHours: '',
@@ -160,7 +161,7 @@ function ContactUs() {
         { icon: Phone, title: "Call Us", info: s.phone, sub: hours },
         { icon: Mail, title: "Email Us", info: s.email, sub: "We reply within 24 hours" },
         { icon: MessageSquare, title: "Live Chat", info: "Chat with our support team", sub: `Available ${hours}` },
-        { icon: SiWhatsapp, title: "WhatsApp", info: "+971 50 123 4567", sub: hours },
+        { icon: SiWhatsapp, title: "WhatsApp", info: "+971 50123 4567", sub: hours },
     ];
 
     const toggleFAQ = (index) => {
@@ -775,6 +776,8 @@ function ContactUs() {
                     </motion.div>
                 </div>
             </section>
+
+            <HelpChatBot />
 
         </section>
     );

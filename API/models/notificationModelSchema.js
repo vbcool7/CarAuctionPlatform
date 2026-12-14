@@ -19,8 +19,8 @@ const notificationSchema = new mongoose.Schema(
             type: String,
             required: true,
             enum: [
-                'buyer_added', 'buyer_verification_changed', 'buyer_document_reviewed', 'buyer_suspended', 'buyer_reactivated',
-                'seller_added', 'seller_verification_changed', 'seller_document_reviewed', 'seller_suspended', 'seller_reactivated',
+                'buyer_added', 'buyer_verification_changed', 'buyer_document_reviewed', 'buyer_suspended', 'buyer_reactivated', 'buyer_documents_resubmitted',
+                'seller_added', 'seller_verification_changed', 'seller_document_reviewed', 'seller_suspended', 'seller_reactivated', 'seller_documents_resubmitted',
                 'vehicle_added', 'vehicle_reviewed', 'vehicle_edited', 'vehicle_status_check',
                 'new_bid_received', 'reserve_price_met', 'vehicle_resubmitted',
                 'auction_sold', 'auction_unsold', 'reserve_not_met', 'auction_canceled', 'auction_won', 'auction_relisted', 'auction_rescheduled',

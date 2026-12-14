@@ -14,6 +14,7 @@ import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { useBuyerStats, useGetAllBuyers, useReactivateBuyer, useSuspendBuyer, useToggleBuyerVerification } from '../../hooks/useBuyer';
+import PageLoader from '../PageLoader';
 
 const filterConfig = [
   {
@@ -230,7 +231,14 @@ function Buyer({ setCurrentPage, onViewBuyer }) {
     }
   ];
 
-  if (isLoading) return <p className="p-10 text-center">Loading buyer list....</p>;
+  if (isLoading) {
+  return (
+    <PageLoader
+      title="Loading buyers data..."
+      subtitle="Fetching buyer profiles and bidding activity"
+    />
+  );
+}
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load buyer list</p>;
 
   return (

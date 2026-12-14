@@ -58,8 +58,8 @@ const storyEvents = [
 const team = [
     { name: "Omar Al Mansoori", role: "CEO & Co-Founder", bio: "Over 15 years of experience in automotive and digital marketplaces.", img: 'https://img.magnific.com/free-photo/cheerful-indian-businessman-smiling-closeup-portrait-jobs-career-campaign_53876-129417.jpg?semt=ais_hybrid&w=740&q=80' },
     { name: "Sara Al Zaabi", role: "COO", bio: "Operations leader with expertise in scaling platforms and customer experience.", img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTivbsbyo8aPjn7FjlLmMFb8otwI7Zg4s1jgA&s' },
-    { name: "Michael Johnson", role: "CTO", bio: "Tech enthusiast focused on building secure and scalable digital solutions.", img: 'https://img.magnific.com/free-photo/cheerful-indian-businessman-smiling-closeup-portrait-jobs-career-campaign_53876-129417.jpg?semt=ais_hybrid&w=740&q=80' },
-    { name: "Khaled Hassan", role: "Head of Sales", bio: "Automotive industry expert passionate about building strong partnerships.", img: 'https://img.magnific.com/free-photo/cheerful-indian-businessman-smiling-closeup-portrait-jobs-career-campaign_53876-129417.jpg?semt=ais_hybrid&w=740&q=80' },
+    { name: "Michael Johnson", role: "CTO", bio: "Tech enthusiast focused on building secure and scalable digital solutions.", img: 'https://img.magnific.com/free-photo/high-angle-buisness-man_23-2148479585.jpg?semt=ais_hybrid&w=740&q=80' },
+    { name: "Khaled Hassan", role: "Head of Sales", bio: "Automotive industry expert passionate about building strong partnerships.", img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrbvpOcHz2WcXB1Z5qymvY6CRfl3FHDVAxaany1DpU9zt2nJYNjW4ODu9D&s=10' },
 ];
 
 const securityFeatures = [

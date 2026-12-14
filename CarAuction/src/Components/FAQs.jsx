@@ -12,6 +12,7 @@ import { FaMinus } from "react-icons/fa6";
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { useGetPublicFaqs } from '../hook/useFaq';
+import HelpChatBot from './HelpChatBot';
 
 const supportItems = [
     {
@@ -622,6 +623,8 @@ function FAQs() {
                     </motion.div>
                 </div>
             </section>
+
+            <HelpChatBot />
         </section>
     );
 }

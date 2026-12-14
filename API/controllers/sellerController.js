@@ -4,8 +4,10 @@ import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import sendEmail from '../utils/sendEmail.js';
 import Seller from '../models/sellerModelSchema.js';
+import Admin from '../models/adminModelSchema.js';
 import OTP from '../models/otpModelSchema.js';
 
+import { createNotification } from '../services/notificationService.js';
 import { deleteCloudinaryFiles, deleteOldFileFromCloudinary } from '../utils/cloudinaryUtils.js';
 import { getSellerForStep } from '../utils/sellerRegistrationHelper.js';
 import { getNextSellerId } from '../utils/counterHelper.js';
@@ -482,16 +484,34 @@ export const registerStep7 = async (req, res) => {
             });
         }
 
+        const wasComplete = seller.isComplete;
         seller.isComplete = true;
+
         seller.status = 'pending';
         seller.submittedAt = new Date();
         seller.registrationStep = 7;
 
-        // No manual field-by-field validation here on purpose — isComplete:true
-        // flips every `required: function(){ return this.isComplete }` field to
-        // required, so .save() lets Mongoose's own validation catch anything
-        // missing and return a proper ValidationError below.
         await seller.save();
+
+        if (!wasComplete) {
+            try {
+                const staff = await Admin.find({ role: { $in: ['admin', 'auctionManager'] } })
+                    .select('_id')
+                    .lean();
+
+                await Promise.allSettled(
+                    staff.map((s) => createNotification({
+                        recipientId: s._id,
+                        recipientType: 'Admin',
+                        type: 'seller_added',
+                        title: 'New seller registered',
+                        message: `${seller.fullName} (${seller.sellerId}) submitted a registration for review.`,
+                    }))
+                );
+            } catch (notifyErr) {
+                console.error('Seller registration notification failed:', notifyErr.message);
+            }
+        }
 
         res.status(200).json({
             success: true,
@@ -710,20 +730,20 @@ export const sellerResetpassword = async (req, res) => {
 
         const invalidLink = () => res.status(400).json({ success: false, message: "Link expired or invalid" });
 
-if (typeof password !== 'string' || password.length < 8) {
-    return res.status(400).json({ success: false, message: "Password must be at least 8 characters" });
-}
-if (!mongoose.isValidObjectId(seller_id)) return invalidLink();
+        if (typeof password !== 'string' || password.length < 8) {
+            return res.status(400).json({ success: false, message: "Password must be at least 8 characters" });
+        }
+        if (!mongoose.isValidObjectId(seller_id)) return invalidLink();
 
-const seller = await Seller.findById(seller_id).select('+password');
-if (!seller) return invalidLink();
+        const seller = await Seller.findById(seller_id).select('+password');
+        if (!seller) return invalidLink();
 
-try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY + seller.password);
-    if (decoded.purpose !== 'reset' || decoded.id !== String(seller._id)) return invalidLink();
-} catch {
-    return invalidLink();
-}
+        try {
+            const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY + seller.password);
+            if (decoded.purpose !== 'reset' || decoded.id !== String(seller._id)) return invalidLink();
+        } catch {
+            return invalidLink();
+        }
 
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
@@ -854,7 +874,6 @@ export const reuploadSellerDocs = async (req, res) => {
         seller[document].rejectionReason = undefined;
         // reviewedAt intentionally left untouched — same convention as buyer flow
 
-        // recompute overall seller.status (reuse same aggregation rule)
         const mandatoryDocs = ['tradeLicense', 'emiratesId', 'bankStatement'];
         const allDocs = [...mandatoryDocs, 'vatCertificate'];
 
@@ -866,7 +885,22 @@ export const reuploadSellerDocs = async (req, res) => {
 
         await seller.save();
 
-        // delete old file only AFTER successful save
+        try {
+            const staff = await Admin.find({ role: { $in: ['admin', 'auctionManager'] } }).select('_id').lean();
+
+            await Promise.allSettled(
+                staff.map((s) => createNotification({
+                    recipientId: s._id,
+                    recipientType: 'Admin',
+                    type: 'seller_documents_resubmitted',
+                    title: 'Seller re-uploaded a document',
+                    message: `${seller.fullName} (${seller.sellerId}) re-submitted ${document} for review.`,
+                }))
+            );
+        } catch (notifyErr) {
+            console.error('Seller reupload notification failed:', notifyErr.message);
+        }
+
         if (oldUrl) {
             await deleteOldFileFromCloudinary(oldUrl);
         }

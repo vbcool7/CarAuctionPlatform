@@ -89,7 +89,7 @@ function Navbar() {
         { to: '/how-it-work', name: 'How It Works' },
         { to: '/sell-your-car', name: 'Sell your car' },
         { to: '/about-us', name: 'About Us' },
-        { to: '/faq', name: 'FAQ' },
+        { to: '/faq', name: 'FAQs' },
         { to: '/contact', name: 'Contact' },
     ];
 
@@ -274,7 +274,7 @@ function Navbar() {
                         transition={{ type: 'spring', stiffness: 420, damping: 22 }}
                     >
                         <NavLink to="/faq" className={navLinkClass}>
-                            FAQ
+                            FAQs
                         </NavLink>
                     </motion.div>
 

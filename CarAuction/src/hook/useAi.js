@@ -46,4 +46,24 @@ export const useVehicleChat = () => {
 export const useSmartSearch = () =>
     useMutation({
         mutationFn: async (q) => (await API.post('/ai/search-filters', { q })).data,
+});
+
+// guest help chat bot
+export const useHelpChat = () => {
+    return useMutation({
+        mutationFn: async ({ message, history }) => {
+            const res = await API.post('/ai/help-chat', { message, history }, { timeout: 20000 });
+            return res.data;
+        },
     });
+};
+
+// compare vehicles
+export const useCompareSummary = () => {
+    return useMutation({
+        mutationFn: async ({ ids }) => {
+            const res = await API.post('/ai/compare', { ids }, { timeout: 20000 });
+            return res.data;
+        },
+    });
+};

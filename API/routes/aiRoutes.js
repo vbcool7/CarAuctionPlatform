@@ -5,7 +5,7 @@ import requirePermission from '../middlewares/requirePermission.js';
 import {rateLimit, ipKeyGenerator} from 'express-rate-limit';
 import { 
     generateVehicleDescription, generateDisputeSummary, reviewVehicleWithAI, getAiUsageStats, suggestDisputeCategory, vehicleChat,
-    draftTicketReply, searchFilters
+    draftTicketReply, searchFilters, helpChat, compareVehicles
 } from '../controllers/aiController.js';
 
 const router = express.Router();
@@ -52,6 +52,8 @@ const searchLimiter = rateLimit({
 // ============================================= PUBLIC 
 router.post('/vehicle-chat/:id', chatLimiter, vehicleChat);
 router.post('/search-filters', searchLimiter, searchFilters);
+router.post('/help-chat', chatLimiter, helpChat);
+router.post('/compare', searchLimiter, compareVehicles);
 
 // ============================================= BUYER + SELLER 
 router.post('/dispute-category', authMiddleware(['buyer', 'seller']), aiLimiter, suggestDisputeCategory);

@@ -6,6 +6,8 @@ import HowItWork from '../Components/HowItWork';
 import HomeLiveAuctions from '../Components/HomeLiveAuctions';
 import HomeRecentlySold from '../Components/HomeRecentlySold';
 import HomeReviews from '../Components/HomeReviews';
+import HelpChatBot from '../Components/HelpChatBot';
+import ScrollToTopButton from '../Components/ScrollToTopButton';
 
 function HomePage() {
     return (
@@ -19,6 +21,9 @@ function HomePage() {
             <HomeLiveAuctions />
             <HomeRecentlySold />
             <HomeReviews />
+
+            <HelpChatBot />
+            <ScrollToTopButton className="left-4 right-auto sm:left-6 sm:right-auto" />
         </>
     )
 }

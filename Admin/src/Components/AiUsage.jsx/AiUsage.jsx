@@ -26,7 +26,9 @@ const FEATURE_LABELS = {
     'dispute-category': 'Dispute Category Suggest',
     'vehicle-qa': 'Old Chatbot (removed)',
     'ticket-reply': 'Ticket Reply Draft',
-    'search-filters': 'Smart Filters (Public)'
+    'search-filters': 'Smart Search (Public)',
+    'help-chat': 'FAQ Help Bot',
+    'compare': 'Vehicle Compare'
 };
 
 const humanize = (s) => String(s || '').replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());

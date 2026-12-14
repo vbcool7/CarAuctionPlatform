@@ -5,9 +5,11 @@ import jwt, { decode } from 'jsonwebtoken';
 import Buyer from '../models/buyerModelSchema.js';
 import Bid from '../models/bidModelSchema.js';
 import Watchlist from '../models/watchlistModelSchema.js';
+import Admin from '../models/adminModelSchema.js';
 import OTP from '../models/otpModelSchema.js';
-import sendEmail from '../utils/sendEmail.js';
 
+import sendEmail from '../utils/sendEmail.js';
+import { createNotification } from '../services/notificationService.js';
 import { deleteCloudinaryFiles, deleteOldFileFromCloudinary } from '../utils/cloudinaryUtils.js';
 import { getNextBuyerId } from '../utils/counterHelper.js';
 
@@ -47,7 +49,6 @@ export const buyerRegistration = async (req, res) => {
             });
         }
 
-        // conditional: dealer/business only
         if (['dealer', 'business'].includes(buyerType)) {
             if (!companyName || !registrationNumber) {
                 if (req.files) await deleteCloudinaryFiles(req.files);
@@ -58,7 +59,6 @@ export const buyerRegistration = async (req, res) => {
             }
         }
 
-        // conditional: identity doc uploads
         if (!frontImageUrl || !selfieImageUrl) {
             if (req.files) await deleteCloudinaryFiles(req.files);
             return res.status(400).json({
@@ -145,6 +145,18 @@ export const buyerRegistration = async (req, res) => {
         });
 
         await OTP.deleteOne({ _id: otpRecord._id });
+
+        const staff = await Admin.find({ role: { $in: ['admin', 'auctionManager'] } }).select('_id').lean();
+
+        await Promise.allSettled(
+            staff.map((s) => createNotification({
+                recipientId: s._id,
+                recipientType: 'Admin',
+                type: 'buyer_added',   // seller me 'seller_added'
+                title: 'New buyer registered',
+                message: `${firstName} ${lastName} (${buyer.buyerId}) submitted a registration for review.`,
+            }))
+        );
 
         const buyerResponse = buyer.toObject();
         delete buyerResponse.password;
@@ -539,11 +551,25 @@ export const reuploadBuyerDocs = async (req, res) => {
 
         buyer[fieldKey].status = 'pending';
         buyer[fieldKey].rejectionReason = undefined;
-        // reviewedAt intentionally left untouched — confirmed earlier
 
         await buyer.save();
 
-        // delete old files only AFTER successful save, so a failed save never loses the old doc
+        try {
+    const staff = await Admin.find({ role: { $in: ['admin', 'auctionManager'] } }).select('_id').lean();
+
+    await Promise.allSettled(
+        staff.map((s) => createNotification({
+            recipientId: s._id,
+            recipientType: 'Admin',
+            type: 'buyer_documents_resubmitted',
+            title: 'Buyer re-uploaded documents',
+            message: `${buyer.firstName} ${buyer.lastName} (${buyer.buyerId}) re-submitted ${group} documents for review.`,
+        }))
+    );
+} catch (notifyErr) {
+    console.error('Buyer reupload notification failed:', notifyErr.message);
+}
+
         for (const url of oldUrls) {
             await deleteOldFileFromCloudinary(url);
         }

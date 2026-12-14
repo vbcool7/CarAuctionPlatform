@@ -37,6 +37,7 @@ import Blogs from './Components/Blogs';
 import BlogDetail from './Components/BlogDetail';
 import PageDetail from './Components/PageDetail';
 import VehicleChat from './Components/SharedComponents/VehicleChatBot';
+import CompareVehicles from './Components/CompareVehicles';
 
 const WithChat = ({ children }) => {
   const { id } = useParams();
@@ -103,6 +104,8 @@ function App() {
           <Route path='/reupload-seller-docs/:seller_id/:token/:document' element={<ReUploadSellerDocs />} />
 
           <Route path='/payment-result' element={<PaymentResult />}/>
+
+          <Route path='/compare' element={<CompareVehicles />}/>
 
         </Route>
 

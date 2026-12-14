@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import { useGetAllSellers, useSellerStats, useToggleSellerVerification, useReactivateSeller, useSuspendSeller } from '../../hooks/useSeller';
 import Pagination from '../SharedComponents/Pagination';
+import PageLoader from '../PageLoader';
 
 
 const filterConfig = [
@@ -256,7 +257,14 @@ function Seller({ onViewSeller, setCurrentPage }) {
     }
   ];
 
-  if (isLoading) return <p className="p-10 text-center">Loading seller list....</p>;
+  if (isLoading) {
+  return (
+    <PageLoader
+      title="Loading sellers data..."
+      subtitle="Fetching seller listings and auction activity"
+    />
+  );
+}
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load seller list</p>;
 
   return (
