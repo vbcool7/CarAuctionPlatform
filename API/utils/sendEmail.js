@@ -11,6 +11,7 @@ const sendEmail = async (to, subject, html) => {
         const { data, error } = await resend.emails.send({
             from: 'BidDrive Support <onboarding@resend.dev>',
             to: [process.env.EMAIL_USER],
+            // to: [to],
             subject: subject,
             html: html,
         });

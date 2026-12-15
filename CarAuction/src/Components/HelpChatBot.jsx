@@ -174,8 +174,7 @@ function HelpChatBot() {
                             {messages.map((m, i) => (
                                 <div
                                     key={i}
-                                    className={`flex items-start gap-2 ${m.role === 'user' ? 'justify-end' : 'justify-start'
-                                        }`}
+                                    className={`flex items-start gap-2 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                                 >
                                     {m.role !== 'user' && (
                                         <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B1E3D] text-amber-400">
@@ -184,7 +183,8 @@ function HelpChatBot() {
                                     )}
 
                                     <div
-                                        className={`max-w-[84%] whitespace-pre-line break-words rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed shadow-xs ${m.role === 'user'
+                                        className={`max-w-[84%] whitespace-pre-line wrap-break-word rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed shadow-xs 
+                                            ${m.role === 'user'
                                                 ? 'rounded-tr-sm bg-linear-to-r from-[#D97706] to-amber-600 font-medium text-white'
                                                 : m.error
                                                     ? 'rounded-tl-sm border border-red-200 bg-red-50 text-red-600'

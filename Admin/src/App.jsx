@@ -72,6 +72,7 @@ import SiteSetting from './Components/CmsManagement/SiteSetting/SiteSetting';
 import PageList from './Components/CmsManagement/Page/PageList';
 import InquiryManagement from './Components/Inquiries/InquiryManagement';
 import AiUsage from './Components/AiUsage.jsx/AiUsage';
+import Subscribers from './Components/Subscribers/Subscribers';
 
 const MANAGER_LANDING = [
   ['manageUsers', 'buyers'],
@@ -456,6 +457,9 @@ function App() {
 
                 {/* review */}
                 {currentPage === 'review' && <Review setCurrentPage={setCurrentPage} />}
+
+                {/* subscribers */}
+                {currentPage === 'subscribers' && <Subscribers setCurrentPage={setCurrentPage} />}
 
                 {/* logout */}
                 {isLogoutModalOpen && (

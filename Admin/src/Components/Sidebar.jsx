@@ -10,6 +10,7 @@ import {
     RiMailLine,
     RiLineChartLine
 } from "react-icons/ri";
+import { RiMailCheckLine } from "react-icons/ri";
 
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -158,6 +159,13 @@ const menuItems = [
         adminOnly: true,
         active: false,
     },
+    {
+    id: "subscribers",
+    icon: RiMailCheckLine,
+    label: "Subscribers",
+    adminOnly: true,
+    active: false,
+},
     {
         id: "system-settings",
         icon: RiSettings3Line,

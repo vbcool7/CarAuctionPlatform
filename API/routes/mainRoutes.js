@@ -25,6 +25,7 @@ import faqRoutes from './faqRoutes.js';
 import siteSettingRoutes from './siteSettingRoutes.js';
 import pageRoutes from './pageRoutes.js';
 import aiRoutes from './aiRoutes.js';
+import subscribe from './subscriberRoutes.js';
 
 const rootRouter = express.Router();
 
@@ -53,5 +54,6 @@ rootRouter.use('/faq', faqRoutes);
 rootRouter.use('/site-setting', siteSettingRoutes);
 rootRouter.use('/page', pageRoutes);
 rootRouter.use('/ai', aiRoutes);
+rootRouter.use('/subscribe', subscribe);
 
 export default rootRouter;

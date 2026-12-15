@@ -38,6 +38,8 @@ import BlogDetail from './Components/BlogDetail';
 import PageDetail from './Components/PageDetail';
 import VehicleChat from './Components/SharedComponents/VehicleChatBot';
 import CompareVehicles from './Components/CompareVehicles';
+import Unsubscribe from './Components/Unsubscribe';
+import ConfirmSubscription from './Components/ConfirmSubscription';
 
 const WithChat = ({ children }) => {
   const { id } = useParams();
@@ -106,6 +108,9 @@ function App() {
           <Route path='/payment-result' element={<PaymentResult />}/>
 
           <Route path='/compare' element={<CompareVehicles />}/>
+
+          <Route path="/confirm-subscription/:token" element={<ConfirmSubscription />} />
+          <Route path='/unsubscribe/:token' element={<Unsubscribe />}/>
 
         </Route>
 

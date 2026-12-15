@@ -11,6 +11,7 @@ import { FiPhone, FiClock } from "react-icons/fi";
 import { MdOutlineEmail, MdOutlineLocationOn } from "react-icons/md";
 import { FaFacebook, FaInstagram, FaYoutube, FaTwitter } from "react-icons/fa6";
 import FooterColumn from './FooterColumn';
+import SubscribeForm from './SubscribeForm';
 import { motion } from 'framer-motion';
 
 import { useGetPublicSettings } from '../hook/useSiteSetting';
@@ -71,7 +72,7 @@ function Footer() {
     return (
         <section className="w-full overflow-x-clip">
 
-            {/* ---------- 1st section ------------- */}
+            {/* ---------- TOP - email subscriber ------------- */}
             <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-5 sm:py-8 md:py-10 lg:px-6">
                 <motion.div
                     initial={{ opacity: 0, y: 14 }}
@@ -84,6 +85,7 @@ function Footer() {
                     <div className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-[#D97706]/8 blur-2xl transition-opacity duration-300 group-hover:opacity-100" />
 
                     <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+
                         {/* Left Content */}
                         <div className="flex min-w-0 flex-1 flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
                             <motion.div
@@ -111,31 +113,12 @@ function Footer() {
                         </div>
 
                         {/* Right Form */}
-                        <div className="w-full min-w-0 lg:w-auto lg:min-w-96 xl:min-w-105">
-                            <div className="flex flex-col items-stretch gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-1.5 transition-all focus-within:border-[#D97706] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#D97706]/20 sm:flex-row sm:items-center sm:gap-0 sm:p-1">
-                                <input
-                                    type="email"
-                                    placeholder="Enter your email"
-                                    aria-label="Enter your email"
-                                    className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none sm:py-3"
-                                />
-
-                                <motion.button
-                                    type="button"
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.96 }}
-                                    transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-                                    className="shrink-0 cursor-pointer rounded-xl bg-[#D97706] px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white shadow-2xs transition-colors hover:bg-[#b86405] sm:py-3"
-                                >
-                                    Subscribe
-                                </motion.button>
-                            </div>
-                        </div>
+                        <SubscribeForm />
                     </div>
                 </motion.div>
             </div>
 
-            {/* --------- 2nd section ---------- */}
+            {/* --------- BOTTOM - footer ---------- */}
             <div className="w-full bg-[#0B1E3D]">
                 <div className="mx-auto mb-5 grid w-full max-w-6xl grid-cols-1 gap-10 border-b border-gray-700/50 px-4 py-8 sm:grid-cols-2 sm:px-5 lg:grid-cols-4 lg:px-6 xl:grid-cols-6">
 
