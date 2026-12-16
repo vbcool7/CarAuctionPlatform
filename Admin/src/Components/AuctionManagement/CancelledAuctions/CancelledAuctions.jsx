@@ -7,6 +7,7 @@ import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
 import SummaryDonutCard from '../../SharedComponents/SummaryDonutCard';
 import ContactSupport from '../../SharedComponents/ContactSupport';
+import PageLoader from '../../SharedComponents/PageLoader';
 import CancelledAuctionsCategories from './CancelledAuctionsCategories';
 
 import { useGetAllAuctions, useGetCanceledAuctionStats } from '../../../hooks/useAuction';
@@ -290,7 +291,14 @@ function CancelledAuctions({ setCurrentPage, onSelectVehicle }) {
         setFilters((prev) => ({ ...prev, [key]: value }));
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading canceled auctions list....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading canceled auctions..."
+  subtitle="Fetching canceled auction listings and reasons"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load canceled auctions list</p>;
 
     // stats

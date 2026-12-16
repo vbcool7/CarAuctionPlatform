@@ -3,6 +3,7 @@ import { ShoppingBag, CircleDollarSign, BadgeDollarSign, ChartNoAxesColumnIncrea
 import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
 import DateRangePicker from '../../SharedComponents/DateRangePicker';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { useGetAllSales } from '../../../hooks/useSales';
 import { getPaginationRange } from '../../utils/getPaginationRange';
 
@@ -102,7 +103,14 @@ function Sales({ setCurrentPage }) {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
-  if (isLoading) return <p className="p-10 text-center">Loading sales....</p>;
+  if (isLoading) {
+    return(
+      <PageLoader
+  title="Loading sales..."
+  subtitle="Fetching completed vehicle sales and revenue"
+/>
+    )
+  }
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load sales</p>;
 
   // stats 

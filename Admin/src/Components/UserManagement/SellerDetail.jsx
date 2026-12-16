@@ -19,6 +19,7 @@ import NeedHelp from './Shared/NeedHelp';
 import ListingPerformanceSummary from './ListingPerformanceSummary';
 import SummaryDonutCard from '../SharedComponents/SummaryDonutCard';
 import CheckListCard from './CheckListCard';
+import PageLoader from '../SharedComponents/PageLoader';
 import { motion } from 'framer-motion';
 
 import { useGetSellerById } from '../../hooks/useSeller';
@@ -146,7 +147,14 @@ function SellerDetail({ sellerId, setSelectedVehicleId, setSelectedTransactionId
         return counts;
     };
 
-    if (isLoading) return <div>Loading...</div>;
+    if (isLoading) {
+  return (
+    <PageLoader
+      title="Loading seller detail..."
+      subtitle="Fetching seller listings and auction activity"
+    />
+  );
+}
     if (isError || !seller) return <div>Seller not found</div>;
 
     return (

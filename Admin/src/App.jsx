@@ -45,7 +45,6 @@ import CreateBlogPost from './Components/CmsManagement/Blog/CreateBlogPost';
 import CreateCustomPage from './Components/CmsManagement/Page/CreateCustomPage';
 import BlogList from './Components/CmsManagement/Blog/BlogList';
 import SystemSetting from './Components/SystemSetting/SystemSetting';
-import AdvancedFeatures from './Components/AdvancedFeatures/AdvancedFeatures';
 import PayoutsDetail from './Components/PayoutManagement/Payouts/PayoutsDetail';
 import RefundsDetail from './Components/PayoutManagement/Refunds/RefundsDetail';
 import TransactionsDetail from './Components/PayoutManagement/Transactions/TransactionsDetail';
@@ -99,7 +98,6 @@ function App() {
   const isAdmin = admin?.role === 'admin';
 
   const [currentPage, setCurrentPage] = useState('support');
-  const [previousPage, setPreviousPage] = useState(null);
   const [sideBarCollapsed, setSideBarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -122,10 +120,6 @@ function App() {
 
   // bid mnagement
   const [selectedBidId, setSelectedBidId] = useState(null);
-
-  // pay man - create payout
-  const [payoutDraft, setPayoutDraft] = useState({});
-  const [payoutStep, setPayoutStep] = useState(1);
 
   // pay management 
   const [selectedPaymentId, setSelectedPaymentId] = useState(null);
@@ -201,6 +195,25 @@ function App() {
     )
   }
 
+  // navigation to detail page - global search
+  const handleSearchSelect = (r) => {
+    switch (r.page) {
+      case 'vehicle-approvals-detail': setSelectedVehicleAppId(r.id); break;
+      case 'live-auction-detail':
+      case 'upcoming-auction-detail':
+      case 'canceled-auction-detail':
+      case 'completed-auction-detail': setSelectedAuction({ _id: r.id }); break;
+      case 'all-payments-detail': setSelectedPaymentId(r.id); break;
+      case 'payouts-detail': setSelectedPayoutId(r.id); break;
+      case 'all-disputes-detail': setSelectedAllDisputeId(r.id); break;
+      case 'buyer-detail': setSelectedBuyerId(r.id); break;
+      case 'seller-detail': setSelectedSellerId(r.id); break;
+      case 'all-tickets-detail': setSelectedTicketId(r.id); break;
+      default: return;
+    }
+    handlePageChange(r.page);
+  };
+
   // user mang - buyer detail
   const handleViewBuyer = (buyer) => {
     setSelectedBuyerId(buyer._id);
@@ -251,6 +264,7 @@ function App() {
               setCurrentPage={setCurrentPage}
               sidebarCollapsed={sideBarCollapsed}
               onToggleSideBar={handleToggleSidebar}
+              onSelectSearchResult={handleSearchSelect}
             />
 
             <main className='flex overflow-y-auto bg-transparent'>
@@ -443,9 +457,6 @@ function App() {
                 {/* system setting */}
                 {currentPage === 'system-settings' && <SystemSetting setCurrentPage={setCurrentPage} />}
 
-                {/* advance feature */}
-                {currentPage === 'ai-features' && <AdvancedFeatures setCurrentPage={setCurrentPage} />}
-                
                 {/* ai usage */}
                 {currentPage === 'ai-usage' && isAdmin && <AiUsage setCurrentPage={setCurrentPage} />}
 

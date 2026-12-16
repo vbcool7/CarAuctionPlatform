@@ -15,6 +15,7 @@ import {
     Tag,
     RefreshCw,
 } from 'lucide-react';
+import PageLoader from '../SharedComponents/PageLoader';
 import toast from 'react-hot-toast';
 
 import {
@@ -155,7 +156,7 @@ function CallRequestsDetail({ callRequestId, setCurrentPage }) {
         } catch (error) {
             toast.error(
                 error?.response?.data?.message ||
-                    'Failed to update call request status.'
+                'Failed to update call request status.'
             );
         }
     };
@@ -166,6 +167,16 @@ function CallRequestsDetail({ callRequestId, setCurrentPage }) {
         user?.fullName ||
         [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
         '—';
+
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading call request detail..."
+                subtitle="Fetching scheduled callback requests"
+            />
+        )
+    }
+
 
     return (
         <div className="space-y-6 pb-8">
@@ -222,21 +233,6 @@ function CallRequestsDetail({ callRequestId, setCurrentPage }) {
                     Back to Call Requests
                 </button>
             </div>
-
-            {/* Loading */}
-            {isLoading && (
-                <div className="flex min-h-[300px] items-center justify-center rounded-xl border border-slate-200 bg-white">
-                    <div className="flex flex-col items-center gap-3">
-                        <LoaderCircle
-                            size={32}
-                            className="animate-spin text-[#D97706]"
-                        />
-                        <p className="text-sm text-slate-500">
-                            Loading call request details...
-                        </p>
-                    </div>
-                </div>
-            )}
 
             {/* Error */}
             {!isLoading && (isError || !request) && (
@@ -298,10 +294,9 @@ function CallRequestsDetail({ callRequestId, setCurrentPage }) {
 
                             <div className="flex flex-wrap items-center gap-2">
                                 <span
-                                    className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold capitalize ${
-                                        statusStyles[request.status] ||
+                                    className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold capitalize ${statusStyles[request.status] ||
                                         'border-slate-200 bg-slate-50 text-slate-600'
-                                    }`}
+                                        }`}
                                 >
                                     {request.status || 'Unknown'}
                                 </span>

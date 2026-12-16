@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Wallet, CheckSquare, Clock, X, Download, Check, Eye, XCircle, CheckCircle } from "lucide-react";
 import DateRangePicker from '../../SharedComponents/DateRangePicker';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { toast } from 'react-hot-toast';
 
 import SearchBar from '../../SharedComponents/SearchBar';
@@ -115,7 +116,14 @@ function Payouts({ setCurrentPage, setSelectedPayoutId }) {
         setPage(1);
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading payout list....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading payouts..."
+  subtitle="Fetching seller payouts and transfer schedules"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load payout list</p>;
 
     // stats

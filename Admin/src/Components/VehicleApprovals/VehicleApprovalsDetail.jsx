@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import NotesSection from '../SharedComponents/NotesSection';
 import DocumentPreviewModal from "./DocumentPreviewModal";
+import PageLoader from '../SharedComponents/PageLoader';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { makeLabel } from '../utils/makeLabels';
@@ -195,7 +196,14 @@ function VehicleApprovalsDetail({ setCurrentPage, vehicleAppId, onEditVehicle })
         });
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading vehicle details....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading vehicle approval details..."
+                subtitle="Fetching pending vehicles for review"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load vehicle details</p>;
 
     return (

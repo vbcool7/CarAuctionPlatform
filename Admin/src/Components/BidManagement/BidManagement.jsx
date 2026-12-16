@@ -5,6 +5,7 @@ import SearchBar from '../SharedComponents/SearchBar';
 import FilterDropdown from '../SharedComponents/FilterDropdown';
 import SummaryDonutCard from '../SharedComponents/SummaryDonutCard';
 import DateRangePicker from '../SharedComponents/DateRangePicker';
+import PageLoader from '../SharedComponents/PageLoader';
 import { motion } from 'framer-motion'
 
 import { useGetAllBids, useGetBidStats, useGetTopBidders } from '../../hooks/useBid';
@@ -180,7 +181,14 @@ function BidManagement({ setCurrentPage, setSelectedBidId }) {
         }
     ];
 
-    if (isLoading) return <p className="p-10 text-center">Loading bid list....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading bids..."
+  subtitle="Fetching bid history and bidder activity"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load bid list</p>;
 
     return (

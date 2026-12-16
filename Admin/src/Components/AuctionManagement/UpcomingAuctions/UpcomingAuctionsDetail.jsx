@@ -13,6 +13,7 @@ import AuctionsDocumentsTab from '../Shared/AuctionsDocumentsTab';
 import ContactSupport from '../../SharedComponents/ContactSupport';
 import CancelAuctionModal from '../Shared/CancelAuctionModal';
 import RescheduleAuctionModal from '../Shared/RescheduleAuctionModal';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { formatLabel } from '../../utils/formatter';
 
 import { useCancelAuction, useGetAuctionDetail, useRescheduleAuction } from '../../../hooks/useAuction';
@@ -55,7 +56,14 @@ function UpcomingAuctionsDetail({ setCurrentPage, auction, onEditVehicle }) {
 
     const { days, hours, mins, secs } = UseCountDown(vehicle?.auctionStartDateTime);
 
-    if (isLoading) return <p className="p-10 text-center">Loading auction details...</p>;
+    if (isLoading) {
+        return(
+           <PageLoader
+  title="Loading upcoming auction details..."
+  subtitle="Fetching scheduled auctions and start times"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auction details</p>;
 
     if (!vehicle) {

@@ -5,6 +5,7 @@ import FilterDropdown from '../../SharedComponents/FilterDropdown';
 import SearchBar from '../../SharedComponents/SearchBar';
 import SummaryDonutCard from '../../SharedComponents/SummaryDonutCard';
 import DateRangePicker from '../../SharedComponents/DateRangePicker';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useGetAllAuctions, useGetAllAuctionStats } from '../../../hooks/useAuction';
 import { formatLabel } from '../../utils/formatter';
@@ -185,7 +186,14 @@ function AllAuctions({ setCurrentPage, setSelectedAuction }) {
         }
     ];
 
-    if (isLoading) return <p className="p-10 text-center">Loading auctions list....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading auctions..."
+                subtitle="Fetching all vehicle auctions and status details"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auctions list</p>;
 
     return (

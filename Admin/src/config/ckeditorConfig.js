@@ -11,7 +11,7 @@ import '@ckeditor/ckeditor5-image/dist/index.css';
 import '@ckeditor/ckeditor5-widget/dist/index.css';
 import '@ckeditor/ckeditor5-upload/dist/index.css';
 
-import { Image, ImageToolbar, ImageUpload } from '@ckeditor/ckeditor5-image';
+import { Image, ImageToolbar, ImageUpload, ImageTextAlternative } from '@ckeditor/ckeditor5-image';
 import API from '../api/axiosInstance';
 
 import { ClassicEditor } from '@ckeditor/ckeditor5-editor-classic';
@@ -51,9 +51,12 @@ function BlogUploadAdapter(editor) {
 
 export const editorConfig = {
     licenseKey: 'GPL',
-    plugins: [Essentials, Paragraph, Bold, Italic, Strikethrough, List, Link, Image, ImageToolbar, ImageUpload, Heading, Alignment],
+    plugins: [Essentials, Paragraph, Bold, Italic, Strikethrough, List, Link, Image, ImageToolbar, ImageUpload, ImageTextAlternative, Heading, Alignment],
     extraPlugins: [BlogUploadAdapter],
     toolbar: ['heading', '|', 'bold', 'italic', 'strikethrough', '|', 'bulletedList', 'numberedList', '|', 'alignment', '|', 'link', 'uploadImage', '|', 'undo', 'redo'],
+    image: {
+        toolbar: ['imageTextAlternative']
+    },
     heading: {
         options: [
             { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },

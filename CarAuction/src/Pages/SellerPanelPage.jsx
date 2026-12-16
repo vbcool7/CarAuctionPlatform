@@ -72,6 +72,18 @@ function SellerPanelPage() {
     setMobileSidebarOpen(false);
   };
 
+  // header search result -> open detail page
+  const handleSearchSelect = (r) => {
+    switch (r.page) {
+      case 'my-vehicles-detail': setSelectedMyVehicleId(r.id); break;
+      case 'sales-history-detail': setSelectedSalesId(r.id); break;
+      case 'payouts-detail': setSelectedPayoutId(r.id); break;
+      case 'disputes-detail': setSelectedDisputeId(r.id); break;
+      default: return;
+    }
+    handlePageChange(r.page);
+  };
+
   // logout
   const handleLogout = () => {
     logoutSeller(null, {
@@ -114,6 +126,7 @@ function SellerPanelPage() {
             setCurrentPage={setCurrentPage}
             sidebarCollapsed={sideBarCollapsed}
             onToggleSideBar={handleToggleSidebar}
+            onSelectSearchResult={handleSearchSelect}
           />
 
           <main className='flex overflow-y-auto bg-transparent'>

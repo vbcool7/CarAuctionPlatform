@@ -1,19 +1,20 @@
 
 import express from 'express';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { upload } from '../middlewares/imageStorage.js';
 import authMiddleware from '../middlewares/authMiddleware.js';
 import requirePermission from '../middlewares/requirePermission.js';
 import {
     adminSignup, login, adminGet, adminLogout,
-    addNewBuyer, getAllBuyers, toggleBuyerVerification, getBuyerById, buyerDocVerification, suspendBuyer, reactivateBuyer, getBuyerStats, updateBuyer, getBuyerActivityStats, 
+    addNewBuyer, getAllBuyers, toggleBuyerVerification, getBuyerById, buyerDocVerification, suspendBuyer, reactivateBuyer, getBuyerStats, updateBuyer, getBuyerActivityStats,
     addNewSeller, getAllSellers, toggleSellerVerification, getSellerById, sellerDocVerification, suspendSeller, reactivateSeller, getSellerStats, updateSeller,
     getAllVehicles, getVehiclesBySeller, getSellerListingStats, getVehicleById, reviewVehicle, getVehicleApprovalSummary, getDistinctMakes, adminEditVehicle,
     getAllAuctions, getAuctionDetail, getAllAuctionStats, getUpcomingAuctionsCalendar, getLiveAuctionStats, getUpcomingAuctionStats, getCompletedAuctionStats, getCanceledAuctionStats, rescheduleAuction,
     getAllBids, getBidDetail, getBidStats, getTopBidders,
     addManager, getAllManagers, getManagerById, editManagerPermissions, toggleManagerStatus,
-    getAllPayouts, getPayoutById, confirmHandover, markPayoutPaid, rejectPayoutRequest, 
+    getAllPayouts, getPayoutById, confirmHandover, markPayoutPaid, rejectPayoutRequest,
     cancelAndRefundOrder, getAllRefunds, getRefundById,
-    getAllSales, 
+    getAllSales,
     getAllPayments, getPaymentById,
     getAllTransactions, getTransactionById,
     getAllSupportTickets, getSupportTicketById, updateSupportTicketStatus, addSupportTicketReply, getAllSupportCallRequests, getSupportCallRequestById, updateCallRequestStatus,
@@ -21,7 +22,21 @@ import {
     getReportAnalytics,
 } from '../controllers/adminController.js';
 
+import { globalSearch } from '../controllers/adminSearchController.js';
+
 const router = express.Router();
+
+const searchLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 60,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => (req.user?.id ? `user:${req.user.id}` : ipKeyGenerator(req.ip)),
+    handler: (req, res) => res.status(429).json({
+        success: false,
+        message: 'Too many searches, slow down.'
+    }),
+});
 
 const identityDocsUpload = upload.fields([
     { name: 'profileImageUrl', maxCount: 1 },
@@ -164,7 +179,7 @@ router.patch('/mark-payout-paid/:id', authMiddleware(['admin', 'auctionManager']
 router.patch('/reject-payout-request/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('managePayouts'), rejectPayoutRequest);
 
 // ============================ SALES
-   router.get('/get-all-sales', authMiddleware(['admin', 'auctionManager']), requirePermission('managePayments'), getAllSales);
+router.get('/get-all-sales', authMiddleware(['admin', 'auctionManager']), requirePermission('managePayments'), getAllSales);
 
 // ============================ REFUND
 router.post('/cancel-refund/:id', authMiddleware(['admin']), cancelAndRefundOrder);
@@ -188,6 +203,9 @@ router.post('/reply-ticket/:supportId', authMiddleware(['admin', 'auctionManager
 router.get('/get-all-call-requests', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getAllSupportCallRequests);
 router.get('/call-request-detail/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), getSupportCallRequestById);
 router.patch('/update-call-request-status/:id', authMiddleware(['admin', 'auctionManager']), requirePermission('manageLiveChat'), updateCallRequestStatus);
+
+// ============================ GLOBAL SEARCH
+router.get('/global-search', authMiddleware(['admin', 'auctionManager']), searchLimiter, globalSearch);
 
 // ============================ DASHBOARD STATS
 router.get('/admin-dashboard-stats', authMiddleware(['admin']), adminDashboardStats);

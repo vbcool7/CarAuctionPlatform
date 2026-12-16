@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import { useGetAllSellers, useSellerStats, useToggleSellerVerification, useReactivateSeller, useSuspendSeller } from '../../hooks/useSeller';
 import Pagination from '../SharedComponents/Pagination';
-import PageLoader from '../PageLoader';
+import PageLoader from '../SharedComponents/PageLoader';
 
 
 const filterConfig = [

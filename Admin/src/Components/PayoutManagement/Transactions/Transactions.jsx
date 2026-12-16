@@ -9,6 +9,7 @@ import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
 import SummaryDonutCard from '../../SharedComponents/SummaryDonutCard';
 import DateRangePicker from '../../SharedComponents/DateRangePicker';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { formatLabel, formatPrice, toYMD, fmtDate, fmtTime } from '../../utils/formatter';
 
 import { getPaginationRange } from '../../utils/getPaginationRange';
@@ -107,7 +108,14 @@ function Transactions({ setCurrentPage, setSelectedTransactionId }) {
         setFilters((prev) => ({ ...prev, [key]: value }));
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading transactions....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading transactions..."
+  subtitle="Fetching financial logs and settlement history"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load transactions</p>;
 
     // stats

@@ -15,6 +15,7 @@ import AuctionsGallery from '../Shared/AuctionsGallery';
 import ContactSupport from '../../SharedComponents/ContactSupport';
 import AuctionsDetailTimeline from '../Shared/AuctionsDetailTimeline';
 import RescheduleAuctionModal from '../Shared/RescheduleAuctionModal';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useGetAuctionDetail, useRescheduleAuction } from '../../../hooks/useAuction';
 import { formatLabel, formatPrice } from '../../utils/formatter';
@@ -62,7 +63,14 @@ function CompletedAuctionsDetail({ setCurrentPage, auction, onEditVehicle }) {
 
     const vehicle = auctionDetail?.data?.vehicle;
 
-    if (isLoading) return <p className="p-10 text-center">Loading auction details...</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading completed auction details..."
+  subtitle="Fetching closed auctions and final sale records"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auction details</p>;
 
     if (!vehicle) {

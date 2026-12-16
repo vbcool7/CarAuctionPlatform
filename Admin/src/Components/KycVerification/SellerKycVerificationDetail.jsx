@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ChevronRight, Check, X, Info, ZoomIn, X as CloseIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PageLoader from '../SharedComponents/PageLoader';
 import { useGetSellerById, useVerifySellerDoc } from '../../hooks/useSeller';
 
 // Predefined rejection reasons per doc-level reject
@@ -53,11 +54,10 @@ function SellerKycVerificationDetail({ sellerKycId, setCurrentPage }) {
 
   if (isLoading) {
     return (
-      <div className="p-6">
-        <p className="text-sm text-slate-500">
-          Loading seller details...
-        </p>
-      </div>
+      <PageLoader
+  title="Loading seller KYC..."
+  subtitle="Fetching seller verification documents"
+/>
     );
   }
 

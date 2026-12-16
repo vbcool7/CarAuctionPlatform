@@ -15,6 +15,7 @@ import AuctionsBidsTab from '../Shared/AuctionsBidsTab';
 import AuctionsGallery from '../Shared/AuctionsGallery';
 import ContactSupport from '../../SharedComponents/ContactSupport';
 import AuctionsDetailTimeline from '../Shared/AuctionsDetailTimeline';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useGetAuctionDetail, useRescheduleAuction } from '../../../hooks/useAuction';
 import { formatLabel, formatPrice } from '../../utils/formatter';
@@ -44,7 +45,14 @@ function CancelledAuctionsDetail({ setCurrentPage, auction, onEditVehicle }) {
 
     const vehicle = auctionDetail?.data?.vehicle;
 
-    if (isLoading) return <p className="p-10 text-center">Loading auction details...</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading canceled auction details..."
+  subtitle="Fetching canceled auction listings and reasons"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auction details</p>;
 
     if (!vehicle) {

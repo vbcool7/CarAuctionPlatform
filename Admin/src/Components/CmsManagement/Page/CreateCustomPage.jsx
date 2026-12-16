@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
 import RichTextEditor from '../RichTextEditor';
 import { useGetPageById, useCreatePage, useUpdatePage } from '../../../hooks/usePage';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 // content empty or not
 const isContentEmpty = (html = '') =>
@@ -278,7 +279,14 @@ function CreateCustomPage({ setCurrentPage, initialData }) {
     const { data, isLoading, isError } = useGetPageById(pageId);
 
     if (pageId) {
-        if (isLoading) return <p className="p-10 text-center">Loading page....</p>;
+        if (isLoading) {
+            return (
+                <PageLoader
+                    title="Loading CMS page..."
+                    subtitle="Fetching website pages and content status"
+                />
+            )
+        }
         if (isError || !data) return <p className="p-10 text-center text-red-500">Failed to load page</p>;
         return <PageForm setCurrentPage={setCurrentPage} page={data} />;
     }

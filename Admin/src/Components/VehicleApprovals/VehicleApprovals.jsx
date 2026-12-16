@@ -7,6 +7,7 @@ import NotesSection from '../SharedComponents/NotesSection';
 import SearchBar from '../SharedComponents/SearchBar';
 import FilterDropdown from '../SharedComponents/FilterDropdown';
 import DateRangePicker from '../SharedComponents/DateRangePicker.jsx';
+import PageLoader from '../SharedComponents/PageLoader.jsx';
 import { toast } from 'react-hot-toast';
 
 import { useGetAllVehicles, useGetDistinctMakes, useGetVehicleApprovalSummary, useReviewVehicle } from '../../hooks/useVehicle.js';
@@ -186,7 +187,14 @@ function VehicleApprovals({ setCurrentPage, setSelectedVehicleAppId }) {
         );
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading vehicles list....</p>;
+    if (isLoading){ 
+        return (
+            <PageLoader
+  title="Loading vehicle approvals..."
+  subtitle="Fetching pending vehicles for review"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load vehicles list</p>;
 
     return (

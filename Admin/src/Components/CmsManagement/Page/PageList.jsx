@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CheckCircle, Clock, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useGetAllPages, useDeletePage } from '../../../hooks/usePage';
 
@@ -67,7 +68,14 @@ function PageList({ setCurrentPage, setEditingPage }) {
         deletePage(toDelete._id, { onSuccess: () => setToDelete(null) });
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading pages....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading CMS pages..."
+  subtitle="Fetching website pages and content status"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load pages</p>;
 
     const statsData = [

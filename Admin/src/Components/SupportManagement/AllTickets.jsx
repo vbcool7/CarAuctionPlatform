@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Ticket, Clock, CheckCircle, LoaderCircle, Archive } from 'lucide-react';
 import SearchBar from '../SharedComponents/SearchBar';
 import FilterDropdown from '../SharedComponents/FilterDropdown';
+import PageLoader from '../SharedComponents/PageLoader';
 import toast from 'react-hot-toast';
 
 import { getPaginationRange } from '../utils/getPaginationRange';
@@ -167,7 +168,14 @@ function AllTickets({ setSelectedTicketId, setCurrentPage }) {
         );
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading tickets list....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading support tickets..."
+  subtitle="Fetching customer queries and ticket statuses"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load tickets list</p>;
 
     return (

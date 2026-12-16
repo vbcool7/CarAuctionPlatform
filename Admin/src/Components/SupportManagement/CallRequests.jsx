@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import SearchBar from '../SharedComponents/SearchBar';
 import FilterDropdown from '../SharedComponents/FilterDropdown';
 import DateRangePicker from '../SharedComponents/DateRangePicker';
+import PageLoader from '../SharedComponents/PageLoader';
 import { getPaginationRange } from '../utils/getPaginationRange';
 
 import { useGetAllCallRequests, useUpdateCallRequestStatus, } from '../../hooks/useSupport';
@@ -177,9 +178,10 @@ function CallRequests({ setSelectedCallRequestId, setCurrentPage, }) {
 
     if (isLoading) {
         return (
-            <p className="p-10 text-center">
-                Loading call requests...
-            </p>
+            <PageLoader
+  title="Loading call requests..."
+  subtitle="Fetching scheduled callback requests"
+/>
         );
     }
 

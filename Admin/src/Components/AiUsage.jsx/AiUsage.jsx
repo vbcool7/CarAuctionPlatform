@@ -6,9 +6,10 @@ import {
 import {
     ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts';
+import FilterDropdown from '../SharedComponents/FilterDropdown';
+import PageLoader from '../SharedComponents/PageLoader';
 import { motion } from 'framer-motion';
 
-import FilterDropdown from '../SharedComponents/FilterDropdown';
 import { useAiUsage } from '../../hooks/useAi';
 
 const DAY_OPTIONS = [
@@ -30,6 +31,24 @@ const FEATURE_LABELS = {
     'help-chat': 'FAQ Help Bot',
     'compare': 'Vehicle Compare'
 };
+
+const ERROR_LABELS = {
+    AI_BUSY: { label: 'AI provider busy', hint: 'Gemini overloaded (503). Temporary.' },
+    AI_NETWORK: { label: 'Network error', hint: 'Server could not reach Gemini.' },
+    AI_RATE_LIMIT: { label: 'Rate limit', hint: 'Free tier limit reached (429).' },
+    AI_TIMEOUT: { label: 'Timeout', hint: 'AI took longer than 25s.' },
+    AI_BAD_JSON: { label: 'Invalid AI output', hint: 'AI returned broken JSON.' },
+    AI_TRUNCATED: { label: 'Output cut off', hint: 'Response hit the token limit.' },
+    AI_EMPTY: { label: 'Empty response', hint: 'AI returned nothing.' },
+    AI_BLOCKED: { label: 'Blocked by AI', hint: 'Safety filter declined the request.' },
+    AI_AUTH: { label: 'Auth / key problem', hint: 'Check GEMINI_API_KEY.' },
+    AI_NOT_CONFIGURED: { label: 'Not configured', hint: 'API key missing.' },
+    AI_BAD_REQUEST: { label: 'Request rejected', hint: 'Check model name / request.' },
+    AI_UPSTREAM: { label: 'Provider error', hint: 'Unexpected Gemini error.' },
+    UNKNOWN: { label: 'Unknown (old record)', hint: 'Saved without an error code.' },
+};
+
+const fmtWhen = (d) => (d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
 
 const humanize = (s) => String(s || '').replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const nf = (n) => Number(n || 0).toLocaleString('en-US');
@@ -64,10 +83,12 @@ const itemVariants = {
 
 function AiUsage({ setCurrentPage }) {
 
-    const [days, setDays] = useState('7');
+    const [days, setDays] = useState('30');
     const [graphRange, setGraphRange] = useState('7');
     const { data, isLoading, isError, isPlaceholderData } = useAiUsage(Number(days));
+
     const rows = data?.usage;
+    const errorRows = data?.errors || [];
 
     const { totals, features, roles } = useMemo(() => {
         const totals = { ok: 0, cached: 0, error: 0, tokens: 0 };
@@ -117,7 +138,14 @@ function AiUsage({ setCurrentPage }) {
         return list;
     }, [data?.daily, graphRange]);
 
-    if (isLoading) return <p className="p-10 text-center">Loading AI usage....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+  title="Loading AI usage..."
+  subtitle="Fetching token metrics and daily activity"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load AI usage</p>;
 
     const aiCalls = totals.ok + totals.error;
@@ -339,7 +367,7 @@ function AiUsage({ setCurrentPage }) {
                 </motion.div>
 
                 {/* Feature Breakdown & Role Distribution */}
-                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
 
                     {/* By Feature Card */}
                     <motion.div
@@ -581,6 +609,49 @@ function AiUsage({ setCurrentPage }) {
                             </p>
                         )}
                     </motion.div>
+
+                    {/* Error Reasons */}
+                    <motion.div
+                        variants={itemVariants}
+                        className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-xs"
+                    >
+                        <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-4">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-500 ring-1 ring-inset ring-red-200/80">
+                                <AlertTriangle className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0">
+                                <h3 className="text-sm font-bold text-slate-900 truncate">Error Reasons</h3>
+                                <p className="text-[11px] text-slate-500 truncate">Why AI calls failed in this period</p>
+                            </div>
+                        </div>
+
+                        {errorRows.length > 0 ? (
+                            <div className="divide-y divide-slate-100">
+                                {errorRows.map((e) => {
+                                    const meta = ERROR_LABELS[e.code] || { label: humanize(e.code), hint: '' };
+                                    return (
+                                        <div key={`${e.feature}-${e.code}`} className="flex items-center justify-between gap-4 px-5 py-3.5">
+                                            <div className="min-w-0">
+                                                <p className="text-[13px] font-semibold text-slate-800 truncate">
+                                                    {FEATURE_LABELS[e.feature] || humanize(e.feature)}
+                                                    <span className="ml-2 rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-700">
+                                                        {meta.label}
+                                                    </span>
+                                                </p>
+                                                {meta.hint && <p className="text-[11px] text-slate-500 mt-0.5 truncate">{meta.hint}</p>}
+                                            </div>
+                                            <div className="shrink-0 text-right tabular-nums">
+                                                <p className="text-sm font-bold text-slate-900">{nf(e.count)}</p>
+                                                <p className="text-[10px] text-slate-400">Last: {fmtWhen(e.lastAt)}</p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <p className="px-5 py-10 text-center text-sm text-slate-500">No errors in this period.</p>
+                        )}
+                    </motion.div>
                 </div>
 
                 {/* Footer Footnote */}
@@ -590,7 +661,7 @@ function AiUsage({ setCurrentPage }) {
                 >
                     <Info className="h-3.5 w-3.5 shrink-0 text-slate-400 mt-0.5" />
                     <p>
-                        AI Calls = successful + failed requests to the AI provider. Cached results did not call the AI. Error details are in the server log. Records older than 90 days are removed automatically.
+                        AI Calls = successful + failed requests to the AI provider. Cached results did not call the AI. Records older than 90 days are removed automatically.
                     </p>
                 </motion.div>
             </div>

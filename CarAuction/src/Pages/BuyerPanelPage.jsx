@@ -70,6 +70,20 @@ function BuyerPanelPage() {
         setMobileSidebarOpen(false);
     };
 
+    // header search result -> open correct detail page
+    const handleSearchSelect = (r) => {
+        switch (r.page) {
+            case 'browse-auctions-detail':
+                setSelectedVehicleId(r.id);
+                setPreviousPage(currentPage);
+                break;
+            case 'won-auctions-detail': setSelectedVehicleId(r.id); break;
+            case 'disputes-detail': setSelectedDisputeId(r.id); break;
+            default: return;
+        }
+        handlePageChange(r.page);
+    };
+
     const openBidModal = (vehicleId, fromPage) => {
         setBidVehicleId(vehicleId);
         setPreviousPage(fromPage);
@@ -110,6 +124,7 @@ function BuyerPanelPage() {
                         setCurrentPage={setCurrentPage}
                         sidebarCollapsed={sideBarCollapsed}
                         onToggleSideBar={handleToggleSidebar}
+                        onSelectSearchResult={handleSearchSelect}
                     />
 
                     <main className='flex overflow-y-auto bg-transparent'>

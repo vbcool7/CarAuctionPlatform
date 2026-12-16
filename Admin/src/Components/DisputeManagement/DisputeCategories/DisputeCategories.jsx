@@ -5,6 +5,7 @@ import { Plus, Pencil, Tags, CheckCircle, XCircle } from 'lucide-react';
 import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
 import Pagination from '../../SharedComponents/Pagination';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { motion } from 'framer-motion';
 
 import { useGetDisputeCategories, useUpdateDisputeCategory } from '../../../hooks/useDispute';
@@ -67,7 +68,14 @@ function DisputeCategories({ setCurrentPage, setSelectedCategoryId }) {
     });
   };
 
-  if (isLoading) return <p className="p-10 text-center">Loading categories....</p>;
+  if (isLoading) {
+    return(
+      <PageLoader
+  title="Loading dispute categories..."
+  subtitle="Fetching configured dispute types and rules"
+/>
+    )
+  }
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load categories</p>;
 
   const statsData = [

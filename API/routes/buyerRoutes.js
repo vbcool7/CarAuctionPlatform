@@ -8,6 +8,10 @@ import {
     getBuyerDashboardStats, buyerChangePassword, updateBuyerProfile,
 } from '../controllers/buyerController.js';
 
+import { 
+    buyerSearch, userSearchLimiter 
+} from '../controllers/userSearchController.js';
+
 const router = express.Router();
 
 const buyerUploads = upload.fields([
@@ -44,5 +48,6 @@ router.patch('/buyer-update-profile', authMiddleware(['buyer']), profileImageUpl
 router.patch('/buyer-reupload/:buyer_id/:token/:group', buyerUploads, reuploadBuyerDocs);
 
 router.get('/dashboard-stats', authMiddleware(['buyer']), getBuyerDashboardStats);
+router.get('/buyer-search', authMiddleware(['buyer']), userSearchLimiter, buyerSearch);
 
 export default router;

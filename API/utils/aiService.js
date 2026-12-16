@@ -93,12 +93,14 @@ export const generateText = async ({ system, prompt, history = [], apiKey: keyOv
     };
 };
 
+const RETRYABLE = ['AI_BUSY', 'AI_NETWORK'];
+
 const retryIfBusy = async (fn) => {
     try {
         return await fn();
     } catch (err) {
-        if (err.code !== 'AI_BUSY') throw err;
-        await new Promise((r) => setTimeout(r, 1500));
+        if (!RETRYABLE.includes(err.code)) throw err;
+        await new Promise((r) => setTimeout(r, err.code === 'AI_NETWORK' ? 1000 : 1500));
         return fn();
     }
 };

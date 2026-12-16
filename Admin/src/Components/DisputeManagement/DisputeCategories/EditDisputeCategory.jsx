@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 
 import CategoryForm from './CategoryForm';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { useGetDisputeCategory, useUpdateDisputeCategory } from '../../../hooks/useDispute';
 
 function EditDisputeCategory({ categoryId, setCurrentPage }) {
@@ -14,7 +15,14 @@ function EditDisputeCategory({ categoryId, setCurrentPage }) {
 
     const back = () => setCurrentPage('dispute-categories');
 
-    if (isLoading) return <p className="p-10 text-center">Loading category....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading dispute category..."
+  subtitle="Fetching configured dispute types and rules"
+/>
+        )
+    }
 
     if (isError || !category) {
         return (

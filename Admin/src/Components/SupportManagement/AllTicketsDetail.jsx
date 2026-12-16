@@ -6,6 +6,7 @@ import {
     MessageSquareReply, Send, Lock, AlertTriangle, Info, Inbox,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PageLoader from '../SharedComponents/PageLoader';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { formatLabel, formatDateTime } from '../utils/formatter';
@@ -134,12 +135,10 @@ function AllTicketsDetail({ ticketId, setCurrentPage }) {
     // Loading
     if (isLoading) {
         return (
-            <div className="flex flex-col items-center justify-center py-24">
-                <LoaderCircle size={32} className="animate-spin text-[#D97706]" />
-                <p className="mt-3 text-sm text-slate-500">
-                    Loading ticket details...
-                </p>
-            </div>
+            <PageLoader
+  title="Loading support ticket details..."
+  subtitle="Fetching customer queries and ticket statuses"
+/>
         );
     }
 

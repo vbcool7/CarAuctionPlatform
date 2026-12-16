@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ArrowLeft, ImagePlus, Upload, X } from 'lucide-react';
 import RichTextEditor from '../RichTextEditor';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { useGetAllBlogs, useGetBlogById, useCreateBlog, useUpdateBlog } from '../../../hooks/useBlog';
 
 const MAX_COVER = 2 * 1024 * 1024;
@@ -429,7 +430,14 @@ function CreateBlogPost({ setCurrentPage, initialData }) {
     const { data, isLoading, isError } = useGetBlogById(blogId);
 
     if (blogId) {
-        if (isLoading) return <p className="p-10 text-center">Loading blog....</p>;
+        if (isLoading) {
+            return (
+                <PageLoader
+                    title="Loading blog..."
+                    subtitle="Fetching published and draft articles"
+                />
+            )
+        }
         if (isError || !data?.blog) return <p className="p-10 text-center text-red-500">Failed to load blog</p>;
         return <BlogForm setCurrentPage={setCurrentPage} blog={data.blog} />;
     }

@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { ArrowLeft, ChevronRight, Check, X, FileText, Info, ZoomIn, X as CloseIcon } from 'lucide-react';
+import PageLoader from '../SharedComponents/PageLoader';
 import { useGetBuyerById, useVerifyBuyerDoc } from '../../hooks/useBuyer';
 import toast from 'react-hot-toast';
 
@@ -35,11 +36,10 @@ function BuyerKycVerificationDetail({ buyerKycId, setCurrentPage }) {
 
     if (isLoading) {
         return (
-            <div className="p-6">
-                <p className="text-sm text-slate-500">
-                    Loading buyer details...
-                </p>
-            </div>
+           <PageLoader
+  title="Loading buyer KYC..."
+  subtitle="Fetching buyer identity documents for verification"
+/>
         );
     }
 

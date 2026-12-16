@@ -14,7 +14,7 @@ import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { useBuyerStats, useGetAllBuyers, useReactivateBuyer, useSuspendBuyer, useToggleBuyerVerification } from '../../hooks/useBuyer';
-import PageLoader from '../PageLoader';
+import PageLoader from '../SharedComponents/PageLoader';
 
 const filterConfig = [
   {

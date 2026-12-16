@@ -6,6 +6,7 @@ import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
 import SummaryDonutCard from '../../SharedComponents/SummaryDonutCard';
 import DateRangePicker from '../../SharedComponents/DateRangePicker';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { formatLabel, formatPrice, toYMD, fmtDate, fmtTime } from '../../utils/formatter';
 
 import { getPaginationRange } from '../../utils/getPaginationRange';
@@ -102,7 +103,14 @@ function Refunds({ setCurrentPage, setSelectedRefundId }) {
         setFilters((prev) => ({ ...prev, [key]: value }));
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading refunds....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading refunds..."
+  subtitle="Fetching refund requests and processed returns"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load refunds</p>;
 
     const statsData = [

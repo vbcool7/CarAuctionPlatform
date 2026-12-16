@@ -5,6 +5,7 @@ import { Radio, Gavel, Users, DollarSign, Clock3, Eye, MoreVertical, Activity } 
 import AuctionsHeader from '../Shared/AuctionsHeader';
 import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useGetAllAuctions, useGetLiveAuctionStats } from '../../../hooks/useAuction';
 import { getPaginationRange } from '../../utils/getPaginationRange';
@@ -275,7 +276,14 @@ function LiveAuctions({ setCurrentPage, onSelectVehicle }) {
         setFilters((prev) => ({ ...prev, [key]: value }));
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading live auctions list....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading live auctions..."
+  subtitle="Syncing active auctions and real-time bids"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load live auctions list</p>;
 
     const liveAuctionStats = [

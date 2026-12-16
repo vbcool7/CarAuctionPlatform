@@ -7,6 +7,7 @@ import {
 import { LineChart, Line, ResponsiveContainer, AreaChart, Area, YAxis, XAxis, CartesianGrid, Tooltip, } from 'recharts';
 import CustomDropdown from '../SharedComponents/CustomDropDown';
 import SummaryDonutCard from '../SharedComponents/SummaryDonutCard';
+import PageLoader from '../SharedComponents/PageLoader';
 import { motion, animate } from "framer-motion";
 
 import { useGetAllAuctionStats } from '../../hooks/useAuction';
@@ -257,7 +258,12 @@ function Dashboard() {
     const summary = dashboard?.summary;
 
     if (dashboardQuery.isLoading) {
-        return <p className="p-10 text-center">Loading dashboard data....</p>;
+        return (
+            <PageLoader
+                title="Loading dashboard..."
+                subtitle="Fetching auction overview and key metrics"
+            />
+        )
     }
 
     if (dashboardQuery.isError) {

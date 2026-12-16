@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 
 import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 import FaqCategoryModal from './FaqCategoryModal';
 import FaqFormModal from './FaqFormModal';
 

@@ -6,6 +6,7 @@ import {
     Sparkles, RefreshCw
 } from 'lucide-react';
 import DisputeChat from './DisputeChat';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { formatLabel, formatPrice, fmtDate, fmtTime } from '../../utils/formatter';
@@ -149,7 +150,14 @@ function AllDisputesDetail({ disputeId, setCurrentPage, setSelectedPaymentId }) 
         </button>
     );
 
-    if (isLoading) return <p className="p-10 text-center">Loading dispute....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading dispute details..."
+  subtitle="Fetching active and resolved auction disputes"
+/>
+        )
+    }
 
     if (isError || !dispute) {
         return (

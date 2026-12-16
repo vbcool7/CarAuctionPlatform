@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, FileText, Globe, FileEdit, Pencil, Trash2, Car, } from 'lucide-react';
 import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../../utils/formatter';
 import { getPaginationRange } from '../../utils/getPaginationRange';
@@ -73,7 +74,14 @@ function BlogList({ setCurrentPage, setEditingBlog }) {
         });
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading blogs....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading blog posts..."
+  subtitle="Fetching published and draft articles"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load blogs</p>;
 
     const blogStats = [

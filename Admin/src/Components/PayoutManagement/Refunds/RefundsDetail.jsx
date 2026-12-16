@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { ChevronRight, ArrowLeft, CheckCircle, XCircle, Clock, Circle, AlertTriangle, ExternalLink } from 'lucide-react';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { formatLabel, formatPrice, fmtDate, fmtTime } from '../../utils/formatter';
 import { useGetRefundDetail } from '../../../hooks/useRefund';;
@@ -47,7 +48,14 @@ function RefundsDetail({ refundId, setCurrentPage, setSelectedPaymentId }) {
         </button>
     );
 
-    if (isLoading) return <p className="p-10 text-center">Loading refund....</p>;
+    if (isLoading){
+        return(
+            <PageLoader
+  title="Loading refund details..."
+  subtitle="Fetching refund requests and processed returns"
+/>
+        )
+    }
 
     if (isError || !record) {
         return (

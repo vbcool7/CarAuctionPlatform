@@ -1,14 +1,15 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Loader2, LogOut, Mail, Menu, Search, User } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { ChevronDown, Loader2, LogOut, Menu, User } from 'lucide-react';
 import SellerNotificationDropdown from './SellerNotificationDropdown';
+import PanelSearchBar from '../SharedComponents/PanelSearchBar';
+import { toast } from 'react-toastify';
 
 import { useSellerGet, useSellerLogout } from '../../hook/useSeller';
 import useAuthStore from '../../store/useAuthStore';
 
-function SellerNavbar({ onToggleSideBar, setCurrentPage }) {
+function SellerNavbar({ onToggleSideBar, setCurrentPage, onSelectSearchResult }) {
 
     const navigate = useNavigate();
     const dropdownRef = useRef(null);
@@ -59,21 +60,19 @@ function SellerNavbar({ onToggleSideBar, setCurrentPage }) {
                         <Menu size={20} />
                     </button>
 
-                    <div className='flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2.5 flex-1 max-w-50 sm:max-w-md border border-gray-200 focus-within:border-amber-500 transition-colors'>
-                        <input
-                            type='text'
-                            placeholder='Search by make, model, VIN or lot #'
-                            className='w-full text-xs sm:text-sm text-slate-700 placeholder-slate-400 outline-none bg-transparent truncate'
-                        />
-                        <Search className='text-slate-400 shrink-0 w-3.5 h-3.5 md:w-4 md:h-4' />
-                    </div>
+                    {/* search bar */}
+                    <PanelSearchBar
+                        role="seller"
+                        onSelect={onSelectSearchResult}
+                        placeholder="Search listings, sales, payouts, disputes..."
+                    />
                 </div>
 
                 {/* Right — icons + user */}
                 <div className='flex items-center gap-2 sm:gap-4 shrink-0'>
 
                     {/* Notifications */}
-                    <SellerNotificationDropdown setCurrentPage={setCurrentPage}/>
+                    <SellerNotificationDropdown setCurrentPage={setCurrentPage} />
 
                     {/* User */}
                     <div className='relative' ref={dropdownRef}>

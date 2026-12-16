@@ -537,7 +537,7 @@ export const getAiUsageStats = async (req, res) => {
         const days = Math.min(Math.max(parseInt(req.query.days) || 7, 1), 90);
         const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-        const [rows, dailyRows] = await Promise.all([
+        const [rows, dailyRows, errorRows] = await Promise.all([
             AiUsage.aggregate([
                 { $match: { createdAt: { $gte: since } } },
                 {
@@ -558,7 +558,7 @@ export const getAiUsageStats = async (req, res) => {
                                 $dateToString: {
                                     format: '%Y-%m-%d',
                                     date: '$createdAt',
-                                    timezone: 'Asia/Dubai', // ya apni app/server timezone
+                                    timezone: 'Asia/Dubai',
                                 },
                             },
                             status: '$status',
@@ -568,6 +568,17 @@ export const getAiUsageStats = async (req, res) => {
                     },
                 },
                 { $sort: { '_id.day': 1 } },
+            ]),
+            AiUsage.aggregate([
+                { $match: { createdAt: { $gte: since }, status: 'error' } },
+                {
+                    $group: {
+                        _id: { feature: '$feature', code: { $ifNull: ['$code', 'UNKNOWN'] } },
+                        count: { $sum: 1 },
+                        lastAt: { $max: '$createdAt' },
+                    },
+                },
+                { $sort: { count: -1 } },
             ]),
         ]);
 
@@ -600,8 +611,15 @@ export const getAiUsageStats = async (req, res) => {
             days,
             usage: rows.map((r) => ({ ...r._id, calls: r.calls, tokens: r.tokens })),
             daily: Array.from(dailyMap.values()),
+            errors: errorRows.map((r) => ({
+                feature: r._id.feature,
+                code: r._id.code,
+                count: r.count,
+                lastAt: r.lastAt,
+            })),
         });
     } catch (err) {
+        console.error('[ai] network error:', err.cause?.code || err.cause?.message || err.message);
         return aiFail(res, err, 'usage-stats');
     }
 };

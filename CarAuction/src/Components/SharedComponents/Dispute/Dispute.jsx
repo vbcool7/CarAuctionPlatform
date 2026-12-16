@@ -100,7 +100,8 @@ function Dispute({ setCurrentPage, setSelectedDisputeId, detailPage = 'disputes-
                             key={t.key}
                             type="button"
                             onClick={() => setView(t.key)}
-                            className={`px-5 py-2 rounded-md text-xs font-medium transition-all whitespace-nowrap ${view === t.key
+                            className={`px-5 py-2 rounded-md text-xs font-medium transition-all whitespace-nowrap 
+                                ${view === t.key
                                 ? 'bg-[#D97706] text-white shadow-sm'
                                 : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/60'
                                 }`}

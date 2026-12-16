@@ -10,7 +10,7 @@ import { getPaginationRange } from '../utils/getPaginationRange';
 import {
     useGetAllReviews, useHideReview, useUnhideReview, useFeatureReview, useUnfeatureReview,
 } from '../../hooks/useReview';
-import PageLoader from '../PageLoader';
+import PageLoader from '../SharedComponents/PageLoader';
 
 const TABS = [
     { id: 'all', label: 'All Reviews', status: '' },

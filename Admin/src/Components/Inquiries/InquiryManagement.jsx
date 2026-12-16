@@ -3,6 +3,7 @@ import { Car, Inbox, Mail, MessageSquare, Phone, X } from 'lucide-react';
 
 import SearchBar from '../SharedComponents/SearchBar';
 import FilterDropdown from '../SharedComponents/FilterDropdown';
+import PageLoader from '../SharedComponents/PageLoader';
 
 import { useGetAllContacts, useUpdateContact } from '../../hooks/useContact';
 
@@ -186,6 +187,14 @@ function InquiryManagement({ setCurrentPage }) {
     if (totalPages > 0 && page > totalPages) setPage(totalPages);
   }, [totalPages, page]);
 
+  if (isLoading) {
+    return (
+      <PageLoader
+        title="Loading inquiries..."
+        subtitle="Fetching incoming contact and vehicle inquiries"
+      />
+    )
+  }
   return (
     <div className="pb-6">
 
@@ -205,7 +214,7 @@ function InquiryManagement({ setCurrentPage }) {
           </div>
         </div>
       </div>
-      
+
       {/* stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total" value={stats.total ?? 0} />
@@ -300,9 +309,6 @@ function InquiryManagement({ setCurrentPage }) {
             </tr>
           </thead>
           <tbody>
-            {isLoading && (
-              <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-400">Loading...</td></tr>
-            )}
 
             {isError && !isLoading && (
               <tr><td colSpan={8} className="px-4 py-10 text-center text-red-500">Failed to load inquiries.</td></tr>

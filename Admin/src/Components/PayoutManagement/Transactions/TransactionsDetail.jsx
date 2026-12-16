@@ -1,6 +1,7 @@
+
 import React from 'react';
 import { ArrowLeft, AlertTriangle, CheckCircle, ChevronRight, Circle, Clock, CreditCard, ExternalLink, Landmark, XCircle } from 'lucide-react';
-
+import PageLoader from '../../SharedComponents/PageLoader';
 import { formatLabel, formatPrice, fmtDate, fmtTime } from '../../utils/formatter';
 import { useGetTransactionDetail } from '../../../hooks/useTransaction';
 
@@ -45,7 +46,14 @@ function TransactionsDetail({ transactionId, setCurrentPage, setSelectedPaymentI
         </button>
     );
 
-    if (isLoading) return <p className="p-10 text-center">Loading transaction....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading transaction details..."
+                subtitle="Fetching financial logs and settlement history"
+            />
+        )
+    }
 
     if (isError || !txn) {
         return (

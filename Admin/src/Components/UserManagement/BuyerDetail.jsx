@@ -7,6 +7,7 @@ import {
 import InputField from './Shared/InputField';
 import FormPageHeader from './Shared/FormPageHeader';
 import AccountStatusCard from './Shared/AccountStatusCard';
+import PageLoader from '../SharedComponents/PageLoader';
 import { motion } from 'framer-motion';
 
 import { useGetBuyerById, useGetBuyerActivityStats } from '../../hooks/useBuyer';
@@ -142,7 +143,14 @@ function BuyerDetail({ buyerId, setCurrentPage }) {
         { label: "Pincode", name: "pincode", value: data?.pincode }
     ];
 
-    if (isLoading) return <div>Loading...</div>;
+    if (isLoading) {
+  return (
+    <PageLoader
+      title="Loading buyer detail..."
+      subtitle="Fetching buyer profiles and bidding activity"
+    />
+  );
+}
     if (isError || !buyer) return <div>Buyer not found</div>;
 
     return (

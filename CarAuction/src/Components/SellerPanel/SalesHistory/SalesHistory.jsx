@@ -49,6 +49,7 @@ function SalesHistory({ setCurrentPage, setSelectedSalesId }) {
 
     const sales = data?.sales || [];
     const pagination = data?.pagination || { page: 1, totalPages: 1, total: 0 };
+    const totalPages = pagination.totalPages;
     const sm = summaryData?.summary || {};
 
     const monthLabel = new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Asia/Dubai' });
@@ -144,7 +145,7 @@ function SalesHistory({ setCurrentPage, setSelectedSalesId }) {
                 <table className="w-full text-left table-fixed">
                     <thead className="bg-white border-b border-slate-200 text-[#0B1E3D] uppercase text-[11px] font-extrabold tracking-wider">
                         <tr>
-                            <th className="px-6 py-4.5 w-65">Vehicle</th>
+                            <th className="px-6 py-4.5 w-75">Vehicle</th>
                             <th className="px-6 py-4.5 w-40">Buyer</th>
                             <th className="px-6 py-4.5 w-35">Sale Date</th>
                             <th className="px-6 py-4.5 w-35">Sale Price</th>
@@ -181,7 +182,7 @@ function SalesHistory({ setCurrentPage, setSelectedSalesId }) {
                                         <td className="py-4 px-4">
                                             <div className="flex items-center gap-3">
                                                 {image ? (
-                                                    <img src={image} alt={title} className="w-14 h-10 object-cover rounded-xl border border-slate-200/80 shrink-0 shadow-2xs" />
+                                                    <img src={image} alt={title} className="w-20 h-14 object-cover rounded-xl border border-slate-200/80 shrink-0 shadow-2xs" />
                                                 ) : (
                                                     <div className="w-14 h-10 rounded-xl border border-slate-200/80 bg-slate-100 shrink-0 flex items-center justify-center text-[10px] font-semibold text-slate-400">
                                                         No Img
@@ -190,6 +191,7 @@ function SalesHistory({ setCurrentPage, setSelectedSalesId }) {
                                                 <div className="flex flex-col">
                                                     <span className="text-sm font-bold text-[#0B1E3D] tracking-tight line-clamp-1">{title}</span>
                                                     <span className="text-[11px] text-slate-400 font-medium">Stock ID: {sale.listingId || '—'}</span>
+                                                    <span className="text-[11px] text-slate-400 font-medium">Order ID: {sale.orderId || '—'}</span>
                                                 </div>
                                             </div>
                                         </td>

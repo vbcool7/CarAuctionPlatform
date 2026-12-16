@@ -6,6 +6,7 @@ import AuctionsHeader from '../Shared/AuctionsHeader';
 import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
 import ContactSupport from '../../SharedComponents/ContactSupport';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { getPaginationRange } from '../../utils/getPaginationRange';
 import { useGetAllAuctions, useGetCompletedAuctionStats } from '../../../hooks/useAuction';
@@ -374,7 +375,14 @@ function CompletedAuctions({ onSelectVehicle, setCurrentPage }) {
         setFilters((prev) => ({ ...prev, [key]: value }));
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading completed auctions list....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading completed auctions..."
+  subtitle="Fetching closed auctions and final sale records"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load completed auctions list</p>;
 
     // stats

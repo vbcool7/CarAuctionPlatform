@@ -5,6 +5,7 @@ import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
 import SummaryDonutCard from '../../SharedComponents/SummaryDonutCard';
 import DateRangePicker from '../../SharedComponents/DateRangePicker';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { formatLabel, formatPrice, toYMD, fmtDate, fmtTime } from '../../utils/formatter';
 
 import { getPaginationRange } from '../../utils/getPaginationRange';
@@ -102,7 +103,14 @@ function AllPayments({ setCurrentPage, setSelectedPaymentId }) {
         setFilters((prev) => ({ ...prev, [key]: value }));
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading payments....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading payments..."
+  subtitle="Fetching payment records and statuses"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load payments</p>;
 
     // stats

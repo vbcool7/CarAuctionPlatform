@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Mail, ShieldCheck, User, CalendarDays, Loader2 } from 'lucide-react';
 import FormPageHeader from './Shared/FormPageHeader';
+import PageLoader from '../SharedComponents/PageLoader';
 
 import { useEditManagerPermissions, useGetManagerById, useGetAllManagers } from '../../hooks/useManager';
 import toast from 'react-hot-toast';
@@ -79,7 +80,14 @@ function ManagerDetail({ setCurrentPage, managerId }) {
         );
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading manager detail....</p>;
+    if (isLoading) {
+    return (
+      <PageLoader
+        title="Loading manager details..."
+        subtitle="Fetching manager accounts and permissions"
+      />
+    );
+  }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load manager detail</p>;
 
     return (

@@ -6,6 +6,7 @@ import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
 import DateRangePicker from '../../SharedComponents/DateRangePicker';
 import Pagination from '../../SharedComponents/Pagination';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { motion } from 'framer-motion';
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -108,7 +109,14 @@ function AllDisputes({ setCurrentPage, setSelectedAllDisputeId }) {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
-  if (isLoading) return <p className="p-10 text-center">Loading disputes....</p>;
+  if (isLoading) {
+    return(
+      <PageLoader
+  title="Loading disputes..."
+  subtitle="Fetching active and resolved auction disputes"
+/>
+    )
+  }
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load disputes</p>;
 
   const filterConfig = [

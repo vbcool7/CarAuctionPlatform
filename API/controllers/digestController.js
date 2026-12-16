@@ -5,10 +5,13 @@ import Subscriber from '../models/subscriberModelSchema.js';
 import DigestLog from '../models/digestLogModelSchema.js';
 import sendEmail from '../utils/sendEmail.js';
 
-const SUBJECT = 'This week on BidDrive: new auctions and articles';
-const MAX_RECIPIENTS = 80;        // Resend free: 100/day, baaki password reset wagairah ke liye
-const SEND_GAP_MS = 600;          // Resend rate limit
-const BLOG_PATH = '/blog';        // public site par detail route: /blog/:slug
+const SUBJECT = 'This week on BidDrive';
+const ENDING_SOON_HOURS = 48;
+const MAX_ENDING_SOON = 4;
+
+const MAX_RECIPIENTS = 80;
+const SEND_GAP_MS = 600;
+const BLOG_PATH = '/blog';
 const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const siteUrl = () => (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
@@ -29,10 +32,12 @@ const collectContent = async () => {
         Vehicle.find({
             adminStatus: 'approved',
             $and: [
-                { $or: [
-                    { auctionStatus: 'live', auctionEndDateTime: { $gt: now } },
-                    { auctionStatus: 'upcoming', auctionStartDateTime: { $gt: now } },
-                ] },
+                {
+                    $or: [
+                        { auctionStatus: 'live', auctionEndDateTime: { $gt: now } },
+                        { auctionStatus: 'upcoming', auctionStartDateTime: { $gt: now } },
+                    ]
+                },
                 // approve hone ka time; na ho to listing banne ka
                 { $or: [{ reviewedAt: { $gt: since } }, { reviewedAt: null, createdAt: { $gt: since } }] },
             ],
@@ -48,7 +53,18 @@ const collectContent = async () => {
             .lean(),
     ]);
 
-    return { auctions, blogs, since };
+    const endingSoon = await Vehicle.find({
+        adminStatus: 'approved',
+        auctionStatus: 'live',
+        auctionEndDateTime: { $gt: now, $lte: new Date(now.getTime() + ENDING_SOON_HOURS * 3600 * 1000) },
+        _id: { $nin: auctions.map((a) => a._id) },
+    })
+        .select('make model year priceType startingBidPrice buyNowPrice auctionStatus auctionStartDateTime auctionEndDateTime images')
+        .sort({ auctionEndDateTime: 1 })
+        .limit(MAX_ENDING_SOON)
+        .lean();
+
+    return { auctions, blogs, endingSoon, since };
 };
 
 const auctionRow = (v) => {
@@ -70,9 +86,10 @@ const auctionRow = (v) => {
     </tr>`;
 };
 
-const buildHtml = ({ auctions, blogs }, token) => `
+const buildHtml = ({ auctions, blogs, endingSoon }, token) => `
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:16px">
     <h2 style="color:#0B1E3D">BidDrive weekly update</h2>
+    ${endingSoon.length ? `<h3 style="color:#D97706">Ending soon</h3><table style="width:100%;border-collapse:collapse">${endingSoon.map(auctionRow).join('')}</table>` : ''}
     ${auctions.length ? `<h3 style="color:#D97706">New auctions</h3><table style="width:100%;border-collapse:collapse">${auctions.map(auctionRow).join('')}</table>` : ''}
     ${blogs.length ? `<h3 style="color:#D97706">From our blog</h3>${blogs.map((b) => `
         <p style="font-size:14px">
@@ -96,16 +113,19 @@ const fail = (res, err, label) => {
 export const previewDigest = async (req, res) => {
     try {
         const content = await collectContent();
+
         const [recipients, today] = await Promise.all([
             Subscriber.countDocuments(audience),
             DigestLog.findOne({ day: uaeDay(new Date()) }).lean(),
         ]);
+
         return res.status(200).json({
             success: true,
             data: {
                 subject: SUBJECT,
                 html: buildHtml(content, '0'.repeat(64)),
                 auctions: content.auctions.length,
+                endingSoon: content.endingSoon.length,
                 blogs: content.blogs.length,
                 since: content.since,
                 recipients,
@@ -122,18 +142,30 @@ export const previewDigest = async (req, res) => {
 export const sendTestDigest = async (req, res) => {
     try {
         const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-        if (!EMAIL_RX.test(email)) return res.status(400).json({ success: false, message: 'Enter a valid test email' });
+        if (!EMAIL_RX.test(email)) return res.status(400).json({
+            success: false,
+            message: 'Enter a valid test email'
+        });
 
         const content = await collectContent();
-        if (!content.auctions.length && !content.blogs.length) {
-            return res.status(400).json({ success: false, message: 'Nothing new to send' });
+        if (!content.auctions.length && !content.blogs.length && !content.endingSoon.length) {
+            return res.status(400).json({
+                success: false,
+                message: 'Nothing new to send'
+            });
         }
         try {
             await sendEmail(email, `[TEST] ${SUBJECT}`, buildHtml(content, '0'.repeat(64)));
         } catch {
-            return res.status(502).json({ success: false, message: 'Test email could not be sent' });
+            return res.status(502).json({
+                success: false,
+                message: 'Test email could not be sent'
+            });
         }
-        return res.status(200).json({ success: true, message: 'Test email sent' });
+        return res.status(200).json({
+            success: true,
+            message: 'Test email sent'
+        });
     } catch (err) {
         return fail(res, err, 'sendTestDigest');
     }
@@ -162,13 +194,23 @@ const deliver = async (log, content, subscribers) => {
 export const sendDigest = async (req, res) => {
     try {
         const content = await collectContent();
-        if (!content.auctions.length && !content.blogs.length) {
-            return res.status(400).json({ success: false, message: 'Nothing new to send' });
+
+        if (!content.auctions.length && !content.blogs.length && !content.endingSoon.length) {
+            return res.status(400).json({
+                success: false,
+                message: 'Nothing new to send'
+            });
         }
         const subscribers = await Subscriber.find(audience).select('email token').lean();
-        if (!subscribers.length) return res.status(400).json({ success: false, message: 'No confirmed subscribers' });
+        if (!subscribers.length) return res.status(400).json({
+            success: false,
+            message: 'No confirmed subscribers'
+        });
         if (subscribers.length > MAX_RECIPIENTS) {
-            return res.status(400).json({ success: false, message: `Too many subscribers for the free email plan (limit ${MAX_RECIPIENTS})` });
+            return res.status(400).json({
+                success: false,
+                message: `Too many subscribers for the free email plan (limit ${MAX_RECIPIENTS})`
+            });
         }
 
         const now = new Date();
@@ -177,12 +219,18 @@ export const sendDigest = async (req, res) => {
             log = await DigestLog.create({ day: uaeDay(now), startedAt: now });
         } catch (err) {
             if (err?.code !== 11000) throw err;
-            return res.status(409).json({ success: false, message: 'A digest was already sent today' });
+            return res.status(409).json({
+                success: false,
+                message: 'A digest was already sent today'
+            });
         }
 
-        // request ko rokna nahi, bhejna background me
+        // don't stop request, send in background
         deliver(log, content, subscribers).catch((err) => console.error('[digest] deliver error:', err));
-        return res.status(202).json({ success: true, message: `Sending to ${subscribers.length} subscribers` });
+        return res.status(202).json({
+            success: true,
+            message: `Sending to ${subscribers.length} subscribers`
+        });
     } catch (err) {
         return fail(res, err, 'sendDigest');
     }

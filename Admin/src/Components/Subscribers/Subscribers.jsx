@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, Loader2, UserCheck, UserMinus, Users, Mail, Inbox } from 'lucide-react';
 import SearchBar from '../SharedComponents/SearchBar';
 import FilterDropdown from '../SharedComponents/FilterDropdown';
-import PageLoader from '../PageLoader';
+import PageLoader from '../SharedComponents/PageLoader';
 import DigestPanel from './DigestPanel';
 import { motion } from 'framer-motion';
 

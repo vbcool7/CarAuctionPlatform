@@ -9,6 +9,10 @@ import {
     changePassword
 } from '../controllers/sellerController.js';
 
+import {
+    sellerSearch, userSearchLimiter
+} from '../controllers/userSearchController.js';
+
 const router = express.Router();
 
 const sellerUploads = upload.fields([
@@ -43,5 +47,7 @@ router.patch(
     updateMyProfile
 );
 router.put('/change-password', authMiddleware(['seller']), changePassword);
+
+router.get('/seller-search', authMiddleware(['seller']), userSearchLimiter, sellerSearch);
 
 export default router;

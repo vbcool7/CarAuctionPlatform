@@ -2,6 +2,7 @@
 import React from 'react';
 import { BadgeCheck, Calendar, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, Download, Eye, FileText, Info, LayoutGrid, ShieldCheck, XCircle, Clock } from 'lucide-react';
 import { useState } from 'react';
+import PageLoader from '../SharedComponents/PageLoader';
 import { useGetAllSellers } from '../../hooks/useSeller';
 import { getPaginationRange } from '../utils/getPaginationRange';
 
@@ -60,7 +61,14 @@ function SellerKycVerification({ setSelectedSellerKycId, setCurrentPage }) {
         { id: 'rejected', label: 'Rejected' },
     ];
 
-    if (isLoading) return <p className="p-10 text-center">Loading seller list....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading seller KYC..."
+  subtitle="Fetching seller verification documents"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load seller list</p>;
 
     return (

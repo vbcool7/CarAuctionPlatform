@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { BadgeDollarSign, BadgePercent, Calendar, CarFront, ChartNoAxesCombined, Users, ArrowUp, ChevronDown, CircleCheck, Clock3, Timer } from 'lucide-react';
 import { FaFileExcel, FaFilePdf } from 'react-icons/fa';
 import { LineChart, Line, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
+import PageLoader from '../SharedComponents/PageLoader';
 
 import { formatDateTime, formatLabel, formatPrice } from '../utils/formatter'
 import { useGetReportAnalytics } from '../../hooks/useReportAnalytics';
@@ -441,7 +442,14 @@ function ReportAndAnalytics({ setCurrentPage }) {
 
     const report = data?.data;
 
-    if (isLoading) return <p className="p-8 text-center">Loading report...</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading reports & analytics..."
+                subtitle="Generating auction and revenue insights"
+            />
+        )
+    }
     if (isError) return <p className="p-8 text-center text-red-600">Failed to load report.</p>;
 
     // key insights

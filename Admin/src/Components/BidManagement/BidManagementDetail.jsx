@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { 
     ChevronRight, Eye, Copy, User, ChevronLeft, Phone, Mail, CarFront, CalendarDays, Fingerprint, Gavel, CircleDollarSign, Tag, Clock3 
 } from 'lucide-react';
+import PageLoader from '../SharedComponents/PageLoader';
+
 import { useGetBidDetail } from '../../hooks/useBid';
 import { formatDateTime, formatPrice, formatLabel } from '../utils/formatter';
 
@@ -140,7 +142,14 @@ function BidManagementDetail({ bidId, setCurrentPage }) {
     // ---- logs expand/collapse state ----
     const [showAllLogs, setShowAllLogs] = useState(false);
 
-    if (isLoading) return <p className="p-10 text-center">Loading bid details....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading bid details..."
+  subtitle="Fetching bid history and bidder activity"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load bid details</p>;
 
     // primary bidder (the one this detail page was opened for)

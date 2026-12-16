@@ -1,5 +1,7 @@
+
 import React from 'react';
 import { ArrowLeft, ChevronRight, CheckCircle2, Landmark, XCircle, RotateCcw } from 'lucide-react';
+import PageLoader from '../../SharedComponents/PageLoader';
 import toast from 'react-hot-toast';
 import { useGetPayoutDetail, useAdminPayoutAction } from '../../../hooks/usePayout';
 import { formatLabel } from '../../utils/formatter';
@@ -34,7 +36,14 @@ function PayoutsDetail({ setCurrentPage, payoutId }) {
 
     const isAdmin = admin?.role === 'admin';
 
-    if (isLoading) return <p className="p-10 text-center">Loading payout...</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading payout details..."
+  subtitle="Fetching seller payouts and transfer schedules"
+/>
+        )
+    }
     if (isError || !data?.payout) {
         return (
             <div className="p-6">

@@ -4,6 +4,7 @@ import { CalendarDays, Clock3, CalendarRange, CalendarCheck, Tag, ArrowUp, Eye, 
 import AuctionsHeader from '../Shared/AuctionsHeader';
 import SearchBar from '../../SharedComponents/SearchBar';
 import FilterDropdown from '../../SharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 import UpcomingAuctionsCalender from './UpcomingAuctionsCalender';
 
 import { useGetAllAuctions, useGetUpcomingAuctionStats } from '../../../hooks/useAuction';
@@ -260,7 +261,14 @@ function UpcomingAuctions({ onSelectVehicle, setCurrentPage }) {
         },
     ];
 
-    if (isLoading) return <p className="p-10 text-center">Loading upcoming auctions list....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading upcoming auctions..."
+  subtitle="Fetching scheduled auctions and start times"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load upcoming auctions list</p>;
 
     return (

@@ -11,7 +11,7 @@ import { motion } from 'framer-motion';
 import { useGetAllManagers, useToggleManagerStatus } from '../../hooks/useManager';
 import { getPaginationRange } from '../utils/getPaginationRange';
 import Pagination from '../SharedComponents/Pagination';
-import PageLoader from '../PageLoader';
+import PageLoader from '../SharedComponents/PageLoader';
 
 const filterConfig = [
   {

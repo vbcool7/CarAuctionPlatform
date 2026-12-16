@@ -17,6 +17,7 @@ import AuctionsBidsTab from '../Shared/AuctionsBidsTab';
 import AuctionsGallery from '../Shared/AuctionsGallery';
 import ContactSupport from '../../SharedComponents/ContactSupport';
 import CancelAuctionModal from '../Shared/CancelAuctionModal';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useCancelAuction, useGetAuctionDetail } from '../../../hooks/useAuction';
 import { formatLabel } from '../../utils/formatter';
@@ -64,7 +65,14 @@ function LiveAuctionsDetail({ setCurrentPage, auction, onEditVehicle }) {
 
     const { days, hours, mins, secs } = UseCountDown(vehicle?.auctionEndDateTime);
 
-    if (isLoading) return <p className="p-10 text-center">Loading auction details...</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading live auction details..."
+  subtitle="Syncing active auctions and real-time bids"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auction details</p>;
 
     if (!vehicle) {

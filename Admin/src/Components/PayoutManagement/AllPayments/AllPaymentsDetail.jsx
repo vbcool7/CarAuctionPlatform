@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { ChevronRight, Copy, Mail, Phone, CheckCircle2, Clock, XCircle, Circle, RefreshCcw, AlertTriangle } from 'lucide-react';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { toast } from 'react-hot-toast';
 import { formatLabel, formatDateTime, formatPrice } from '../../utils/formatter';
 
@@ -177,7 +178,14 @@ function AllPaymentsDetail({ setCurrentPage, paymentId, setSelectedPayoutId }) {
         );
     }
 
-    if (isLoading) return <p className="p-10 text-center">Loading payment....</p>;
+    if (isLoading) {
+        return(
+            <PageLoader
+  title="Loading payment details..."
+  subtitle="Fetching payment records and statuses"
+/>
+        )
+    }
 
     if (isError || !payment) {
         return (
