@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { CarFront, CheckCircle2, Clock, Eye, Gavel, MoreVertical, Sparkles } from 'lucide-react';
 import SearchBar from '../SellerSharedComponents/SearchBar';
 import FilterDropdown from '../SellerSharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useSellerVehicles, useVehicleStats } from '../../../hook/useVehicle';
 import { getPaginationRange } from '../../../utils/getPaginationRange';
@@ -125,7 +126,14 @@ function MyVehicles({ setCurrentPage, setSelectedMyVehicleId }) {
         },
     ];
 
-    if (isLoading) return <p className="p-10 text-center">Loading vehicles list....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading your vehicles..."
+                subtitle="Fetching your vehicle inventory and approval status"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load vehicles list</p>;
 
     return (

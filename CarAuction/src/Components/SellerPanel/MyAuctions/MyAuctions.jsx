@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { CalendarDays, CircleDollarSign, Clock3, Copy, Eye, Gavel, MoreVertical, Plus, Users } from 'lucide-react';
 import SearchBar from '../SellerSharedComponents/SearchBar';
 import FilterDropdown from '../SellerSharedComponents/FilterDropdown';
-import SellerPageLoader from '../SellerSharedComponents/SellerPageLoader';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useGetMyAuctions } from '../../../hook/useAuction';
 import { getPaginationRange } from '../../../utils/getPaginationRange';
@@ -264,12 +264,12 @@ function MyAuctions({ setCurrentPage, setSelectedAuctionId }) {
 
     const { days, hours, mins, secs } = UseCountDown(upcomingVehicle?.auctionStartDateTime);
 
-    if (isLoading){ 
+    if (isLoading) {
         return (
-            <SellerPageLoader
-  title="Loading your auctions..."
-  subtitle="Fetching live, upcoming, and past vehicle auctions"
-/>
+            <PageLoader
+                title="Loading your auctions..."
+                subtitle="Fetching live, upcoming, and past vehicle auctions"
+            />
         )
     }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auctions</p>;
@@ -303,8 +303,8 @@ function MyAuctions({ setCurrentPage, setSelectedAuctionId }) {
                         onClick={() => setActiveTab(tab.key)}
                         className={`py-3 text-xs md:text-sm font-medium whitespace-nowrap border-b-2 transition-colors 
                             ${activeTab === tab.key
-                            ? 'border-[#D97706] text-[#D97706]'
-                            : 'border-transparent text-gray-500 hover:text-gray-700'
+                                ? 'border-[#D97706] text-[#D97706]'
+                                : 'border-transparent text-gray-500 hover:text-gray-700'
                             }`}
                     >
                         {tab.label} <span className='text-xs'>({tab.count})</span>

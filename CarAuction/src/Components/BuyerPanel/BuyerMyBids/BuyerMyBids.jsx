@@ -1,10 +1,12 @@
 
 import React, { useState } from 'react';
 import { Download, BadgeCheck, Gavel } from 'lucide-react';
-
 import BuyerMyBidsFilter from './BuyerMyBidsFilter';
+import PageLoader from '../../SharedComponents/PageLoader';
+
 import { useGetMyBids } from '../../../hook/useBid';
 import { getPaginationRange } from '../../utils/getPaginationRange';
+import Pagination from '../BuyerSharedComponents/Pagination';
 
 export const getAuctionStatusStyle = (status) => {
     switch (status) {
@@ -68,7 +70,14 @@ function BuyerMyBids({ setCurrentPage, setSelectedBidId, setPreviousPage }) {
         { key: 'canceled', label: 'Canceled', count: myBids?.tabCounts?.canceled || 0 },
     ];
 
-    if (isLoading) return <p className="p-10 text-center">Loading my bids list....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading your bids..."
+                subtitle="Fetching active bids, bid history, and lot statuses"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load bids list</p>;
 
     return (
@@ -358,73 +367,14 @@ function BuyerMyBids({ setCurrentPage, setSelectedBidId, setPreviousPage }) {
             </div>
 
             {/* Pagination */}
-            {totalPages > 1 && (
-                <div className="flex items-center justify-between gap-4 px-5 py-4 mt-5 ">
-                    <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
-                        <span>Page</span>
-
-                        <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-lg bg-slate-50 border border-slate-100 font-bold text-[#0B1E3D]">
-                            {page}
-                        </span>
-
-                        <span>of</span>
-
-                        <span className="font-semibold text-[#0B1E3D]">
-                            {totalPages}
-                        </span>
-                    </div>
-
-                    {/* Pagination */}
-                    <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-                        <button
-                            type="button"
-                            onClick={() => setPage((p) => p - 1)}
-                            disabled={page === 1}
-                            className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                        >
-                            Previous
-                        </button>
-
-                        <div className="flex items-center gap-1">
-                            {getPaginationRange(page, totalPages).map((num, idx) =>
-                                num === "..." ? (
-                                    <span
-                                        key={`dot-${idx}`}
-                                        className=" w-8 h-9 flex items-center justify-center text-xs font-semibold text-slate-400"
-                                    >
-                                        ...
-                                    </span>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        key={num}
-                                        onClick={() => setPage(num)}
-                                        className={` w-9 h-9 flex items-center justify-center rounded-lg text-xs font-bold border transition-all duration-200
-                                                                                                                                    ${page === num
-                                                ? "bg-[#0B1E3D] text-white border-[#0B1E3D] shadow-md shadow-slate-200 scale-[1.02]"
-                                                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-[#0B1E3D] hover:text-[#0B1E3D]"
-                                            }`}
-                                    >
-                                        {num}
-                                    </button>
-                                )
-                            )}
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={() => setPage((p) => p + 1)}
-                            disabled={page === totalPages}
-                            className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                        >
-                            Next
-                        </button>
-                    </div>
-                </div>
-            )}
+            <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={(nextPage) => setPage(nextPage)}
+            />
 
             {/* about card */}
-            <div className="bg-white border border-slate-100 rounded-xl p-6 flex items-start gap-4 shadow-sm">
+            <div className="mt-6 bg-white border border-slate-100 rounded-xl p-6 flex items-start gap-4 shadow-sm">
                 <div className="p-3 bg-amber-50 rounded-lg shrink-0">
                     <Gavel className="text-[#D97706] w-6 h-6" />
                 </div>

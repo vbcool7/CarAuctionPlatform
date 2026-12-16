@@ -1,19 +1,20 @@
 
 import React from 'react';
+import { formatLabel } from '../../../utils/formatters';
 
 function BuyerLostDetailVehicleInfo({ vehicle }) {
 
     const details = [
-        { label: 'Odometer', value: vehicle?.odometer || '45,200 KM' },
-        { label: 'Body Type', value: vehicle?.bodyType || 'SUV' },
-        { label: 'Engine', value: vehicle?.engine || '3.0L I6 Turbo' },
-        { label: 'Fuel Type', value: vehicle?.fuelType || 'Petrol' },
-        { label: 'Transmission', value: vehicle?.transmission || 'Automatic' },
-        { label: 'Drive Type', value: vehicle?.driveType || 'AWD' },
-        { label: 'Exterior Color', value: vehicle?.exteriorColor || 'Black' },
-        { label: 'Interior Color', value: vehicle?.interiorColor || 'Brown' },
-        { label: 'Condition', value: vehicle?.condition || 'Excellent' },
-        { label: 'Title Status', value: vehicle?.titleStatus || 'Clean' },
+        { label: 'Mileage', value: vehicle?.mileage || '-' },
+        { label: 'Body Type', value: formatLabel(vehicle?.bodyType) || '-' },
+        { label: 'Engine', value: formatLabel(vehicle?.engine) || '-' },
+        { label: 'Fuel Type', value: formatLabel(vehicle?.fuelType) || '-' },
+        { label: 'Transmission', value: formatLabel(vehicle?.transmission) || '-' },
+        { label: 'Drive Type', value: formatLabel(vehicle?.drivetrain) || '-' },
+        { label: 'Exterior Color', value: formatLabel(vehicle?.exteriorColor) || '-' },
+        { label: 'Interior Color', value: formatLabel(vehicle?.interiorColor) || '-' },
+        { label: 'Condition', value: formatLabel(vehicle?.overallCondition) || '-' },
+        { label: 'Title Status', value: formatLabel(vehicle?.titleStatus) || '-' },
     ];
 
     return (

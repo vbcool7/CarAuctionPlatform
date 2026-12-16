@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Star, CornerDownRight, MessageSquare, Car, Hash, Pencil, Send, X, Info, Award } from 'lucide-react';
 import GivenReviews from '../../SharedComponents/Review/GivenReviews';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { getPaginationRange } from '../../../utils/getPaginationRange';
 import { useGetMyReceivedReviews, useReplyFromList } from '../../../hook/useReview';
@@ -193,7 +194,14 @@ function ReceivedReviews() {
     const [page, setPage] = useState(1);
     const { data, isLoading, isError, isFetching } = useGetMyReceivedReviews(page, 10);
 
-    if (isLoading) return <p className="p-10 text-center">Loading reviews....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading reviews & ratings..."
+                subtitle="Fetching buyer ratings and seller feedback"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Could not load reviews</p>;
 
     const reviews = data?.reviews ?? [];
@@ -271,8 +279,8 @@ function ReceivedReviews() {
                                 key={num}
                                 onClick={() => setPage(num)}
                                 className={`min-w-8 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors ${page === num
-                                        ? 'bg-[#D97706] text-white border-[#D97706] shadow-xs'
-                                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                    ? 'bg-[#D97706] text-white border-[#D97706] shadow-xs'
+                                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                                     }`}
                             >
                                 {num}
@@ -326,8 +334,8 @@ function Reviews() {
                                 type="button"
                                 onClick={() => setTab(t.k)}
                                 className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer ${isActive
-                                        ? 'bg-[#D97706] text-white shadow-sm'
-                                        : 'text-slate-600 hover:text-[#0B1E3D]'
+                                    ? 'bg-[#D97706] text-white shadow-sm'
+                                    : 'text-slate-600 hover:text-[#0B1E3D]'
                                     }`}
                             >
                                 <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />

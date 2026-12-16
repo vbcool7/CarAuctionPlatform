@@ -7,6 +7,7 @@ import {
 import FilterDropdown from '../SellerSharedComponents/FilterDropdown';
 import SearchBar from '../SellerSharedComponents/SearchBar';
 import TicketDetailModal from '../../SharedComponents/TicketDetailModal';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { motion } from 'framer-motion';
 
 import { getPaginationRange } from '../../../utils/getPaginationRange';
@@ -236,6 +237,15 @@ function Support({setCurrentPage}) {
         setCallFilters((prev) => ({ ...prev, [key]: value }));
         setCallPage(1);
     };
+
+    if(isLoading){
+        return(
+            <PageLoader
+  title="Loading support..."
+  subtitle="Fetching help resources and support tickets"
+/>
+        )
+    }
 
     return (
         <div className='pb-6 space-y-6'>

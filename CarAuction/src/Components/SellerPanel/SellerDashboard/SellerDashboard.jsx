@@ -3,9 +3,10 @@ import React from 'react';
 import { CarFront, Gavel, CheckCircle2, Wallet, Clock, Plus, Calendar, ShieldCheck, Bell } from 'lucide-react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import SummaryDonutCard from '../SellerSharedComponents/SummaryDonutCard';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { getIcon, getIconStyle } from '../SellerNotificationMeta';
-import {formatLabel} from '../../../utils/formatters';
+import { formatLabel } from '../../../utils/formatters';
 import { useGetSellerDashboard } from '../../../hook/useSales';
 import { useGetAllNotifications } from '../../../hook/useNotification';
 import { money, fmtDate, fmtDateTime, imgOf } from '../../../utils/salesUtils';
@@ -129,6 +130,15 @@ function SellerDashboard({ setCurrentPage }) {
         totalVehicles - ['live', 'upcoming', 'pending_payment', 'sold', 'draft'].reduce((s, k) => s + (bs[k] || 0), 0),
         0
     );
+
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading seller dashboard..."
+                subtitle="Fetching your listings, active auctions, and earnings"
+            />
+        )
+    }
 
     return (
         <div className='pb-6'>
@@ -276,16 +286,16 @@ function SellerDashboard({ setCurrentPage }) {
                                     const time = timeInfo(item);
 
                                     return (
-                                        <div 
-                                        key={item._id} 
-                                        className="py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/50 px-2 rounded-xl transition-colors">
+                                        <div
+                                            key={item._id}
+                                            className="py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/50 px-2 rounded-xl transition-colors">
 
                                             <div className="flex items-center gap-3.5 min-w-60">
                                                 {image ? (
-                                                    <img 
-                                                    src={image} 
-                                                    alt={title} 
-                                                    className="w-14 h-10 sm:w-16 sm:h-11 rounded-xl object-cover border border-slate-200 shrink-0" />
+                                                    <img
+                                                        src={image}
+                                                        alt={title}
+                                                        className="w-14 h-10 sm:w-16 sm:h-11 rounded-xl object-cover border border-slate-200 shrink-0" />
                                                 ) : (
                                                     <div className="w-14 h-10 sm:w-16 sm:h-11 rounded-xl bg-slate-100 border border-slate-200 shrink-0" />
                                                 )}
@@ -385,9 +395,9 @@ function SellerDashboard({ setCurrentPage }) {
                             )}
 
                             {activity.map((item) => (
-                                <div 
-                                key={item._id} 
-                                className="py-3.5 flex items-start justify-between gap-4">
+                                <div
+                                    key={item._id}
+                                    className="py-3.5 flex items-start justify-between gap-4">
                                     <div className="flex items-start gap-3.5 min-w-0">
                                         <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${getIconStyle(item.type)}`}>
                                             {getIcon(item.type)}

@@ -3,12 +3,14 @@ import React, { useState } from 'react';
 import { Download, CreditCard, Truck, Trophy, ClipboardList } from 'lucide-react';
 import BuyerContactSupport from '../BuyerSharedComponents/BuyerContactSupport';
 import PendingPaymentsBanner from './PendingPaymentsBanner';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { toast } from 'react-toastify';
 
 import { formatLabel, formatDateTime, formatPrice } from '../../../utils/formatters';
 import { useGetMyOrders, useGetMyOrdersSummary } from '../../../hook/usePayment';
 import { useCheckout } from '../../../hook/useBuy';
 import { getPaginationRange } from '../../utils/getPaginationRange';
+import Pagination from '../BuyerSharedComponents/Pagination';
 
 const tabs = [
     { name: 'All Won', label: 'All Won', },
@@ -56,19 +58,26 @@ function BuyerWonAuctions({ setSelectedVehicleId, setCurrentPage }) {
     });
 
     const summaryData = [
-        { label: 'Total Won', value: (s.pending_payment?.count || 0) + (s.paid?.count || 0) + (s.expired?.count || 0) },
+        { label: 'Total Orders', value: (s.pending_payment?.count || 0) + (s.paid?.count || 0) + (s.expired?.count || 0) },
         { label: 'Payment Completed', value: s.paid?.count || 0 },
         { label: 'Payment Pending', value: s.pending_payment?.count || 0 },
         { label: 'Expired', value: s.expired?.count || 0 },
     ];
 
     const financialData = [
-        { label: 'Total Amount Won', value: formatPrice((s.pending_payment?.total || 0) + (s.paid?.total || 0)) },
+        { label: 'Total Amount', value: formatPrice((s.pending_payment?.total || 0) + (s.paid?.total || 0)) },
         { label: 'Total Paid', value: formatPrice(s.paid?.total || 0) },
         { label: 'Pending Amount', value: formatPrice(s.pending_payment?.total || 0) },
     ];
 
-    if (isLoading) return <p className="p-10 text-center">Loading my winning vehicle list....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading won auctions..."
+                subtitle="Fetching your winning vehicles and next steps"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load winning vehicle list</p>;
 
     return (
@@ -77,7 +86,7 @@ function BuyerWonAuctions({ setSelectedVehicleId, setCurrentPage }) {
                 <h1 className='text-slate-800 text-xl md:text-2xl font-bold'>Won Auctions</h1>
                 <p className='pt-1 text-gray-600 text-[12px] md:text-sm font-medium'>Auctions you've won and ready for the next steps.</p>
             </div>
-            
+
             {/* show pending payment badge */}
             <PendingPaymentsBanner setCurrentPage={setCurrentPage} />
 
@@ -195,8 +204,8 @@ function BuyerWonAuctions({ setSelectedVehicleId, setCurrentPage }) {
                                                         {formatPrice(order.amount ?? 0)}
                                                     </p>
                                                     <span className={`px-2 py-1 text-xs font-semibold rounded-full ${order.source === 'buy_now'
-                                                            ? 'bg-blue-50 text-blue-700'
-                                                            : 'bg-amber-50 text-amber-700'
+                                                        ? 'bg-blue-50 text-blue-700'
+                                                        : 'bg-amber-50 text-amber-700'
                                                         }`}>
                                                         {order.source === 'buy_now' ? 'Buy Now' : 'Auction'}
                                                     </span>
@@ -329,70 +338,11 @@ function BuyerWonAuctions({ setSelectedVehicleId, setCurrentPage }) {
                     </div>
 
                     {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-between gap-4 px-5 py-4 mt-5 ">
-                            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
-                                <span>Page</span>
-
-                                <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-lg bg-slate-50 border border-slate-100 font-bold text-[#0B1E3D]">
-                                    {page}
-                                </span>
-
-                                <span>of</span>
-
-                                <span className="font-semibold text-[#0B1E3D]">
-                                    {totalPages}
-                                </span>
-                            </div>
-
-                            {/* Pagination */}
-                            <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => p - 1)}
-                                    disabled={page === 1}
-                                    className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                                >
-                                    Previous
-                                </button>
-
-                                <div className="flex items-center gap-1">
-                                    {getPaginationRange(page, totalPages).map((num, idx) =>
-                                        num === "..." ? (
-                                            <span
-                                                key={`dot-${idx}`}
-                                                className=" w-8 h-9 flex items-center justify-center text-xs font-semibold text-slate-400"
-                                            >
-                                                ...
-                                            </span>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                key={num}
-                                                onClick={() => setPage(num)}
-                                                className={` w-9 h-9 flex items-center justify-center rounded-lg text-xs font-bold border transition-all duration-200
-                                                                                                                                                        ${page === num
-                                                        ? "bg-[#0B1E3D] text-white border-[#0B1E3D] shadow-md shadow-slate-200 scale-[1.02]"
-                                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-[#0B1E3D] hover:text-[#0B1E3D]"
-                                                    }`}
-                                            >
-                                                {num}
-                                            </button>
-                                        )
-                                    )}
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => p + 1)}
-                                    disabled={page === totalPages}
-                                    className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                                >
-                                    Next
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                    <Pagination
+    page={page}
+    totalPages={totalPages}
+    onPageChange={(nextPage) => setPage(nextPage)}
+/>
                 </div>
 
                 <div className="lg:col-span-4 flex flex-col gap-6">
@@ -433,8 +383,8 @@ function BuyerWonAuctions({ setSelectedVehicleId, setCurrentPage }) {
 
                         {/* Action Button */}
                         <button
-                        onClick={() => setCurrentPage('payments')}
-                        className="w-full py-2 rounded-xl border-2 border-[#D97706] text-sm text-[#D97706] font-bold hover:bg-[#0B1E3D] hover:text-white transition-all duration-300">
+                            onClick={() => setCurrentPage('payments')}
+                            className="w-full py-2 rounded-xl border-2 border-[#D97706] text-sm text-[#D97706] font-bold hover:bg-[#0B1E3D] hover:text-white transition-all duration-300">
                             View Payments
                         </button>
                     </div>

@@ -2,12 +2,12 @@
 import React, { useState } from 'react';
 import { Navigation } from 'swiper/modules';
 import { Gavel, Trophy, Heart, CreditCard, Bookmark, ChevronLeft, ChevronRight, ArrowRight, Plus, ShieldCheck, BadgeCheck, Headset, Award, Car } from 'lucide-react';
-import { vehicles } from '../../../Components/Data';
 import { motion } from 'framer-motion';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
 import 'swiper/css/navigation';
 import FilterDropdown from '../BuyerSharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import useAuthStore from '../../../store/useAuthStore';
 import { formatLabel, formatPrice } from '../../../utils/formatters';
@@ -127,14 +127,14 @@ function BuyerDashboard({ setCurrentPage, openBidModal, setSelectedVehicleId, se
 
   const params = mapFiltersToParams(filters);
 
-  const { data: statsData, isLoading: isStatsLoading } = useGetBuyerDashboardStats();
+  const { data: statsRes, isLoading: isStatsLoading } = useGetBuyerDashboardStats();
   const { data: makesData } = useGetDistinctMakes();
   const { data: modelData } = useGetDistinctModel(filters.allMakes);
   const { data: allAuctions, isLoading, isError } = useGetAllAuctions({ tab: activeTab, ...params, limit: 20 });
   const { data: bidActivityData, isLoading: isBidActivityLoading } = useGetBuyerBidActivity();
   const { data: watchlistData, isLoading: isWatchlistLoading } = useGetMyWatchlist({ page: 1, limit: 3 });
 
-  const buyerStats = statsData?.data;
+  const buyerStats = statsRes?.data;
   const auctions = allAuctions?.data || [];
   const bidActivities = bidActivityData?.data?.bids || [];
   const watchlistItems = watchlistData?.data?.items || [];
@@ -151,7 +151,15 @@ function BuyerDashboard({ setCurrentPage, openBidModal, setSelectedVehicleId, se
       page: "bids",
     },
 
-    { title: "Won Auctions", value: "3", icon: Trophy, link: "View won", bgColor: "bg-green-100/80", iconColor: "text-green-600", page: 'won-auctions' },
+    { 
+      title: "My Orders", 
+      value: isStatsLoading ? "..." : (buyerStats?.totalWon ?? 0).toLocaleString(),
+      icon: Trophy, 
+      link: "View orders", 
+      bgColor: "bg-green-100/80", 
+      iconColor: "text-green-600", 
+      page: 'won-auctions' 
+    },
 
     {
       title: "Watchlisted",
@@ -163,7 +171,15 @@ function BuyerDashboard({ setCurrentPage, openBidModal, setSelectedVehicleId, se
       page: "watchlist",
     },
 
-    { title: "Total Spent", value: "AED 285,000", icon: CreditCard, link: "View payments", bgColor: "bg-purple-100/80", iconColor: "text-purple-600" },
+    { 
+      title: "Total Spent", 
+      value: isStatsLoading ? "..." : `AED ${(buyerStats?.totalSpent ?? 0).toLocaleString('en-US')}`,
+      icon: CreditCard, 
+      link: "View payments", 
+      bgColor: "bg-purple-100/80", 
+      iconColor: "text-purple-600",
+      page: 'won-auctions' 
+    },
   ];
 
   // tabs
@@ -211,12 +227,19 @@ function BuyerDashboard({ setCurrentPage, openBidModal, setSelectedVehicleId, se
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
-  if (isLoading) return <p className="p-10 text-center">Loading all auctions....</p>;
+  if (isLoading) {
+    return (
+      <PageLoader
+        title="Loading dashboard..."
+        subtitle="Fetching your bidding overview, watchlist, and recent activity"
+      />
+    )
+  }
   if (isError) return <p className="p-10 text-center text-red-500">Failed to load all auctions list</p>;
 
   return (
     <div className="pb-8 space-y-6">
-      
+
       {/* Buyer Heading */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
@@ -311,8 +334,8 @@ function BuyerDashboard({ setCurrentPage, openBidModal, setSelectedVehicleId, se
                     key={tab.key}
                     onClick={() => setActiveTab(tab.key)}
                     className={`pb-2.5 pt-1 text-xs sm:text-sm font-semibold transition-colors relative whitespace-nowrap cursor-pointer ${isTabActive
-                        ? "text-[#0B1E3D]"
-                        : "text-slate-500 hover:text-[#0B1E3D]"
+                      ? "text-[#0B1E3D]"
+                      : "text-slate-500 hover:text-[#0B1E3D]"
                       }`}
                   >
                     <span className="flex items-center gap-1.5">
@@ -540,12 +563,12 @@ function BuyerDashboard({ setCurrentPage, openBidModal, setSelectedVehicleId, se
                                 setPreviousPage("dashboard");
                               }}
                               className={`w-full px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer ${item.auctionStatus === "live"
-                                  ? "bg-linear-to-r from-[#0B1E3D] to-[#16325B] hover:from-[#D97706] hover:to-[#B45309] text-white shadow-md shadow-[#0B1E3D]/15"
-                                  : item.auctionStatus === "upcoming"
-                                    ? "bg-amber-50/90 text-[#0B1E3D] hover:bg-linear-to-r hover:from-[#0B1E3D] hover:to-[#16325B] hover:text-white"
-                                    : item.auctionStatus === "canceled"
-                                      ? "bg-rose-50/90 text-rose-600 hover:bg-rose-100"
-                                      : "bg-slate-100/90 text-[#0B1E3D] hover:bg-amber-50 hover:text-[#D97706]"
+                                ? "bg-linear-to-r from-[#0B1E3D] to-[#16325B] hover:from-[#D97706] hover:to-[#B45309] text-white shadow-md shadow-[#0B1E3D]/15"
+                                : item.auctionStatus === "upcoming"
+                                  ? "bg-amber-50/90 text-[#0B1E3D] hover:bg-linear-to-r hover:from-[#0B1E3D] hover:to-[#16325B] hover:text-white"
+                                  : item.auctionStatus === "canceled"
+                                    ? "bg-rose-50/90 text-rose-600 hover:bg-rose-100"
+                                    : "bg-slate-100/90 text-[#0B1E3D] hover:bg-amber-50 hover:text-[#D97706]"
                                 }`}
                             >
                               {item.auctionStatus === "live"
@@ -613,7 +636,7 @@ function BuyerDashboard({ setCurrentPage, openBidModal, setSelectedVehicleId, se
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, delay: 0.14, ease: "easeOut" }}
-        className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
+        className="grid grid-cols-1 md:grid-cols-2 gap-6"
       >
         {/* Bid Activity */}
         <div className="bg-white px-4 sm:px-5 py-6 rounded-2xl sm:rounded-3xl shadow-[0_18px_50px_-15px_rgba(11,30,61,0.12)] w-full">
@@ -776,16 +799,16 @@ function BuyerDashboard({ setCurrentPage, openBidModal, setSelectedVehicleId, se
 
                       <p
                         className={`text-[11px] font-medium capitalize mt-0.5 ${status === "live"
-                            ? "text-emerald-600"
-                            : status === "upcoming"
-                              ? "text-blue-600"
-                              : status === "sold"
-                                ? "text-emerald-600"
-                                : status === "unsold"
-                                  ? "text-rose-500"
-                                  : status === "reserve-not-met"
-                                    ? "text-amber-600"
-                                    : "text-slate-500"
+                          ? "text-emerald-600"
+                          : status === "upcoming"
+                            ? "text-blue-600"
+                            : status === "sold"
+                              ? "text-emerald-600"
+                              : status === "unsold"
+                                ? "text-rose-500"
+                                : status === "reserve-not-met"
+                                  ? "text-amber-600"
+                                  : "text-slate-500"
                           }`}
                       >
                         {status?.replaceAll("-", " ")}
@@ -796,55 +819,6 @@ function BuyerDashboard({ setCurrentPage, openBidModal, setSelectedVehicleId, se
               })}
             </div>
           )}
-        </div>
-
-        {/* Account Summary */}
-        <div className="bg-white p-5 sm:p-6 rounded-2xl sm:rounded-3xl shadow-[0_18px_50px_-15px_rgba(11,30,61,0.12)] w-full h-full flex flex-col justify-between">
-          <div>
-            <h2 className="text-base font-bold text-[#0B1E3D] mb-5">
-              Account Summary
-            </h2>
-
-            {/* Available Balance Box */}
-            <div className="bg-slate-50/95 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500">
-                  Available Balance
-                </p>
-                <p className="text-lg sm:text-xl font-bold text-[#0B1E3D] mt-0.5 truncate">
-                  AED 50,000
-                </p>
-              </div>
-
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
-                className="bg-linear-to-r from-[#D97706] to-[#F59E0B] hover:from-[#0B1E3D] hover:to-[#16325B] flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-md shadow-[#D97706]/20 transition-all cursor-pointer shrink-0"
-              >
-                <Plus size={16} />
-                <span>Add Funds</span>
-              </motion.button>
-            </div>
-          </div>
-
-          {/* Stats Grid */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 rounded-2xl bg-slate-50/75 p-3">
-            <div className="text-center px-1">
-              <p className="text-xs text-slate-500">Total Spent</p>
-              <p className="text-xs sm:text-sm font-bold text-[#0B1E3D] mt-1">
-                AED 285,000
-              </p>
-            </div>
-            <div className="text-center px-1">
-              <p className="text-xs text-slate-500">Won Auctions</p>
-              <p className="text-xs sm:text-sm font-bold text-[#0B1E3D] mt-1">3</p>
-            </div>
-            <div className="text-center px-1">
-              <p className="text-xs text-slate-500">Bids Placed</p>
-              <p className="text-xs sm:text-sm font-bold text-[#0B1E3D] mt-1">28</p>
-            </div>
-          </div>
         </div>
       </motion.div>
 

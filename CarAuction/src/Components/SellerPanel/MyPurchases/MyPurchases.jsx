@@ -8,6 +8,7 @@ import {
 import DisputeActionCard from '../../SharedComponents/Dispute/DisputeActionCard';
 import RaiseDisputeModal from '../../SharedComponents/Dispute/RaiseDisputeModal';
 import OrderReviewCard from '../../SharedComponents/Review/OrderReviewCard';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { getPaginationRange } from '../../../utils/getPaginationRange';
 import { formatLabel } from '../../../utils/formatters';
@@ -198,9 +199,10 @@ function MyPurchases({ setCurrentPage, setSelectedDisputeId }) {
                 {/* Orders */}
                 <div className={`divide-y divide-slate-100 transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
                     {isLoading ? (
-                        <div className="flex items-center justify-center gap-2 px-5 py-16 text-sm text-slate-500">
-                            <Loader2 size={18} className="animate-spin" /> Loading purchases...
-                        </div>
+                        <PageLoader
+                            title="Loading your purchases..."
+                            subtitle="Fetching vehicles you won or purchased"
+                        />
                     ) : isError ? (
                         <div className="px-5 py-16 text-center text-sm text-red-600">
                             Could not load your purchases. Please refresh the page.
@@ -383,7 +385,7 @@ function MyPurchases({ setCurrentPage, setSelectedDisputeId }) {
                                             )}
 
                                             <div className='mt-4 min-w-0 flex-1 flex flex-col sm:flex-row gap-3 items-stretch'>
-                                                
+
                                                 {/* ---- raise dispute ---- */}
                                                 {isExpanded && order.dispute && (
                                                     <div className="flex-1 min-w-0">

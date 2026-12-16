@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { CarFront, ChevronLeft, ChevronRight, Clock3, Eye, Fingerprint, Gavel, Tag } from 'lucide-react';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useGetMyBidDetailBuyer } from '../../../hook/useBid';
 import { formatPrice, formatDateTime, formatLabel } from '../../../utils/formatters';
@@ -26,7 +27,14 @@ function BuyerBidDetail({ bidId, setCurrentPage }) {
     const bids = data?.bids || [];
     const pagination = data?.pagination;
 
-    if (isLoading) return <p className="p-10 text-center">Loading bid details....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading your bid details..."
+                subtitle="Fetching active bids, bid history, and lot statuses"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load bid details</p>;
 
     const totalBids = pagination?.totalBids ?? bids.length;

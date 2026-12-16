@@ -147,6 +147,18 @@ export const useGetLostAuctions = ({ tab = 'all', page = 1, limit = 10 } = {}) =
     });
 };
 
+// Get Lost Auction Detail
+export const useGetLostAuctionDetail = (vehicleId) => {
+    return useQuery({
+        queryKey: ['lostAuctionDetail', vehicleId],
+        queryFn: async () => {
+            const res = await API.get(`/auction/lost-auction-detail/${vehicleId}`);
+            return res.data;
+        },
+        enabled: !!vehicleId,
+    });
+};
+
 // ============================================= PUBLIC
 
 // get live auctions - home

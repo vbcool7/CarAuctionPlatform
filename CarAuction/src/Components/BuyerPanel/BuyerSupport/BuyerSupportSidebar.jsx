@@ -51,7 +51,7 @@ function BuyerSupportSidebar({ supportPage, setSupportPage }) {
                     <div className="flex items-center gap-3 text-sm">
                         <Phone size={18} className="text-[#D97706]" />
                         <div className="flex flex-col">
-                            <span className="font-medium text-[#0B1E3D]">+971 50 123 4567</span>
+                            <span className="font-medium text-[#0B1E3D]">+971 50123 4567</span>
                             <span className="text-slate-500 text-xs">Mon - Fri, 9:00 AM – 6:00 PM GST</span>
                         </div>
                     </div>

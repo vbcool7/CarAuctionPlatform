@@ -6,6 +6,7 @@ import { Camera, User, ShieldCheck, ShieldAlert, Mail, Phone, Lock, Building2, S
 import FormInputFields from '../../SellerRegistration/FormInputFields';
 import { useQueryClient } from '@tanstack/react-query';
 import { useChangeSellerPassword, useSellerGet, useUpdateSellerProfile } from '../../../hook/useSeller';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 const tabs = [
     { key: 'account-details', label: 'Account Details' },
@@ -512,7 +513,14 @@ function ProfileSetting({ setCurrentPage }) {
         }));
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading seller details....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+  title="Loading profile settings..."
+  subtitle="Fetching seller account and verification details"
+/>
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load seller details</p>;
 
     const isSuspended = sellerData?.accountStatus === 'suspended';

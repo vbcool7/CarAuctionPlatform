@@ -5,6 +5,7 @@ import AuctionGallery from '../BuyerSharedComponents/AuctionGallery';
 import { formatLabel } from '../../../utils/formatters';
 import { UseCountDown } from '../BuyerSharedComponents/UseCountDown';
 import InspectionTab from '../../InspectionTab';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 
@@ -473,7 +474,14 @@ function BuyerBrowseAuctionsDetail({ setCurrentPage, selectedVehicleId, previous
         });
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading auction detail....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading auction details..."
+                subtitle="Fetching available vehicles and auction listings"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auctions detail</p>;
     if (!vehicle) return <p className="p-10 text-center text-red-500">Vehicle not found</p>;
 

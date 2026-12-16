@@ -11,6 +11,7 @@ function BuyerLostAuctionsDetailSummaryCard({ vehicle }) {
         { label: 'Total Bids Placed', value: vehicle?.totalBids || '16' },
         { label: 'Auction Ended', value: vehicle?.endDate || 'May 20, 2024 - 11:12 AM GST' },
     ];
+    
 
     return (
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">

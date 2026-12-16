@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { HelpCircle, FileText, MessageCircle, Phone, ArrowRight, Search, Eye } from 'lucide-react';
 import TicketDetailModal from '../../SharedComponents/TicketDetailModal';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { getPaginationRange } from '../../utils/getPaginationRange';
 import { useGetMySupportTickets, useGetMyCallRequests } from '../../../hook/useSupport';
@@ -128,7 +129,14 @@ function BuyerSupportStats({ setSupportPage }) {
         setCallPage(1);
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading support ticket list....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading support..."
+                subtitle="Fetching help resources and support tickets"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load support ticket list</p>;
 
     return (

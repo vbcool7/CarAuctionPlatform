@@ -11,10 +11,7 @@ import BuyerMyBids from '../Components/BuyerPanel/BuyerMyBids/BuyerMyBids';
 import BuyerWonAuctions from '../Components/BuyerPanel/BuyerWonAuctions/BuyerWonAuctions';
 import BuyerWonAuctionsDetail from '../Components/BuyerPanel/BuyerWonAuctions/BuyerWonAuctionsDetail';
 import BuyerLostAuctions from '../Components/BuyerPanel/BuyerLostAuctions/BuyerLostAuctions';
-import BuyerMyOffers from '../Components/BuyerPanel/BuyerMyOffers/BuyerMyOffers';
-import BuyerMyOffersDetail from '../Components/BuyerPanel/BuyerMyOffers/BuyerMyOffersDetail';
 import BuyerPayments from '../Components/BuyerPanel/BuyerPayments/BuyerPayments';
-import BuyerPaymentsDetail from '../Components/BuyerPanel/BuyerPayments/BuyerPaymentsDetail';
 import BuyerInvoices from '../Components/BuyerPanel/BuyerInvoices/BuyerInvoices';
 import BuyerProfile from '../Components/BuyerPanel/BuyerProfile/BuyerProfile';
 import BuyerSupport from '../Components/BuyerPanel/BuyerSupport/BuyerSupport';
@@ -209,20 +206,8 @@ function BuyerPanelPage() {
                             {currentPage === "lost-auctions" && <BuyerLostAuctions setSelectedLostId={setSelectedLostId} setCurrentPage={setCurrentPage} />}
                             {currentPage === "lost-auctions-detail" && <BuyerLostAuctionsDetail lostId={selectedLostId} setCurrentPage={setCurrentPage} />}
 
-                            {/* my offers */}
-                            {currentPage === "my-offers" && <BuyerMyOffers setSelectedVehicleId={setSelectedVehicleId} setCurrentPage={setCurrentPage} />}
-                            {currentPage === "offers-detail" && (<BuyerMyOffersDetail vehicleId={selectedVehicleId} setCurrentPage={setCurrentPage} />)}
-
                             {/* payments */}
                             {currentPage === "payments" && <BuyerPayments setSelectedVehicleId={setSelectedVehicleId} setCurrentPage={setCurrentPage} />}
-                            {currentPage === "payments-detail" && (
-                                <BuyerPaymentsDetail
-                                    vehicleId={selectedVehicleId}
-                                    setCurrentPage={setCurrentPage}
-                                    setSelectedSellerId={setSelectedSellerId}
-                                    setPreviousPage={setPreviousPage}
-                                />)
-                            }
 
                             {/* invoices */}
                             {currentPage === "invoices" && <BuyerInvoices setSelectedVehicleId={setSelectedVehicleId} setCurrentPage={setCurrentPage} />}
@@ -238,7 +223,7 @@ function BuyerPanelPage() {
                             {currentPage === "profile" && <BuyerProfile setSelectedVehicleId={setSelectedVehicleId} setCurrentPage={setCurrentPage} />}
 
                             {/* support */}
-                            {currentPage === "support" && <BuyerSupport setCurrentPage={setCurrentPage} />}
+                            {currentPage === "support" && <BuyerSupport />}
 
                             {/* notification */}
                             {currentPage === 'notifications' && <BuyerNotifications setCurrentPage={setCurrentPage} />}

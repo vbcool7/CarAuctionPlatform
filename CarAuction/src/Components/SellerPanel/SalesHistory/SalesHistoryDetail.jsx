@@ -4,6 +4,7 @@ import { Download } from 'lucide-react';
 import DisputeActionCard from '../../SharedComponents/Dispute/DisputeActionCard';
 import RaiseDisputeModal from '../../SharedComponents/Dispute/RaiseDisputeModal';
 import OrderReviewCard from '../../SharedComponents/Review/OrderReviewCard';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { money, fmtDate, fmtTime, fmtDateTime, imgOf, pretty, STATUS_META, SOURCE_LABEL, PAYOUT_LABEL } from '../../../utils/salesUtils';
 import { useDownloadSellerSaleStatement } from '../../../hook/useInvoice';
@@ -126,7 +127,14 @@ function SalesHistoryDetail({ setCurrentPage, salesId, setSelectedDisputeId }) {
         </button>
     );
 
-    if (isLoading) return <div className='pb-6 space-y-6'><p className='text-sm text-slate-500'>Loading sale details...</p></div>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading sales history details..."
+                subtitle="Fetching completed sales and buyer payment records"
+            />
+        )
+    }
     if (isError || !sale) return <div className='pb-6 space-y-6'><p className='text-sm text-red-600'>Could not load this sale.</p></div>;
 
     const v = sale.vehicle || {};

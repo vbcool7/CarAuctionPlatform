@@ -12,7 +12,7 @@ const topics = [
     { title: 'Other Topics', count: '6 Questions', icon: MoreHorizontal },
 ];
 
-function BuyerSupportFAQs({ setSupportPage }) {
+function BuyerSupportFAQs() {
 
     const [openIndex, setOpenIndex] = useState(null);
     const [activeIndex, setActiveIndex] = useState(0);

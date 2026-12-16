@@ -21,8 +21,7 @@ function RequestCall({ setCurrentPage }) {
     const [topic, setTopic] = useState('');
     const [description, setDescription] = useState('');
 
-    const { mutate: createRequestedCall, isPending: isSubmitting } =
-        useCreateRequestedCall();
+    const { mutate: createRequestedCall, isPending: isSubmitting } = useCreateRequestedCall();
 
     const today = new Date();
     const minDate = [

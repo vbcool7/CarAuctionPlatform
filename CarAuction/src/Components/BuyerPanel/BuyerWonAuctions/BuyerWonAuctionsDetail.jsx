@@ -14,6 +14,8 @@ import ActivityTimelineTab from '../../ActivityTimelineTab';
 import DisputeActionCard from '../../SharedComponents/Dispute/DisputeActionCard';
 import RaiseDisputeModal from '../../SharedComponents/Dispute/RaiseDisputeModal';
 import OrderReviewCard from '../../SharedComponents/Review/OrderReviewCard';
+import PageLoader from '../../SharedComponents/PageLoader';
+
 import { toast } from 'react-toastify';
 import { UseCountDown } from '../BuyerSharedComponents/UseCountDown';
 
@@ -73,7 +75,14 @@ function BuyerWonAuctionsDetail({ vehicleId: orderId, setCurrentPage, setSelecte
         ? new Date(paymentDeadline).getTime() <= Date.now()
         : false;
 
-    if (isLoading) return <p className="p-10 text-center">Loading details....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading won auction details..."
+                subtitle="Fetching your winning vehicles and next steps"
+            />
+        )
+    }
     if (isError || !order) return <p className="p-10 text-center text-red-500">Failed to load detail</p>;
 
     const vehicle = order.vehicleId;
@@ -723,15 +732,15 @@ function BuyerWonAuctionsDetail({ vehicleId: orderId, setCurrentPage, setSelecte
 
                         {/* ── COMPLETED + PICKUP: Seller Info ── */}
                         {/* {(isCompleted || isHandedOver) && ( */}
-                            <div className="mb-6">
-                                <BuyerAuctionSellerCard
-                                    seller={order.sellerId}
-                                    setCurrentPage={setCurrentPage}
-                                    setSelectedSellerId={setSelectedSellerId}
-                                    setPreviousPage={setPreviousPage}
-                                    currentPageName='won-auctions-detail'
-                                />
-                            </div>
+                        <div className="mb-6">
+                            <BuyerAuctionSellerCard
+                                seller={order.sellerId}
+                                setCurrentPage={setCurrentPage}
+                                setSelectedSellerId={setSelectedSellerId}
+                                setPreviousPage={setPreviousPage}
+                                currentPageName='won-auctions-detail'
+                            />
+                        </div>
                         {/* )} */}
 
                         {/* ── Need Help ── */}

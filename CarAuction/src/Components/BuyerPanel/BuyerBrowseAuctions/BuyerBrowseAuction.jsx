@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Heart, Bookmark, LayoutGrid, List, Car } from 'lucide-react';
 import FilterDropdown from '../BuyerSharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { UseCountDown } from '../BuyerSharedComponents/UseCountDown';
 import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
@@ -10,6 +11,7 @@ import { getPaginationRange } from '../../utils/getPaginationRange';
 import { formatLabel, formatPrice } from '../../../utils/formatters';
 import { useGetAllAuctions, useGetDistinctMakes, useGetDistinctModel } from '../../../hook/useAuction';
 import { useToggleWatchlist } from '../../../hook/useWatchlist';
+import Pagination from '../BuyerSharedComponents/Pagination';
 
 const getStatusStyles = (status) => {
     switch (status) {
@@ -173,12 +175,19 @@ function BuyerBrowseAuction({ setCurrentPage, setSelectedVehicleId, setPreviousP
         });
     }
 
-    if (isLoading) return <p className="p-10 text-center">Loading auctions....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading auctions..."
+                subtitle="Fetching available vehicles and auction listings"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auctions list</p>;
 
     return (
         <div className="w-full pb-8">
-            
+
             {/* Buyer Heading */}
             <motion.div
                 initial={{ opacity: 0, y: 12 }}
@@ -498,12 +507,12 @@ function BuyerBrowseAuction({ setCurrentPage, setSelectedVehicleId, setPreviousP
                                                     setCurrentPage("browse-auctions-detail");
                                                 }}
                                                 className={`w-full px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer ${item.auctionStatus === "live"
-                                                        ? "bg-linear-to-r from-[#0B1E3D] to-[#16325B] hover:from-[#132C54] hover:to-[#1E4078] text-white shadow-md shadow-[#0B1E3D]/15"
-                                                        : item.auctionStatus === "upcoming"
-                                                            ? "bg-[#0B1E3D]/8 text-[#0B1E3D] hover:bg-linear-to-r hover:from-[#0B1E3D] hover:to-[#16325B] hover:text-white"
-                                                            : item.auctionStatus === "canceled"
-                                                                ? "bg-rose-50/90 text-rose-600 hover:bg-rose-100"
-                                                                : "bg-slate-100/90 text-[#0B1E3D] hover:bg-[#0B1E3D] hover:text-white"
+                                                    ? "bg-linear-to-r from-[#0B1E3D] to-[#16325B] hover:from-[#132C54] hover:to-[#1E4078] text-white shadow-md shadow-[#0B1E3D]/15"
+                                                    : item.auctionStatus === "upcoming"
+                                                        ? "bg-[#0B1E3D]/8 text-[#0B1E3D] hover:bg-linear-to-r hover:from-[#0B1E3D] hover:to-[#16325B] hover:text-white"
+                                                        : item.auctionStatus === "canceled"
+                                                            ? "bg-rose-50/90 text-rose-600 hover:bg-rose-100"
+                                                            : "bg-slate-100/90 text-[#0B1E3D] hover:bg-[#0B1E3D] hover:text-white"
                                                     }`}
                                             >
                                                 {item.auctionStatus === "live"
@@ -539,71 +548,11 @@ function BuyerBrowseAuction({ setCurrentPage, setSelectedVehicleId, setPreviousP
                 </div>
 
                 {/* Borderless Pagination Bar */}
-                {totalPages > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-4 bg-white rounded-2xl px-4 sm:px-5 py-3.5 mt-6 shadow-[0_14px_38px_-12px_rgba(11,30,61,0.1)]">
-                        {/* Page Info */}
-                        <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
-                            <span>Page</span>
-
-                            <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-lg bg-slate-50 font-bold text-[#0B1E3D]">
-                                {page}
-                            </span>
-
-                            <span>of</span>
-
-                            <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
-                        </div>
-
-                        {/* Page Controls */}
-                        <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-                            <motion.button
-                                type="button"
-                                whileTap={{ scale: 0.96 }}
-                                onClick={() => setPage((p) => p - 1)}
-                                disabled={page === 1}
-                                className="h-9 px-3.5 flex items-center justify-center rounded-xl bg-slate-50 text-xs font-semibold text-[#0B1E3D] hover:bg-amber-50 hover:text-[#D97706] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            >
-                                Previous
-                            </motion.button>
-
-                            <div className="flex items-center gap-1">
-                                {getPaginationRange(page, totalPages).map((num, idx) =>
-                                    num === "..." ? (
-                                        <span
-                                            key={`dot-${idx}`}
-                                            className="w-8 h-9 flex items-center justify-center text-xs font-semibold text-slate-400"
-                                        >
-                                            ...
-                                        </span>
-                                    ) : (
-                                        <motion.button
-                                            type="button"
-                                            key={num}
-                                            whileTap={{ scale: 0.94 }}
-                                            onClick={() => setPage(num)}
-                                            className={`w-9 h-9 flex items-center justify-center rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${page === num
-                                                ? "bg-[#0B1E3D] text-white shadow-md shadow-[#0B1E3D]/20"
-                                                : "bg-slate-50/80 text-slate-600 hover:bg-amber-50 hover:text-[#D97706]"
-                                                }`}
-                                        >
-                                            {num}
-                                        </motion.button>
-                                    )
-                                )}
-                            </div>
-
-                            <motion.button
-                                type="button"
-                                whileTap={{ scale: 0.96 }}
-                                onClick={() => setPage((p) => p + 1)}
-                                disabled={page === totalPages}
-                                className="h-9 px-3.5 flex items-center justify-center rounded-xl bg-slate-50 text-xs font-semibold text-[#0B1E3D] hover:bg-amber-50 hover:text-[#D97706] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            >
-                                Next
-                            </motion.button>
-                        </div>
-                    </div>
-                )}
+                <Pagination
+    page={page}
+    totalPages={totalPages}
+    onPageChange={(nextPage) => setPage(nextPage)}
+/>
             </div>
         </div>
     )

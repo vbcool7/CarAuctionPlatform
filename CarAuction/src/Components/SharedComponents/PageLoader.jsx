@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { CarFront } from 'lucide-react';
 
-function SellerPageLoader({
+function PageLoader({
     title = 'Loading seller workspace...',
     subtitle = 'Syncing your vehicles, bids, and payouts',
     minHeightClass = 'min-h-[60vh]',
@@ -54,4 +54,4 @@ function SellerPageLoader({
     );
 }
 
-export default SellerPageLoader;
+export default PageLoader;

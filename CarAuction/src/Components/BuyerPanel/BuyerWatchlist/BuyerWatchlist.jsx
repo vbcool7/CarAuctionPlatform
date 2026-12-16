@@ -1,12 +1,14 @@
 
 import React, { useState } from 'react';
-import { Eye, Heart} from 'lucide-react';
+import { Eye, Heart } from 'lucide-react';
 import { UseCountDown } from '../BuyerSharedComponents/UseCountDown';
 import { useClearWatchlist, useGetMyWatchlist, useToggleWatchlist } from '../../../hook/useWatchlist';
 import { useEffect } from 'react';
 import FilterDropdown from '../BuyerSharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { formatLabel } from '../../../utils/formatters';
 import { getPaginationRange } from '../../utils/getPaginationRange';
+import Pagination from '../BuyerSharedComponents/Pagination';
 
 const filterConfig = [
     {
@@ -126,7 +128,7 @@ const AuctionCountdown = ({ vehicle }) => {
     return null;
 };
 
-function BuyerWatchlist({ setCurrentPage, setSelectedVehicleId, setPreviousPage, openBidModal }) {
+function BuyerWatchlist({ setCurrentPage, setSelectedVehicleId, setPreviousPage }) {
 
     const [activeTab, setActiveTab] = useState('all');
     const [page, setPage] = useState(1);
@@ -160,7 +162,14 @@ function BuyerWatchlist({ setCurrentPage, setSelectedVehicleId, setPreviousPage,
         clearWatchlist();
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading watchlist vehicles....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading watchlist..."
+                subtitle="Fetching your saved vehicles and current bid updates"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load watchlist vehicles</p>;
 
     return (
@@ -354,8 +363,12 @@ function BuyerWatchlist({ setCurrentPage, setSelectedVehicleId, setPreviousPage,
                                     <div className="p-4 pt-0">
                                         <div className="flex gap-2 pt-3 border-t border-slate-100">
                                             <button
-                                                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#0B1E3D] hover:bg-slate-100 hover:border-slate-300 active:scale-[0.98] transition-all duration-200 shadow-sm"
-                                            >
+                                                onClick={() => {
+                                                    setSelectedVehicleId(vehicle._id);
+                                                    setPreviousPage("browse-auctions");
+                                                    setCurrentPage("browse-auctions-detail");
+                                                }}
+                                                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#0B1E3D] hover:bg-slate-100 hover:border-slate-300 active:scale-[0.98] transition-all duration-200 shadow-sm">
                                                 <Eye size={14} />
                                                 View Details
                                             </button>
@@ -394,70 +407,11 @@ function BuyerWatchlist({ setCurrentPage, setSelectedVehicleId, setPreviousPage,
                 )}
 
                 {/* Pagination */}
-                {totalPages > 1 && (
-                    <div className="flex items-center justify-between gap-4 px-5 py-4 mt-5 ">
-                        <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
-                            <span>Page</span>
-
-                            <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-lg bg-slate-50 border border-slate-100 font-bold text-[#0B1E3D]">
-                                {page}
-                            </span>
-
-                            <span>of</span>
-
-                            <span className="font-semibold text-[#0B1E3D]">
-                                {totalPages}
-                            </span>
-                        </div>
-
-                        {/* Pagination */}
-                        <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-                            <button
-                                type="button"
-                                onClick={() => setPage((p) => p - 1)}
-                                disabled={page === 1}
-                                className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                            >
-                                Previous
-                            </button>
-
-                            <div className="flex items-center gap-1">
-                                {getPaginationRange(page, totalPages).map((num, idx) =>
-                                    num === "..." ? (
-                                        <span
-                                            key={`dot-${idx}`}
-                                            className=" w-8 h-9 flex items-center justify-center text-xs font-semibold text-slate-400"
-                                        >
-                                            ...
-                                        </span>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            key={num}
-                                            onClick={() => setPage(num)}
-                                            className={` w-9 h-9 flex items-center justify-center rounded-lg text-xs font-bold border transition-all duration-200
-                                                                                                                ${page === num
-                                                    ? "bg-[#0B1E3D] text-white border-[#0B1E3D] shadow-md shadow-slate-200 scale-[1.02]"
-                                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-[#0B1E3D] hover:text-[#0B1E3D]"
-                                                }`}
-                                        >
-                                            {num}
-                                        </button>
-                                    )
-                                )}
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={() => setPage((p) => p + 1)}
-                                disabled={page === totalPages}
-                                className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                            >
-                                Next
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <Pagination
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={(nextPage) => setPage(nextPage)}
+                />
             </div>
         </div>
     )

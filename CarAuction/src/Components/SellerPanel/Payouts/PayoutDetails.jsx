@@ -1,6 +1,9 @@
 
 import React from 'react';
-import { ArrowLeft, Circle, CircleHelp, Download, Hourglass, Info, Landmark, MessageCircle, CheckCircle2, Wallet, Car, Clock, XCircle, } from 'lucide-react';
+import {
+    ArrowLeft, Circle, CircleHelp, Download, Hourglass, Info, Landmark, MessageCircle, CheckCircle2, Wallet, Car, Clock, XCircle,
+} from 'lucide-react';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { toast } from 'react-toastify';
 
 import { formatDateTime, formatLabel, formatPrice, } from '../../../utils/formatters';
@@ -49,13 +52,11 @@ function PayoutDetails({ payoutId, setCurrentPage }) {
 
     if (isLoading) {
         return (
-            <div className="flex flex-col items-center justify-center py-20">
-                <div className="w-9 h-9 border-4 border-amber-100 border-t-amber-600 rounded-full animate-spin" />
-                <p className="text-sm text-slate-500 mt-4">
-                    Loading payout details...
-                </p>
-            </div>
-        );
+            <PageLoader
+                title="Loading payout details..."
+                subtitle="Fetching earnings, commission details, and payout status"
+            />
+        )
     }
 
     if (isError || !payout) {
@@ -152,7 +153,7 @@ function PayoutDetails({ payoutId, setCurrentPage }) {
                     </button>
                 </div>
             </div>
-             
+
             {/* dispute hold badge */}
             {payout.disputeHold && (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4">

@@ -4,6 +4,7 @@ import { Gavel, Users, Car, Clock, LayoutGrid, List, Heart, MapPin, Gauge, Heads
 import { toast } from 'react-toastify';
 import SearchBar from '../BuyerSharedComponents/Searchbar';
 import FilterDropdown from '../BuyerSharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { formatLabel, formatPrice } from '../../../utils/formatters';
 import { useGetTopBidders } from '../../../hook/useBid';
@@ -11,6 +12,7 @@ import { getPaginationRange } from '../../utils/getPaginationRange';
 import { useGetAllAuctions, useGetDistinctMakes, useGetDistinctModel } from '../../../hook/useAuction';
 import { UseCountDown } from '../BuyerSharedComponents/UseCountDown';
 import { useToggleWatchlist } from '../../../hook/useWatchlist';
+import Pagination from '../BuyerSharedComponents/Pagination';
 
 const stats = [
     {
@@ -208,7 +210,14 @@ function BuyerLiveAuctions({ setCurrentPage, setSelectedVehicleId, setPreviousPa
         });
     }
 
-    if (isLoading) return <p className="p-10 text-center">Loading auctions....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading live auction details..."
+                subtitle="Connecting to real-time bidding rooms and active lots"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auctions list</p>;
 
     return (
@@ -492,74 +501,11 @@ function BuyerLiveAuctions({ setCurrentPage, setSelectedVehicleId, setPreviousPa
                     </div>
 
                     {/* Pagination */}
-                    {auctions?.length > 0 && totalPages > 1 && (
-                        <div className="flex items-center justify-between gap-4 px-5 py-4 mt-5">
-                            {totalPages > 1 && (
-                                <div className="flex items-center justify-between gap-4 px-5 py-4 mt-5 ">
-                                    <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
-                                        <span>Page</span>
-
-                                        <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-lg bg-slate-50 border border-slate-100 font-bold text-[#0B1E3D]">
-                                            {page}
-                                        </span>
-
-                                        <span>of</span>
-
-                                        <span className="font-semibold text-[#0B1E3D]">
-                                            {totalPages}
-                                        </span>
-                                    </div>
-
-                                    {/* Pagination */}
-                                    <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-                                        <button
-                                            type="button"
-                                            onClick={() => setPage((p) => p - 1)}
-                                            disabled={page === 1}
-                                            className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                                        >
-                                            Previous
-                                        </button>
-
-                                        <div className="flex items-center gap-1">
-                                            {getPaginationRange(page, totalPages).map((num, idx) =>
-                                                num === "..." ? (
-                                                    <span
-                                                        key={`dot-${idx}`}
-                                                        className=" w-8 h-9 flex items-center justify-center text-xs font-semibold text-slate-400"
-                                                    >
-                                                        ...
-                                                    </span>
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        key={num}
-                                                        onClick={() => setPage(num)}
-                                                        className={` w-9 h-9 flex items-center justify-center rounded-lg text-xs font-bold border transition-all duration-200
-                                                            ${page === num
-                                                                ? "bg-[#0B1E3D] text-white border-[#0B1E3D] shadow-md shadow-slate-200 scale-[1.02]"
-                                                                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-[#0B1E3D] hover:text-[#0B1E3D]"
-                                                            }`}
-                                                    >
-                                                        {num}
-                                                    </button>
-                                                )
-                                            )}
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => setPage((p) => p + 1)}
-                                            disabled={page === totalPages}
-                                            className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200"
-                                        >
-                                            Next
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
+                    <Pagination
+                        page={page}
+                        totalPages={totalPages}
+                        onPageChange={(nextPage) => setPage(nextPage)}
+                    />
 
                     {/* ========= how it works ========= */}
                     <div className="w-full bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">

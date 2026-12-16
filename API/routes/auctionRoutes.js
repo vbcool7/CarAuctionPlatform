@@ -7,7 +7,7 @@ import requirePermission from '../middlewares/requirePermission.js';
 import {
     getMyAuctions, getMyAuctionById,
     cancelAuction,
-    getAllAuctions, getDistinctMakes, getDistinctModels, getupcomingAuctionDates, getLostAuctions, getAuctionDetail,
+    getAllAuctions, getDistinctMakes, getDistinctModels, getupcomingAuctionDates, getLostAuctions, getLostAuctionDetail, getAuctionDetail,
     getHomeLiveAuctions, getHomeSoldedVehicles, getPublicAuctions, getPublicAuctionStats, getPublicAuctionDetail, getUpcomingAuctionDates,
     getLatestLiveAuctions, getLatestUpcomingAuctions, getLatestEndedAuctions, getPublicSellerAuctions, 
 } from '../controllers/auctionController.js';
@@ -28,6 +28,7 @@ router.get('/get-all-auctions', authMiddleware(['buyer']), getAllAuctions);
 router.get('/get-auction-detail/:id', authMiddleware(['buyer']), getAuctionDetail)
 router.get('/get-upcoming-auction-dates', getupcomingAuctionDates);
 router.get('/get-lost-auctions-buyer', authMiddleware(['buyer']), getLostAuctions);
+router.get('/lost-auction-detail/:vehicleId', authMiddleware(['buyer']), getLostAuctionDetail);
 
 // ============================================= PUBLIC
 router.get('/get-live-auctions', getHomeLiveAuctions);

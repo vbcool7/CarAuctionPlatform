@@ -5,6 +5,7 @@ import { CheckCircle } from 'lucide-react';
 import EvidencePicker from '../Dispute/EvidencePicker';
 import EvidenceList from '../Dispute/EvidenceList';
 import DisputeChat from '../Dispute/DisputeChat';
+import PageLoader from '../PageLoader';
 
 import { useGetMyDispute, useRespondToDispute, useWithdrawDispute } from '../../../hook/useDispute';
 import { formatDateTime, formatLabel, formatPrice } from '../../../utils/formatters';
@@ -61,7 +62,14 @@ function DisputeDetail({ disputeId, setCurrentPage, backPage = 'disputes' }) {
         </button>
     );
 
-    if (isLoading) return <div className="pb-6 space-y-6">{back}<p className="text-sm text-slate-500">Loading dispute...</p></div>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading your dispute details..."
+                subtitle="Fetching open and resolved case updates"
+            />
+        )
+    }
     if (isError || !d) return <div className="pb-6 space-y-6">{back}<p className="text-sm text-red-600">Could not load this dispute.</p></div>;
 
     const meta = STATUS_META[d.status] || STATUS_META.closed;
@@ -185,7 +193,7 @@ function DisputeDetail({ disputeId, setCurrentPage, backPage = 'disputes' }) {
                         </div>
                     </Card>
                 </div>
-                
+
                 {/* summary */}
                 <div className="space-y-6">
                     <Card title="Summary">
@@ -200,7 +208,7 @@ function DisputeDetail({ disputeId, setCurrentPage, backPage = 'disputes' }) {
                         <Row label={counterLabel} value={d.counterparty?.name} />
                         <Row label="Raised On" value={formatDateTime(d.createdAt)} />
                     </Card>
-                     
+
                     {/* vehicle detail */}
                     {d.vehicleTitle && (
                         <Card title="Vehicle">
@@ -221,7 +229,7 @@ function DisputeDetail({ disputeId, setCurrentPage, backPage = 'disputes' }) {
                             </div>
                         </Card>
                     )}
-                    
+
                     {/* action */}
                     {d.canWithdraw && (
                         <Card title="Actions">

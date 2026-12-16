@@ -2,6 +2,8 @@
 import React, { useEffect } from 'react';
 import SearchBar from '../SellerSharedComponents/SearchBar';
 import FilterDropdown from '../SellerSharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
+
 import { useState } from 'react';
 import { useClearWatchlist, useGetMyWatchlist, useToggleWatchlist } from '../../../hook/useWatchlist';
 import { getPaginationRange } from '../../../utils/getPaginationRange';
@@ -177,7 +179,14 @@ function Watchlist({ setCurrentPage }) {
         clearWatchlist();
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading watchlist vehicles....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading your watchlist..."
+                subtitle="Fetching saved vehicles and watched auctions"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load watchlist vehicles</p>;
 
     return (

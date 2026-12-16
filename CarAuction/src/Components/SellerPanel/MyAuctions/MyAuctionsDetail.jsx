@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Download, File, Share2 } from 'lucide-react';
 import CancelAuctionModal from '../SellerSharedComponents/CancelAuctionModal';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { UseCountDown } from '../SellerSharedComponents/UseCountDown';
 import { formatLabel, formatPrice } from '../../../utils/formatters';
@@ -123,7 +124,14 @@ function MyAuctionsDetail({ setCurrentPage, auctionId, setSelectedMyVehicleId })
 
     const countdown = UseCountDown(statusInfo?.showCountdown ? statusInfo.targetDateTime : null);
 
-    if (isLoading) return <p className="p-10 text-center">Loading auction details....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading your auction details..."
+                subtitle="Fetching live, upcoming, and past vehicle auctions"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load auction details</p>;
 
     if (!vehicle) {

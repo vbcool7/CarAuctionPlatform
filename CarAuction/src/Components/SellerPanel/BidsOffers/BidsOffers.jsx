@@ -6,7 +6,7 @@ import FilterDropdown from '../SellerSharedComponents/FilterDropdown';
 import { useGetMyBids } from '../../../hook/useBid';
 import { getPaginationRange } from '../../../utils/getPaginationRange';
 import { useEffect } from 'react';
-import SellerPageLoader from '../SellerSharedComponents/SellerPageLoader';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 const recentActivities = [
     {
@@ -124,14 +124,14 @@ function BidsOffers({ setCurrentPage, setSelectedBidsOfferId }) {
         { key: 'canceled', label: 'Canceled', count: myBids?.tabCounts?.canceled || 0 },
     ];
 
-    if (isLoading){ 
-            return (
-                <SellerPageLoader
-      title="Loading your auctions..."
-      subtitle="Fetching live, upcoming, and past vehicle auctions"
-    />
-            )
-        }
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading bids & offers..."
+                subtitle="Fetching buyer bids and incoming offers"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load bids list</p>;
 
     return (

@@ -5,7 +5,7 @@ import { Gauge, User, CalendarDays, ShieldCheck, Shield } from 'lucide-react';
 function BuyerLostAuctionsDetailFeaturebar({ vehicle }) {
 
   const features = [
-    { icon: <Gauge size={24} />, title: 'Low Mileage', value: vehicle?.mileage || '45,200 KM' },
+    { icon: <Gauge size={24} />, title: 'Mileage', value: vehicle?.mileage || '45,200 KM' },
     { icon: <User size={24} />, title: 'One Owner', value: vehicle?.usage || 'Personal Use' },
     { icon: <CalendarDays size={24} />, title: 'Full Service History', value: vehicle?.serviceHistory || 'Available' },
     { icon: <ShieldCheck size={24} />, title: 'Accident Free', value: vehicle?.accidentStatus || 'Verified' },

@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Download, PauseCircle, Wallet } from 'lucide-react';
+import PageLoader from '../../SharedComponents/PageLoader';
 import { toast } from 'react-toastify';
 
 import { useGetMyPayouts, useRequestPayout } from '../../../hook/usePayout';
@@ -95,6 +96,15 @@ function Payouts({ setSelectedPayoutId, setCurrentPage }) {
         },
     ];
 
+    if (isLoading) {
+            return (
+                <PageLoader
+                    title="Loading payouts..."
+  subtitle="Fetching earnings, commission details, and payout status"
+                />
+            )
+        }
+
     return (
         <div className="pb-6 space-y-6">
 
@@ -164,7 +174,6 @@ function Payouts({ setSelectedPayoutId, setCurrentPage }) {
                 ))}
             </div>
 
-            {isLoading && <p className="text-sm">Loading payouts...</p>}
             {isError && <p className="text-sm text-red-500">Failed to load payouts</p>}
             {!isLoading && !isError && payouts.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-12 px-4 bg-white border border-slate-100 rounded-2xl text-center">

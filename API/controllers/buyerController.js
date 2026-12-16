@@ -1,10 +1,11 @@
 
 import bcrypt from 'bcrypt';
-import mongooe from 'mongoose';
+import mongoose from 'mongoose';
 import jwt, { decode } from 'jsonwebtoken';
 import Buyer from '../models/buyerModelSchema.js';
 import Bid from '../models/bidModelSchema.js';
 import Watchlist from '../models/watchlistModelSchema.js';
+import Order from '../models/orderModelSchema.js';
 import Admin from '../models/adminModelSchema.js';
 import OTP from '../models/otpModelSchema.js';
 
@@ -555,20 +556,20 @@ export const reuploadBuyerDocs = async (req, res) => {
         await buyer.save();
 
         try {
-    const staff = await Admin.find({ role: { $in: ['admin', 'auctionManager'] } }).select('_id').lean();
+            const staff = await Admin.find({ role: { $in: ['admin', 'auctionManager'] } }).select('_id').lean();
 
-    await Promise.allSettled(
-        staff.map((s) => createNotification({
-            recipientId: s._id,
-            recipientType: 'Admin',
-            type: 'buyer_documents_resubmitted',
-            title: 'Buyer re-uploaded documents',
-            message: `${buyer.firstName} ${buyer.lastName} (${buyer.buyerId}) re-submitted ${group} documents for review.`,
-        }))
-    );
-} catch (notifyErr) {
-    console.error('Buyer reupload notification failed:', notifyErr.message);
-}
+            await Promise.allSettled(
+                staff.map((s) => createNotification({
+                    recipientId: s._id,
+                    recipientType: 'Admin',
+                    type: 'buyer_documents_resubmitted',
+                    title: 'Buyer re-uploaded documents',
+                    message: `${buyer.firstName} ${buyer.lastName} (${buyer.buyerId}) re-submitted ${group} documents for review.`,
+                }))
+            );
+        } catch (notifyErr) {
+            console.error('Buyer reupload notification failed:', notifyErr.message);
+        }
 
         for (const url of oldUrls) {
             await deleteOldFileFromCloudinary(url);
@@ -762,32 +763,31 @@ export const updateBuyerProfile = async (req, res) => {
     }
 };
 
-// Get buyer dashboard stats - NOT WORKED
+// Get buyer dashboard stats
 export const getBuyerDashboardStats = async (req, res) => {
     try {
         const buyerId = req.user.id;
 
-        const [totalBids, watchlist] = await Promise.all([
-            Bid.countDocuments({
-                bidderId: buyerId,
-                bidderType: 'Buyer',
-                status: { $ne: 'archived' },
-            }),
-
-            Watchlist.findOne({
-                userId: buyerId,
-                userType: 'Buyer',
-            }).select('items'),
+        const [totalBids, watchlist, orderCount, spent] = await Promise.all([
+            Bid.countDocuments({ bidderId: buyerId, bidderType: 'Buyer', status: { $ne: 'archived' } }),
+            Watchlist.findOne({ userId: buyerId, userType: 'Buyer' }).select('items'),
+            // My Orders: auction + buy now, dono
+            Order.countDocuments({ buyerId }),
+            // total - only paid orders
+            Order.aggregate([
+                { $match: { buyerId: new mongoose.Types.ObjectId(buyerId), status: 'paid' } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
         ]);
-
-        const totalWatchlisted = watchlist?.items?.length || 0;
 
         return res.status(200).json({
             success: true,
             message: 'Buyer dashboard stats fetched successfully',
             data: {
                 totalBids,
-                totalWatchlisted,
+                totalWatchlisted: watchlist?.items?.length || 0,
+                totalWon: orderCount,
+                totalSpent: spent[0]?.total || 0,
             },
         });
     } catch (error) {

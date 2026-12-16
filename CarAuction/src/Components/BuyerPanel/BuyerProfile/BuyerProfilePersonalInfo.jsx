@@ -3,6 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Pencil, Building2, User, Briefcase, FileText, ExternalLink } from 'lucide-react';
 import { HiOutlineCamera } from 'react-icons/hi2';
+import PageLoader from '../../SharedComponents/PageLoader';
+
 import BuyerCustomDropdown from '../BuyerSharedComponents/BuyerCustomDropdown';
 import { useBuyerGet, useUpdateBuyerProfile } from '../../../hook/useBuyer';
 import useAuthStore from '../../../store/useAuthStore';
@@ -52,15 +54,12 @@ const formatDate = (value) =>
 
 const noop = () => { };
 
-// ── helpers (component ke BAHAR, taaki typing pe remount na ho) ──
-
 const ComingSoonPill = () => (
     <span className="ml-2 bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded normal-case tracking-normal">
         Coming soon
     </span>
 );
 
-// fieldset disabled: andar ke saare native inputs/buttons disable, pointer-events-none custom dropdown ke liye
 const ComingSoonBlock = ({ children, className = '' }) => (
     <fieldset disabled className={`min-w-0 opacity-60 pointer-events-none select-none ${className}`}>
         {children}
@@ -131,12 +130,10 @@ function BuyerProfilePersonalInfo() {
     const [photoFile, setPhotoFile] = useState(null);
     const [photoPreview, setPhotoPreview] = useState(null);
 
-    // server data -> form (edit mode band ho tab; cancel/save ke baad bhi reset)
     useEffect(() => {
         if (buyer && !isEditing) setMobile(buyer.mobile || '');
     }, [buyer, isEditing]);
 
-    // preview URL cleanup (naya preview aane pe / unmount pe purana revoke)
     useEffect(() => {
         return () => {
             if (photoPreview) URL.revokeObjectURL(photoPreview);
@@ -190,7 +187,14 @@ function BuyerProfilePersonalInfo() {
         });
     };
 
-    if (isLoading) return <p className="p-10 text-center">Loading profile...</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading profile settings..."
+                subtitle="Fetching your account details, preferences, and security settings"
+            />
+        )
+    }
     if (isError || !buyer) return <p className="p-10 text-center text-red-500">Failed to load profile</p>;
 
     const showBusinessInfo = ['dealer', 'business'].includes(buyer.buyerType);

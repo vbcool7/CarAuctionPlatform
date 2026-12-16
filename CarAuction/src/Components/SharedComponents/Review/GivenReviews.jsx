@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Star, CornerDownRight, Car, Hash, Pencil, Store } from 'lucide-react';
+import PageLoader from '../PageLoader';
 
 import { getPaginationRange } from '../../../utils/getPaginationRange';
 import { useGetMyGivenReviews, useUpdateFromList } from '../../../hook/useReview';
@@ -161,7 +162,14 @@ function GivenReviews({ showHeader = false }) {
     const [page, setPage] = useState(1);
     const { data, isLoading, isError, isFetching } = useGetMyGivenReviews(page, 10);
 
-    if (isLoading) return <p className="p-10 text-center">Loading reviews....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading reviews & ratings..."
+                subtitle="Fetching buyer ratings and seller feedback"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Could not load reviews</p>;
 
     const reviews = data?.reviews ?? [];

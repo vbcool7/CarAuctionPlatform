@@ -8,7 +8,7 @@ import BuyerSupportFAQs from './BuyerSupportFAQs';
 import BuyerSupportLiveChat from './BuyerSupportLiveChat';
 import BuyerSupportRequestCall from './BuyerSupportRequestCall';
 
-function BuyerSupport({ setCurrentPage }) {
+function BuyerSupport() {
   
   const [supportPage, setSupportPage] = useState('home');
 
@@ -89,7 +89,7 @@ function BuyerSupport({ setCurrentPage }) {
             <div className="lg:col-span-8 space-y-6">
               {supportPage === 'home' && <BuyerSupportStats setSupportPage={setSupportPage} />}
               {supportPage === 'submit-ticket' && <BuyerSupportSubmitTicket setSupportPage={setSupportPage} />}
-              {supportPage === 'faqs' && <BuyerSupportFAQs setSupportPage={setSupportPage} />}
+              {supportPage === 'faqs' && <BuyerSupportFAQs />}
               {supportPage === 'request-call' && <BuyerSupportRequestCall setSupportPage={setSupportPage} />}
             </div>
             <div className="lg:col-span-4 flex flex-col gap-6">

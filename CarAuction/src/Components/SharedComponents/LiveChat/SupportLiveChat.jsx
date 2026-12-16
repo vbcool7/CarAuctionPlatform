@@ -24,20 +24,6 @@ function Avatar({ name }) {
     );
 }
 
-/**
- * Buyer + Seller dono ke liye shared Live Chat window (presentational, API yahan nahi hai).
- * Data aur actions useSupportChat hook se aate hain.
- *
- * Props:
- *  onBack        : "Back to Support Center" click
- *  messages      : [{ _id, from: 'user'|'staff', text, createdAt, displayName, pending?, failed? }]
- *  status        : { online: boolean, workingHours: boolean } | null
- *  isLoading     : pehli baar load ho raha hai
- *  hasMore       : purane messages baaki hain
- *  isLoadingMore : purane messages aa rahe hain
- *  onLoadMore    : purane messages mangao
- *  onSend        : (text) => Promise   (fail hone par reject kare)
- */
 function SupportLiveChat({
     onBack,
     messages = [],

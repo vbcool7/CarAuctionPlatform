@@ -128,7 +128,7 @@ function SellerSidebar({ collapsed, onToggle, currentPage, onPageChange, mobileO
                         <img
                             src={BidDriveLogo}
                             alt="BidDrive"
-                            className="h-11 w-auto object-contain"
+                            className="h-13 w-auto object-contain"
                         />
 
                     </Link>

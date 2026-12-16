@@ -1,6 +1,8 @@
 
 import React, { useState } from 'react';
 import { Copy, Edit3, File, Undo2 } from 'lucide-react';
+import PageLoader from '../../SharedComponents/PageLoader';
+
 import { useVehicleDetail } from '../../../hook/useVehicle';
 import { formatDateTime, formatLabel, formatPrice } from '../../../utils/formatters';
 import { canSellerEdit } from '../../../utils/vehicleRules';
@@ -27,7 +29,14 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
     const [activeTab, setActiveTab] = useState('overview');
     const [selectedImage, setSelectedImage] = useState(0);
 
-    if (isLoading) return <p className="p-10 text-center">Loading vehicle details....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading your vehicle details..."
+                subtitle="Fetching your vehicle inventory and approval status"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load vehicle details</p>;
 
     const tabs = [
@@ -716,14 +725,14 @@ function MyVehiclesDetail({ setCurrentPage, myVehileId, setSelectedMyVehicleId }
                                     {/* Current / Starting Bid */}
                                     {vehicle.priceType === 'reserve_price' && (
                                         <div className='rounded-xl border border-amber-200 bg-amber-50 p-4'>
-                                        <p className='text-xs text-gray-500'>{bidLabel}</p>
+                                            <p className='text-xs text-gray-500'>{bidLabel}</p>
 
-                                        <p className='text-lg font-bold text-[#0B1E3D]'>
-                                            {formatPrice(bidValue) ?? "----"}
-                                        </p>
-                                    </div>
+                                            <p className='text-lg font-bold text-[#0B1E3D]'>
+                                                {formatPrice(bidValue) ?? "----"}
+                                            </p>
+                                        </div>
                                     )}
-                                    
+
                                 </div>
                             )}
 

@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Eye, MessageSquare, Search } from 'lucide-react';
+import PageLoader from '../PageLoader';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useSocket } from '../../../socket/SocketProvider';
@@ -65,7 +66,14 @@ function Dispute({ setCurrentPage, setSelectedDisputeId, detailPage = 'disputes-
         };
     }, [socket, queryClient]);
 
-    if (isLoading) return <p className="p-10 text-center">Loading disputes....</p>;
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading your disputes..."
+  subtitle="Fetching open and resolved case updates"
+            />
+        )
+    }
     if (isError) return <p className="p-10 text-center text-red-500">Failed to load disputes</p>;
 
     return (

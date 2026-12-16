@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Percent, Tag, TrendingUp, Wallet, LineChart, Download } from 'lucide-react';
 import SearchBar from '../SellerSharedComponents/SearchBar';
 import FilterDropdown from '../SellerSharedComponents/FilterDropdown';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { useGetMySales, useGetMySalesSummary } from '../../../hook/useSales';
 import { money, fmtDate, fmtTime, imgOf, STATUS_META, SOURCE_LABEL } from '../../../utils/salesUtils';
@@ -78,6 +79,15 @@ function SalesHistory({ setCurrentPage, setSelectedSalesId }) {
             extraClass: 'sm:col-span-2 lg:col-span-1',
         },
     ];
+
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading sales history..."
+  subtitle="Fetching completed sales and buyer payment records"
+            />
+        )
+    }
 
     return (
         <div className='pb-6 space-y-6'>

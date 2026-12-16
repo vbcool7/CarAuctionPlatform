@@ -4,11 +4,13 @@ import { FileText, Download, ShieldCheck } from 'lucide-react';
 import { VscFilePdf } from "react-icons/vsc";
 import { IoIosLock } from "react-icons/io";
 import BuyerContactSupport from '../BuyerSharedComponents/BuyerContactSupport';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 import { getPaginationRange } from '../../utils/getPaginationRange';
 import { formatDateTime, formatPrice } from '../../../utils/formatters';
 import { useDownloadBuyerInvoice } from '../../../hook/useInvoice';
 import { useGetMyOrders, useGetMyOrdersSummary } from '../../../hook/usePayment';
+import Pagination from '../BuyerSharedComponents/Pagination';
 
 const tabs = [
     { name: 'All Invoices', status: '' },
@@ -58,6 +60,15 @@ function BuyerInvoices() {
         totalPaid: summary.paid?.total || 0,
         totalDue: summary.pending_payment?.total || 0,
     };
+
+    if (isLoading) {
+        return (
+            <PageLoader
+                title="Loading invoices..."
+                subtitle="Fetching billing statements and downloadable receipts"
+            />
+        )
+    }
 
     return (
         <div className='pb-6'>
@@ -174,7 +185,7 @@ function BuyerInvoices() {
                                                         </div>
                                                     </div>
                                                 </td>
-                                                
+
                                                 {/* vehicle details */}
                                                 <td className="px-6 py-4">
                                                     <div className="flex items-center gap-3">
@@ -199,8 +210,8 @@ function BuyerInvoices() {
                                                             </p>
                                                             <div className="flex items-center gap-1.5 mt-0.5">
                                                                 <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${order.source === 'auction'
-                                                                        ? 'bg-amber-50 text-[#D97706] border border-amber-200/60'
-                                                                        : 'bg-emerald-50 text-emerald-600 border border-emerald-200/60'
+                                                                    ? 'bg-amber-50 text-[#D97706] border border-amber-200/60'
+                                                                    : 'bg-emerald-50 text-emerald-600 border border-emerald-200/60'
                                                                     }`}>
                                                                     {order.source === 'auction' ? 'Auction' : 'Buy Now'}
                                                                 </span>
@@ -250,58 +261,11 @@ function BuyerInvoices() {
                     </div>
 
                     {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-between gap-4 px-5 py-4 mt-5 ">
-                            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
-                                <span>Page</span>
-                                <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-lg bg-slate-50 border border-slate-100 font-bold text-[#0B1E3D]">{page}</span>
-                                <span>of</span>
-                                <span className="font-semibold text-[#0B1E3D]">{totalPages}</span>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 mx-auto sm:mx-0 sm:ml-auto">
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => p - 1)}
-                                    disabled={page === 1}
-                                    className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200">
-                                    Previous
-                                </button>
-
-                                <div className="flex items-center gap-1">
-                                    {getPaginationRange(page, totalPages).map((num, idx) =>
-                                        num === "..." ? (
-                                            <span
-                                                key={`dot-${idx}`}
-                                                className=" w-8 h-9 flex items-center justify-center text-xs font-semibold text-slate-400">
-                                                ...
-                                            </span>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                key={num}
-                                                onClick={() => setPage(num)}
-                                                className={` w-9 h-9 flex items-center justify-center rounded-lg text-xs font-bold border transition-all duration-200
-                                                    ${page === num
-                                                        ? "bg-[#0B1E3D] text-white border-[#0B1E3D] shadow-md shadow-slate-200 scale-[1.02]"
-                                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-[#0B1E3D] hover:text-[#0B1E3D]"
-                                                    }`}>
-                                                {num}
-                                            </button>
-                                        )
-                                    )}
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => p + 1)}
-                                    disabled={page === totalPages}
-                                    className=" h-9 px-3.5 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#0B1E3D] hover:bg-slate-50 hover:border-[#0B1E3D] disabled:opacity-35 disabled:cursor-not-allowed transition-all duration-200">
-                                    Next
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                    <Pagination
+    page={page}
+    totalPages={totalPages}
+    onPageChange={(nextPage) => setPage(nextPage)}
+/>
                 </div>
 
                 {/* summary */}

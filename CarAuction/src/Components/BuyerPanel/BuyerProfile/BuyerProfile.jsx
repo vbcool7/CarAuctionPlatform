@@ -10,6 +10,7 @@ import BuyerProfilePaymentSidebar from './BuyerProfilePaymentSidebar';
 import BuyerProfileAddressSidebar from './BuyerProfileAddressSidebar';
 import BuyerProfilePayment from './BuyerProfilePayment';
 import BuyerProfileAddress from './BuyerProfileAddress';
+import PageLoader from '../../SharedComponents/PageLoader';
 
 const tabs = [
     { name: 'My Profile', label: 'My Profile', },

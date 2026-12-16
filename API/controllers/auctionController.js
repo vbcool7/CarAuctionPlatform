@@ -1248,6 +1248,58 @@ export const getLostAuctions = async (req, res) => {
     }
 };
 
+// GET /auction/lost-auction-detail/:vehicleId
+export const getLostAuctionDetail = async (req, res) => {
+    try {
+        const { vehicleId } = req.params;
+        if (!mongoose.isValidObjectId(vehicleId)) {
+            return res.status(400).json({ success: false, message: 'Invalid vehicle id' });
+        }
+
+        const myBids = await Bid.find({
+            vehicleId,
+            bidderId: req.user.id,
+            bidderType: 'Buyer',
+            status: { $nin: ['won', 'withdrawn'] },
+        }).select('amount status createdAt').sort({ amount: -1 }).lean();
+
+        const notFound = () => res.status(404).json({ success: false, message: 'Lost auction not found' });
+        if (!myBids.length) return notFound();
+
+        const vehicle = await Vehicle.findOne({
+            _id: vehicleId,
+            auctionStatus: { $in: ['sold', 'unsold', 'reserve-not-met'] },
+        })
+            .select('listingId vehicleType make model year trim bodyType mileage transmission fuelType drivetrain engineSize cylinders exteriorColor interiorColor emirate city titleStatus accidentHistory overallCondition mechanicalCondition interiorCondition exteriorCondition tiresCondition vehicleDescription images auctionStatus auctionEndDateTime priceType startingBidPrice currentBid sellerId')
+            .populate('sellerId', 'businessName')
+            .lean();
+        if (!vehicle) return notFound();
+
+        let winningBid = null;
+        if (vehicle.auctionStatus === 'sold') {
+            const won = await Bid.findOne({ vehicleId, status: 'won' }).select('amount').lean();
+            winningBid = won?.amount ?? null;
+        } else if (vehicle.auctionStatus === 'reserve-not-met') {
+            winningBid = vehicle.currentBid ?? null;
+        }
+
+        const LABELS = { sold: 'Outbid', unsold: 'Auction Unsold', 'reserve-not-met': 'Reserve Not Met' };
+        const { sellerId, ...car } = vehicle;
+
+        return res.status(200).json({
+            success: true,
+            vehicle: { ...car, sellerBusinessName: sellerId?.businessName || null },
+            myBids,
+            yourBid: myBids[0].amount,
+            winningBid,
+            resultLabel: myBids[0].status === 'canceled' ? 'Bid Canceled' : LABELS[vehicle.auctionStatus],
+        });
+    } catch (err) {
+        console.error('getLostAuctionDetail error:', err);
+        return res.status(500).json({ success: false, message: 'Server Error Occured' });
+    }
+};
+
 // get upcoming auction date
 export const getupcomingAuctionDates = async (req, res) => {
     try {
