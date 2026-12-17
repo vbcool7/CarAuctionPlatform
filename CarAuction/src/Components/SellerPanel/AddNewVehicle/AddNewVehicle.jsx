@@ -2033,6 +2033,7 @@ function AddNewVehicle({ setCurrentPage }) {
                                                 { label: "7 Days", value: "7_days" },
                                                 { value: "21_days", label: "21 Days" },
                                                 { value: "30_days", label: "30 Days" },
+                                                { value: "60_days", label: "60 Days" },
                                             ]}
                                         />
                                         <p className="mt-1 text-[12px] text-slate-500">Duration of the auction</p>

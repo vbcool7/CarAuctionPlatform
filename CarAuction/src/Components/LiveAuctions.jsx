@@ -207,7 +207,7 @@ function LiveAuctions() {
           </motion.p>
         </motion.div>
 
-        {/* Stats */}
+        {/* Stats Grid — Navy Header + Crisp White Card Style */}
         <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
           {stats.map((stat, index) => {
             const isLiveOrUrgent = index === 0 || index === 3;
@@ -215,74 +215,91 @@ function LiveAuctions() {
             return (
               <motion.div
                 key={stat.label}
-                initial={{ opacity: 0, y: 16, scale: 0.98 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}
                 transition={{
                   type: 'spring',
-                  stiffness: 300,
-                  damping: 24,
-                  delay: index * 0.06,
+                  stiffness: 280,
+                  damping: 22,
+                  mass: 0.9,
+                  delay: index * 0.07,
                 }}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.98 }}
-                className="group relative min-w-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition-colors duration-200 hover:border-[#D97706]/40 hover:shadow-lg hover:shadow-slate-200/60 sm:p-5"
+                whileHover="hovered"
+                whileTap={{ scale: 0.975 }}
+                className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_12px_30px_-18px_rgba(11,30,61,0.18)] transition-colors duration-200 hover:border-[#D97706] hover:shadow-[0_20px_42px_-18px_rgba(11,30,61,0.26)]"
               >
-                {/* Top Amber Accent Line on Hover */}
-                <motion.span
-                  initial={{ scaleX: 0 }}
-                  whileHover={{ scaleX: 1 }}
-                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                  className="pointer-events-none absolute inset-x-0 top-0 h-0.5 origin-left bg-linear-to-r from-[#D97706] via-amber-400 to-[#0B1E3D] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                />
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                {/* Top Navy Header Strip */}
+                <div className="relative flex items-center justify-between gap-2 bg-[#0B1E3D] px-4 py-2.5 text-white">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-[10px] font-bold tracking-wider text-slate-200 uppercase">
                     {isLiveOrUrgent && (
                       <span className="relative flex h-2 w-2 shrink-0">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D97706] opacity-75" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#D97706]" />
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400" />
                       </span>
                     )}
                     <span className="truncate">{stat.label}</span>
                   </span>
 
                   <motion.div
-                    whileHover={{ rotate: 8, scale: 1.08 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl shadow-2xs ${stat.bgColor}`}
+                    variants={{
+                      hovered: { scale: 1.15, rotate: -10 },
+                    }}
+                    transition={{ type: 'spring', stiffness: 460, damping: 16 }}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm shadow-2xs ${stat.bgColor}`}
                   >
                     {stat.icon}
                   </motion.div>
-                </div>
 
-                <motion.p
-                  initial={{ opacity: 0, y: 8 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 'some' }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 320,
-                    damping: 22,
-                    delay: index * 0.06 + 0.08,
-                  }}
-                  className="mt-3.5 truncate text-2xl font-extrabold tracking-tight text-[#0B1E3D] sm:text-3xl"
-                >
-                  {stat.value}
-                </motion.p>
-
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-slate-400">
-                  <span className="truncate">
-                    {index === 3 ? 'Closing soon' : 'Real-time count'}
-                  </span>
+                  {/* Amber Sweep Bar Under Navy Header */}
                   <motion.span
-                    whileHover={{ x: 2 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-                    className="shrink-0 font-semibold text-slate-600 transition-colors group-hover:text-[#D97706]"
-                  >
-                    Active
-                  </motion.span>
+                    variants={{
+                      hovered: { scaleX: 1, opacity: 1 },
+                    }}
+                    initial={{ scaleX: 0, opacity: 0 }}
+                    transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-linear-to-r from-[#D97706] via-amber-400 to-amber-300"
+                  />
                 </div>
+
+                {/* Body: Primary Value + Footer Status */}
+                <motion.div
+                  variants={{
+                    hovered: { y: -2 },
+                  }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                  className="flex flex-1 flex-col justify-between p-4 sm:p-5"
+                >
+                  <motion.p
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{
+                      duration: 0.35,
+                      ease: [0.22, 1, 0.36, 1],
+                      delay: index * 0.07 + 0.1,
+                    }}
+                    className="truncate text-2xl font-extrabold tracking-tight text-[#0B1E3D] tabular-nums sm:text-3xl"
+                  >
+                    {stat.value}
+                  </motion.p>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px]">
+                    <span className="truncate font-medium text-slate-500">
+                      {index === 3 ? 'Closing soon' : 'Real-time count'}
+                    </span>
+
+                    <motion.span
+                      variants={{
+                        hovered: { x: 3 },
+                      }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                      className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] ring-1 ring-inset ring-amber-200/80 transition-colors group-hover:bg-[#D97706] group-hover:text-white group-hover:ring-[#D97706]"
+                    >
+                      Active
+                    </motion.span>
+                  </div>
+                </motion.div>
               </motion.div>
             );
           })}
@@ -653,7 +670,7 @@ function LiveAuctions() {
       <AnimatePresence>
         {mobileFilterOpen && (
           <div className="fixed inset-0 z-50 flex justify-end lg:hidden">
-            
+
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}

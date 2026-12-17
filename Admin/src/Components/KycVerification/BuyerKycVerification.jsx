@@ -3,6 +3,8 @@ import React from 'react';
 import { BadgeCheck, Calendar, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, Download, Eye, FileText, Info, LayoutGrid, ShieldCheck, XCircle, Clock } from 'lucide-react';
 import { useState } from 'react';
 import PageLoader from '../SharedComponents/PageLoader';
+
+import { formatLabel } from '../utils/formatter';
 import { useGetAllBuyers } from '../../hooks/useBuyer';
 import { getPaginationRange } from '../utils/getPaginationRange';
 
@@ -232,7 +234,7 @@ function BuyerKycVerification({ setSelectedBuyerKycId, setCurrentPage }) {
                                 {/* User Type */}
                                 <td className="px-6 py-4">
                                     <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
-                                        {buyer.buyerType || "Buyer"}
+                                        {formatLabel(buyer.buyerType) || "Buyer"}
                                     </span>
                                 </td>
 

@@ -1629,10 +1629,20 @@ export const getPublicAuctions = async (req, res) => {
             if (vals.length) match[field] = { $in: vals };
         }
 
-        const looseSearch = (v) => new RegExp(esc(v).replace(/[-_\s]+/g, '[-_\\s]'), 'i');
-        if (q.search) {
-            const r = looseSearch(String(q.search).trim());
-            match.$or = [{ make: r }, { model: r }, { trim: r }];
+        const search = String(q.search || '').trim().replace(/\blst[-_\s]*(?=\d)/gi, 'LST-');
+
+        if (search) {
+            match.$and = search.split(/\s+/).map((word) => {
+                const r = new RegExp(esc(word).replace(/[-_]+/g, '[-_\\s]'), 'i');
+                const or = [{ make: r }, { model: r }, { trim: r }];
+
+                if (/^(19|20)\d{2}$/.test(word)) or.push({ year: Number(word) });
+
+                const id = word.match(/^LST-(\d+)$/i) || word.match(/^(\d{3,})$/);
+                if (id) or.push({ listingId: new RegExp(id[1]) });
+
+                return { $or: or };
+            });
         }
 
         const from = q.startFrom ? new Date(q.startFrom) : null;

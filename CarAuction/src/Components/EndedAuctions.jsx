@@ -103,144 +103,140 @@ const AnimatedStatisticsCard = ({ title, stats }) => {
 };
 
 const RankedListCard = ({
-  title,
-  items = [],
-  labelKey = 'make',
-  countKey = 'count',
-  titleCase,
+    title,
+    items = [],
+    labelKey = 'make',
+    countKey = 'count',
+    titleCase,
 }) => {
-  const maxCount = Math.max(
-    1,
-    ...(items?.map((item) => Number(item?.[countKey]) || 0) ?? [1])
-  );
+    const maxCount = Math.max(
+        1,
+        ...(items?.map((item) => Number(item?.[countKey]) || 0) ?? [1])
+    );
 
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16, scale: 0.985 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 'some' }}
-      transition={{ type: 'spring', stiffness: 290, damping: 24, delay: 0.06 }}
-      whileHover={{ y: -2 }}
-      className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition-shadow duration-200 hover:shadow-md"
-    >
-      <div className="p-4 sm:p-5">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h3 className="truncate text-sm font-bold tracking-tight text-[#0B1E3D] sm:text-base">
-            {title}
-          </h3>
-          {items?.length > 0 && (
-            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-600 uppercase">
-              Top {items.length}
-            </span>
-          )}
-        </div>
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.985 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ type: 'spring', stiffness: 290, damping: 24, delay: 0.06 }}
+            whileHover={{ y: -2 }}
+            className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition-shadow duration-200 hover:shadow-md"
+        >
+            <div className="p-4 sm:p-5">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                    <h3 className="truncate text-sm font-bold tracking-tight text-[#0B1E3D] sm:text-base">
+                        {title}
+                    </h3>
+                    {items?.length > 0 && (
+                        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-600 uppercase">
+                            Top {items.length}
+                        </span>
+                    )}
+                </div>
 
-        <div className="space-y-2.5">
-          {items?.length > 0 ? (
-            items.map((item, i) => {
-              const rawLabel = item?.[labelKey] ?? '';
-              const formattedLabel = titleCase ? titleCase(rawLabel) : rawLabel;
-              const initial =
-                String(formattedLabel || rawLabel || '?')
-                  .trim()
-                  .slice(0, 1)
-                  .toUpperCase() || '?';
-              const numericCount = Number(item?.[countKey]) || 0;
-              const widthPercent = Math.max(
-                10,
-                Math.min(100, Math.round((numericCount / maxCount) * 100))
-              );
-              const isTopOne = i === 0;
-              const isTopThree = i < 3;
+                <div className="space-y-2.5">
+                    {items?.length > 0 ? (
+                        items.map((item, i) => {
+                            const rawLabel = item?.[labelKey] ?? '';
+                            const formattedLabel = titleCase ? titleCase(rawLabel) : rawLabel;
+                            const initial =
+                                String(formattedLabel || rawLabel || '?')
+                                    .trim()
+                                    .slice(0, 1)
+                                    .toUpperCase() || '?';
+                            const numericCount = Number(item?.[countKey]) || 0;
+                            const widthPercent = Math.max(
+                                10,
+                                Math.min(100, Math.round((numericCount / maxCount) * 100))
+                            );
+                            const isTopOne = i === 0;
+                            const isTopThree = i < 3;
 
-              return (
-                <motion.div
-                  key={rawLabel || i}
-                  initial={{ opacity: 0, x: -8 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, amount: 'some' }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 320,
-                    damping: 24,
-                    delay: i * 0.05,
-                  }}
-                  whileHover={{ x: 2 }}
-                  className="group min-w-0 rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 transition-colors duration-200 hover:border-amber-200/80 hover:bg-amber-50/40"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    {/* Rank Badge */}
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold ${
-                        isTopOne
-                          ? 'bg-[#D97706] text-white shadow-2xs'
-                          : isTopThree
-                            ? 'bg-[#0B1E3D] text-amber-300'
-                            : 'bg-slate-200/80 text-slate-600'
-                      }`}
-                    >
-                      {i + 1}
-                    </span>
+                            return (
+                                <motion.div
+                                    key={rawLabel || i}
+                                    initial={{ opacity: 0, x: -8 }}
+                                    whileInView={{ opacity: 1, x: 0 }}
+                                    viewport={{ once: true, amount: 'some' }}
+                                    transition={{
+                                        type: 'spring',
+                                        stiffness: 320,
+                                        damping: 24,
+                                        delay: i * 0.05,
+                                    }}
+                                    whileHover={{ x: 2 }}
+                                    className="group min-w-0 rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 transition-colors duration-200 hover:border-amber-200/80 hover:bg-amber-50/40"
+                                >
+                                    <div className="flex min-w-0 items-center gap-2.5">
+                                        {/* Rank Badge */}
+                                        <span
+                                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold ${isTopOne
+                                                    ? 'bg-[#D97706] text-white shadow-2xs'
+                                                    : isTopThree
+                                                        ? 'bg-[#0B1E3D] text-amber-300'
+                                                        : 'bg-slate-200/80 text-slate-600'
+                                                }`}
+                                        >
+                                            {i + 1}
+                                        </span>
 
-                    {/* Avatar Initial */}
-                    <motion.div
-                      whileHover={{ scale: 1.08, rotate: 4 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ${
-                        isTopOne
-                          ? 'bg-amber-100 text-[#B45309] ring-1 ring-amber-300/70'
-                          : 'bg-white text-[#0B1E3D] ring-1 ring-slate-200'
-                      }`}
-                    >
-                      {initial}
-                    </motion.div>
+                                        {/* Avatar Initial */}
+                                        <motion.div
+                                            whileHover={{ scale: 1.08, rotate: 4 }}
+                                            transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ${isTopOne
+                                                    ? 'bg-amber-100 text-[#B45309] ring-1 ring-amber-300/70'
+                                                    : 'bg-white text-[#0B1E3D] ring-1 ring-slate-200'
+                                                }`}
+                                        >
+                                            {initial}
+                                        </motion.div>
 
-                    {/* Label */}
-                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-[#0B1E3D] sm:text-sm">
-                      {formattedLabel}
-                    </span>
+                                        {/* Label */}
+                                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-[#0B1E3D] sm:text-sm">
+                                            {formattedLabel}
+                                        </span>
 
-                    {/* Count Pill */}
-                    <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${
-                        isTopOne
-                          ? 'bg-amber-100/80 text-[#B45309]'
-                          : 'bg-white text-[#0B1E3D] ring-1 ring-slate-200/80'
-                      }`}
-                    >
-                      {item?.[countKey]}
-                    </span>
-                  </div>
+                                        {/* Count Pill */}
+                                        <span
+                                            className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${isTopOne
+                                                    ? 'bg-amber-100/80 text-[#B45309]'
+                                                    : 'bg-white text-[#0B1E3D] ring-1 ring-slate-200/80'
+                                                }`}
+                                        >
+                                            {item?.[countKey]}
+                                        </span>
+                                    </div>
 
-                  {/* Proportional Volume Bar */}
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
-                    <motion.div
-                      initial={{ scaleX: 0 }}
-                      whileInView={{ scaleX: widthPercent / 100 }}
-                      viewport={{ once: true, amount: 'some' }}
-                      transition={{
-                        type: 'spring',
-                        stiffness: 240,
-                        damping: 26,
-                        delay: i * 0.06 + 0.1,
-                      }}
-                      className={`h-full origin-left rounded-full ${
-                        isTopOne
-                          ? 'bg-linear-to-r from-[#D97706] to-amber-400'
-                          : 'bg-[#0B1E3D]/75 group-hover:bg-[#D97706]'
-                      }`}
-                    />
-                  </div>
-                </motion.div>
-              );
-            })
-          ) : (
-            <p className="py-2 text-xs text-slate-400">No data available.</p>
-          )}
-        </div>
-      </div>
-    </motion.div>
-  );
+                                    {/* Proportional Volume Bar */}
+                                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
+                                        <motion.div
+                                            initial={{ scaleX: 0 }}
+                                            whileInView={{ scaleX: widthPercent / 100 }}
+                                            viewport={{ once: true, amount: 'some' }}
+                                            transition={{
+                                                type: 'spring',
+                                                stiffness: 240,
+                                                damping: 26,
+                                                delay: i * 0.06 + 0.1,
+                                            }}
+                                            className={`h-full origin-left rounded-full ${isTopOne
+                                                    ? 'bg-linear-to-r from-[#D97706] to-amber-400'
+                                                    : 'bg-[#0B1E3D]/75 group-hover:bg-[#D97706]'
+                                                }`}
+                                        />
+                                    </div>
+                                </motion.div>
+                            );
+                        })
+                    ) : (
+                        <p className="py-2 text-xs text-slate-400">No data available.</p>
+                    )}
+                </div>
+            </div>
+        </motion.div>
+    );
 };
 
 const tabs = [
@@ -434,72 +430,91 @@ function EndedAuctions() {
                     </motion.p>
                 </motion.div>
 
-                {/* Stats */}
+                {/* Stats Grid — Navy Header + Crisp White Card with Motion */}
                 <div className="grid grid-cols-2 gap-3.5 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
                     {stats.map((stat, index) => (
                         <motion.div
                             key={stat.label}
-                            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-                            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                            initial={{ opacity: 0, y: 22 }}
+                            whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true, amount: 'some' }}
                             transition={{
                                 type: 'spring',
-                                stiffness: 300,
-                                damping: 24,
-                                delay: index * 0.06,
+                                stiffness: 280,
+                                damping: 22,
+                                mass: 0.9,
+                                delay: index * 0.07,
                             }}
-                            whileHover={{ y: -4 }}
-                            whileTap={{ scale: 0.98 }}
-                            className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-linear-to-b from-white to-slate-50/70 p-4 shadow-2xs transition-all duration-200 hover:border-[#D97706]/40 hover:from-white hover:to-white hover:shadow-lg hover:shadow-slate-200/60 sm:p-5"
+                            whileHover="hovered"
+                            whileTap={{ scale: 0.975 }}
+                            className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_12px_30px_-18px_rgba(11,30,61,0.18)] transition-colors duration-200 hover:border-[#D97706] hover:shadow-[0_20px_42px_-18px_rgba(11,30,61,0.26)]"
                         >
-                            {/* Top Accent Bar on Hover */}
-                            <motion.span
-                                initial={{ scaleX: 0 }}
-                                whileHover={{ scaleX: 1 }}
-                                transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                                className="pointer-events-none absolute inset-x-0 top-0 h-0.5 origin-left bg-linear-to-r from-[#0B1E3D] via-[#D97706] to-amber-400 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                            />
-
-                            <div className="flex items-start justify-between gap-2.5">
-                                <div className="min-w-0">
-                                    <p className="truncate text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                                        {stat.label}
-                                    </p>
-                                    <motion.p
-                                        initial={{ opacity: 0, y: 8 }}
-                                        whileInView={{ opacity: 1, y: 0 }}
-                                        viewport={{ once: true, amount: 'some' }}
-                                        transition={{
-                                            type: 'spring',
-                                            stiffness: 320,
-                                            damping: 22,
-                                            delay: index * 0.06 + 0.08,
-                                        }}
-                                        className="mt-2 truncate text-2xl font-extrabold tracking-tight text-[#0B1E3D] sm:text-3xl"
-                                    >
-                                        {stat.value}
-                                    </motion.p>
-                                </div>
+                            {/* Top Navy Header Strip */}
+                            <div className="relative flex items-center justify-between gap-2 bg-[#0B1E3D] px-3.5 py-2.5 text-white sm:px-4">
+                                <span className="inline-flex min-w-0 items-center gap-1.5 text-[10px] font-bold tracking-wider text-slate-200 uppercase">
+                                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                                    <span className="truncate">{stat.label}</span>
+                                </span>
 
                                 <motion.div
-                                    whileHover={{ rotate: 6, scale: 1.08 }}
-                                    transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-                                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl ring-4 ring-white shadow-2xs ${stat.bgColor}`}
+                                    variants={{
+                                        hovered: { scale: 1.15, rotate: -10 },
+                                    }}
+                                    transition={{ type: 'spring', stiffness: 460, damping: 16 }}
+                                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm shadow-2xs ${stat.bgColor}`}
                                 >
                                     {stat.icon}
                                 </motion.div>
+
+                                {/* Amber Sweep Bar Under Navy Header */}
+                                <motion.span
+                                    variants={{
+                                        hovered: { scaleX: 1, opacity: 1 },
+                                    }}
+                                    initial={{ scaleX: 0, opacity: 0 }}
+                                    transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-linear-to-r from-[#D97706] via-amber-400 to-amber-300"
+                                />
                             </div>
 
-                            <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-slate-400">
-                                <span className="truncate">Auction Summary</span>
-                                <motion.span
-                                    whileHover={{ x: 2 }}
-                                    transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-                                    className="shrink-0 font-semibold text-slate-600 transition-colors group-hover:text-[#D97706]"
+                            {/* Body: Primary Metric Value + Footer Metadata */}
+                            <motion.div
+                                variants={{
+                                    hovered: { y: -2 },
+                                }}
+                                transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                                className="flex flex-1 flex-col justify-between p-4 sm:p-5"
+                            >
+                                <motion.p
+                                    initial={{ opacity: 0, y: 12 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true, amount: 'some' }}
+                                    transition={{
+                                        duration: 0.35,
+                                        ease: [0.22, 1, 0.36, 1],
+                                        delay: index * 0.07 + 0.1,
+                                    }}
+                                    className="truncate text-2xl font-extrabold tracking-tight text-[#0B1E3D] tabular-nums sm:text-3xl"
                                 >
-                                    Live Data
-                                </motion.span>
-                            </div>
+                                    {stat.value}
+                                </motion.p>
+
+                                <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px]">
+                                    <span className="truncate font-medium text-slate-400">
+                                        Auction Summary
+                                    </span>
+
+                                    <motion.span
+                                        variants={{
+                                            hovered: { x: 3 },
+                                        }}
+                                        transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                                        className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] ring-1 ring-inset ring-amber-200/80 transition-colors group-hover:bg-[#D97706] group-hover:text-white group-hover:ring-[#D97706]"
+                                    >
+                                        Live Data
+                                    </motion.span>
+                                </div>
+                            </motion.div>
                         </motion.div>
                     ))}
                 </div>

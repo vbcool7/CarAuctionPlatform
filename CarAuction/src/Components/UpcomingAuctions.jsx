@@ -287,85 +287,112 @@ function UpcomingAuctions() {
           </motion.p>
         </motion.div>
 
-        {/* Stats */}
+        {/* Stats Grid — Navy Header + Crisp White Card with Motion */}
         <div className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {stats.map((stat, index) => {
             const tagText = scheduleTags?.[index] || 'Metric';
-            const isScheduled = /upcoming|soon|today|tomorrow|week/i.test(tagText) || index === 0;
+            const isScheduled =
+              /upcoming|soon|today|tomorrow|week/i.test(tagText) || index === 0;
 
             return (
               <motion.div
                 key={stat.label}
-                initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                initial={{ opacity: 0, y: 24, scale: 0.97 }}
                 whileInView={{ opacity: 1, y: 0, scale: 1 }}
                 viewport={{ once: true, amount: 'some' }}
                 transition={{
                   type: 'spring',
-                  stiffness: 300,
-                  damping: 24,
-                  delay: index * 0.06,
+                  stiffness: 290,
+                  damping: 21,
+                  mass: 0.85,
+                  delay: index * 0.08,
                 }}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.98 }}
-                className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition-colors duration-200 hover:border-[#D97706]/40 hover:shadow-lg hover:shadow-slate-200/60 sm:p-5"
+                whileHover="hovered"
+                whileTap={{ scale: 0.97 }}
+                className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_12px_30px_-18px_rgba(11,30,61,0.18)] transition-colors duration-200 hover:border-[#D97706] hover:shadow-[0_22px_44px_-18px_rgba(11,30,61,0.28)]"
               >
-                {/* Top Accent Line on Hover */}
-                <motion.span
-                  initial={{ scaleX: 0 }}
-                  whileHover={{ scaleX: 1 }}
-                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                  className="pointer-events-none absolute inset-x-0 top-0 h-0.5 origin-left bg-linear-to-r from-[#2563EB] via-[#D97706] to-[#0B1E3D] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                />
+                {/* Top Navy Header Strip */}
+                <div className="relative flex items-center justify-between gap-2 bg-[#0B1E3D] px-3.5 py-2.5 text-white sm:px-4">
+                  <span
+                    className={`inline-flex min-w-0 items-center gap-1.5 rounded-full text-[9px] font-bold tracking-wider uppercase sm:text-[10px] ${isScheduled
+                        ? 'border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-amber-300'
+                        : 'text-slate-200'
+                      }`}
+                  >
+                    {isScheduled && (
+                      <span className="relative flex h-2 w-2 shrink-0">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400" />
+                      </span>
+                    )}
+                    <span className="truncate">{tagText}</span>
+                  </span>
 
-                {/* Top Row: Icon + Schedule Tag */}
-                <div className="flex items-center justify-between gap-2">
                   <motion.div
-                    whileHover={{ rotate: -8, scale: 1.08 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-lg md:text-xl shadow-2xs sm:h-11 sm:w-11 ${stat.bgColor}`}
+                    variants={{
+                      hovered: { scale: 1.18, rotate: -12 },
+                    }}
+                    transition={{ type: 'spring', stiffness: 460, damping: 16 }}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm shadow-2xs ${stat.bgColor}`}
                   >
                     {stat.icon}
                   </motion.div>
 
+                  {/* Animated Amber Sweep Bar Under Navy Header */}
                   <motion.span
-                    whileHover={{ scale: 1.04 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-                    className={`inline-flex max-w-[65%] shrink-0 items-center gap-1.5 truncate rounded-full text-[8px] px-2.5 py-1 md:text-[10px] font-bold tracking-wider uppercase ${isScheduled
-                      ? 'border border-blue-200/80 bg-blue-50 text-blue-700'
-                      : 'bg-slate-100 text-slate-600'
-                      }`}
-                  >
-                    {isScheduled && (
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />
-                    )}
-                    <span className="truncate">{tagText}</span>
-                  </motion.span>
-                </div>
-
-                {/* Bottom Row: Value + Label + Subtle Schedule Hint */}
-                <div className="mt-4 min-w-0">
-                  <motion.p
-                    initial={{ opacity: 0, y: 8 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 'some' }}
-                    transition={{
-                      type: 'spring',
-                      stiffness: 320,
-                      damping: 22,
-                      delay: index * 0.06 + 0.08,
+                    variants={{
+                      hovered: { scaleX: 1, opacity: 1 },
                     }}
-                    className="truncate text-2xl font-extrabold tracking-tight text-[#0B1E3D] sm:text-3xl"
-                  >
-                    {stat.value}
-                  </motion.p>
-
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-slate-400">
-                    <span className="truncate">Pre-bidding window</span>
-                    <span className="shrink-0 font-semibold text-slate-600 transition-colors group-hover:text-[#D97706]">
-                      Upcoming
-                    </span>
-                  </div>
+                    initial={{ scaleX: 0, opacity: 0 }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-linear-to-r from-[#D97706] via-amber-400 to-amber-200"
+                  />
                 </div>
+
+                {/* Body: Value + Label + Upcoming Status */}
+                <motion.div
+                  variants={{
+                    hovered: { y: -3 },
+                  }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                  className="flex flex-1 flex-col justify-between p-4 sm:p-5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold text-slate-500">
+                      {stat.label}
+                    </p>
+
+                    <motion.p
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 'some' }}
+                      transition={{
+                        duration: 0.38,
+                        ease: [0.22, 1, 0.36, 1],
+                        delay: index * 0.08 + 0.1,
+                      }}
+                      className="mt-1.5 truncate text-2xl font-extrabold tracking-tight text-[#0B1E3D] tabular-nums sm:text-3xl"
+                    >
+                      {stat.value}
+                    </motion.p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px]">
+                    <span className="truncate font-medium text-slate-400">
+                      Plan your bid
+                    </span>
+
+                    <motion.span
+                      variants={{
+                        hovered: { x: 3 },
+                      }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                      className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] ring-1 ring-inset ring-amber-200/80 transition-colors group-hover:bg-[#D97706] group-hover:text-white group-hover:ring-[#D97706]"
+                    >
+                      Upcoming
+                    </motion.span>
+                  </div>
+                </motion.div>
               </motion.div>
             );
           })}

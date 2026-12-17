@@ -12,13 +12,13 @@ const DURATION_OPTIONS = [
     { value: "14_days", label: "14 Days" },
     { value: "21_days", label: "21 Days" },
     { value: "30_days", label: "30 Days" },
+    { value: "60_days", label: "60 Days" },
 ];
 
 const UAE_UTC_OFFSET_HOURS = 4;
 
 const pad = (n) => String(n).padStart(2, "0");
 
-// DatePicker ka Date -> "YYYY-MM-DD" (user ne jo calendar din chuna wahi, timezone se independent)
 const toDateString = (d) =>
     `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
@@ -29,7 +29,6 @@ const to12h = (hhmm) => {
     return `${h % 12 || 12}:${pad(m)} ${meridiem}`;
 };
 
-// chuna hua (UAE) date + time kis instant par hai (ms)
 const uaeStartMs = (date, hhmm) => {
     const [h, m] = hhmm.split(":").map(Number);
     return Date.UTC(
@@ -47,7 +46,7 @@ const inputClasses =
 const RescheduleAuctionModal = ({
     isOpen,
     onClose,
-    onConfirm,   // ({ startDate, startTime, duration, reason }) => void
+    onConfirm,   
     vehicle,
     loading = false,
     error,
@@ -58,10 +57,8 @@ const RescheduleAuctionModal = ({
     const [reason, setReason] = useState("");
     const [localError, setLocalError] = useState("");
 
-    // upcoming = reschedule, baaki (unsold / reserve-not-met / canceled) = relist
     const isRelist = vehicle?.auctionStatus !== "upcoming";
 
-    // modal khulte hi form reset
     useEffect(() => {
         if (isOpen) {
             setDate(null);

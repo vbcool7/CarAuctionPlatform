@@ -220,7 +220,7 @@ const vehicleSchema = new mongoose.Schema(
         auctionStartTime: { type: String },
         auctionStartDateTime: { type: Date },
 
-        auctionDuration: { type: String, enum: ["1_day", "3_days", "5_days", "7_days", "14_days", "21_days", "30_days"] },
+        auctionDuration: { type: String, enum: ["1_day", "3_days", "5_days", "7_days", "14_days", "21_days", "30_days", "60_days"] },
 
         antiSnipingWindow: { type: Number, default: 2 },
         antiSnipingExtension: { type: Number, default: 2 },
@@ -335,6 +335,7 @@ export const DURATION_MS = {
     '14_days': 14 * 24 * 60 * 60 * 1000,
     '21_days': 21 * 24 * 60 * 60 * 1000,
     '30_days': 30 * 24 * 60 * 60 * 1000,
+    '60_days': 60 * 24 * 60 * 60 * 1000,
 };
 
 export const UAE_UTC_OFFSET_HOURS = 4; // HARDCODED — UAE-only platform. Revisit if/when multi-country expansion happens (see `country` field comment).
